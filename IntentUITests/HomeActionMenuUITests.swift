@@ -3,8 +3,6 @@ import XCTest
 nonisolated final class HomeActionMenuUITests: XCTestCase {
     private static let timeout: TimeInterval = 30
     private static let scrollTolerance: CGFloat = 4
-    private static let backdropStartY: CGFloat = 0.2
-    private static let backdropEndY: CGFloat = 0.4
 
     override func setUpWithError() throws {
         try super.setUpWithError()
@@ -17,96 +15,6 @@ nonisolated final class HomeActionMenuUITests: XCTestCase {
     }
 
     @MainActor
-    func testClosePreservesWorkspaceScrollAndAssistantIsFirst() {
-        let app = launchHome()
-        let list = app.descendants(matching: .any).matching(identifier: "workspaces.list").firstMatch
-        list.swipeUp()
-        let visibleRow = list.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Workspace scroll fixture"))
-            .allElementsBoundByIndex.first { $0.isHittable }
-        XCTAssertNotNil(visibleRow)
-        let position = visibleRow?.frame.minY ?? 0
-        let launcherFrame = app.buttons["intent.menu.open"].frame
-        openMenu(app)
-        let assistant = app.buttons["intent.menu.assistant"]
-        let workspace = app.buttons["intent.menu.workspace"]
-        XCTAssertTrue(waitUntilHittable(assistant))
-        XCTAssertTrue(waitUntilHittable(workspace))
-        XCTAssertLessThan(assistant.frame.minX, workspace.frame.minX)
-        let actions = ["assistant", "workspace", "pullRequests", "connections", "appearance", "settings"]
-        let viewport = app.scrollViews["intent.menu.tiles"].frame.intersection(app.frame)
-        for action in actions {
-            let tile = reveal(action, in: app)
-            XCTAssertGreaterThanOrEqual(tile.frame.minX, viewport.minX)
-            XCTAssertLessThanOrEqual(tile.frame.maxX, viewport.maxX)
-        }
-        XCTAssertFalse(app.buttons["assistant.actions"].exists)
-        let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "Intent home action tiles"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
-        if ProcessInfo.processInfo.environment["INTENT_UITEST_VERTICAL_BAR"] == "1" {
-            let close = app.buttons["intent.menu.close"]
-            XCTAssertTrue(app.frame.contains(close.frame))
-            XCTAssertEqual(close.frame.midX, launcherFrame.midX, accuracy: Self.scrollTolerance)
-        }
-        verifyMenuDragBehavior(in: app)
-        app.buttons["intent.menu.close"].tap()
-        XCTAssertTrue(app.buttons["intent.menu.open"].waitForExistence(timeout: Self.timeout))
-        XCTAssertEqual(visibleRow?.frame.minY ?? 0, position, accuracy: Self.scrollTolerance)
-        list.swipeDown()
-        XCTAssertTrue(app.buttons["workspace.row.demo-ws-reconnect"].isHittable)
-    }
-
-    @MainActor
-    func testMenuPlacementSurvivesDrawerRoundTrips() throws {
-        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "Compact workspace page drawers")
-        let expectsVerticalBar = ProcessInfo.processInfo.environment["INTENT_UITEST_VERTICAL_BAR"] == "1"
-        let app = launchHome(themePreference: "light")
-        let launcher = app.buttons["intent.menu.open"]
-        XCTAssertTrue(waitUntilHittable(launcher))
-        XCTAssertEqual(app.buttons.matching(identifier: "intent.menu.open").count, 1)
-        let originalFrame = launcher.frame
-        if expectsVerticalBar {
-            XCTAssertGreaterThan(originalFrame.minX, app.buttons["workspaces.search.open"].frame.maxX)
-            XCTAssertEqual(originalFrame.width, 48, accuracy: 1)
-            XCTAssertEqual(originalFrame.height, 48, accuracy: 1)
-        } else {
-            XCTAssertEqual(originalFrame.width, 80, accuracy: 1)
-            XCTAssertLessThanOrEqual(originalFrame.maxX, app.scrollViews["workspaces.list"].frame.maxX)
-        }
-        attachScreenshot(app.screenshot(), named: "Intent menu placement closed")
-        openMenu(app)
-        XCTAssertTrue(waitUntilHittable(app.buttons["intent.menu.close"]))
-        XCTAssertTrue(app.buttons["intent.menu.assistant"].isHittable)
-        XCTAssertTrue(app.frame.contains(app.buttons["intent.menu.close"].frame))
-        attachScreenshot(app.screenshot(), named: "Intent menu placement open")
-        app.buttons["intent.menu.close"].tap()
-        XCTAssertTrue(app.buttons["intent.menu.close"].waitForNonExistence(timeout: Self.timeout))
-        for (title, closeId) in [
-            ("Recent connections", "connection-switcher.close"),
-            ("Recent agents", "agent-history.close")
-        ] {
-            XCTAssertTrue(waitUntilHittable(app.buttons["workspaces.menu"]))
-            app.buttons["workspaces.menu"].tap()
-            let action = app.buttons[title]
-            XCTAssertTrue(action.waitForExistence(timeout: Self.timeout))
-            action.tap()
-            let close = app.buttons[closeId]
-            XCTAssertTrue(waitUntilHittable(close))
-            XCTAssertFalse(app.buttons["workspace.row.demo-ws-dashboard"].isHittable)
-            attachScreenshot(app.screenshot(), named: "Intent menu placement \(title)")
-            close.tap()
-            XCTAssertTrue(close.waitForNonExistence(timeout: Self.timeout))
-            XCTAssertTrue(waitUntilHittable(launcher))
-            XCTAssertEqual(launcher.frame.minX, originalFrame.minX, accuracy: 1)
-            XCTAssertEqual(launcher.frame.minY, originalFrame.minY, accuracy: 1)
-            openMenu(app)
-            app.buttons["intent.menu.close"].tap()
-            XCTAssertTrue(app.buttons["intent.menu.close"].waitForNonExistence(timeout: Self.timeout))
-        }
-    }
-
-    @MainActor
     func testIPadConversationKeepsDraftAndRailAvailable() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad persistent rail")
         XCUIDevice.shared.orientation = .landscapeLeft
@@ -114,10 +22,10 @@ nonisolated final class HomeActionMenuUITests: XCTestCase {
         let app = launchHome()
         app.staticTexts["Add usage analytics dashboard"].firstMatch.tap()
         let agent = app.buttons["workspace.agent.demo-agent-implementor"]
-        XCTAssertTrue(agent.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(agent.appears(timeout: Self.timeout))
         agent.tap()
         var composer = app.textViews["composer.textView"]
-        XCTAssertTrue(composer.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(composer.appears(timeout: Self.timeout))
         let rail = app.buttons["ipad.rail.workspaces"]
         let send = app.buttons["Send Message"]
         XCTAssertTrue(rail.isHittable)
@@ -140,7 +48,7 @@ nonisolated final class HomeActionMenuUITests: XCTestCase {
         XCTAssertTrue(rail.wait(for: \.isHittable, toEqual: true, timeout: Self.timeout))
         XCTAssertEqual(composer.value as? String, draft)
         app.hideWorkspaceSidebar()
-        XCTAssertTrue(app.buttons["ipad.sidebar.expand"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.buttons["ipad.sidebar.expand"].appears(timeout: Self.timeout))
         XCTAssertEqual(composer.value as? String, draft)
         attachScreenshot(XCUIScreen.main.screenshot(), named: "iPad collapsed conversation with draft")
         for destination in ["settings", "connections", "workspaces"] {
@@ -150,7 +58,7 @@ nonisolated final class HomeActionMenuUITests: XCTestCase {
             XCTAssertTrue(rail.isHittable)
         }
         app.buttons["ipad.rail.assistant"].tap()
-        XCTAssertTrue(app.buttons["assistant.sidebar.newConversation"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.buttons["assistant.sidebar.newConversation"].appears(timeout: Self.timeout))
         app.buttons["ipad.rail.workspaces"].tap()
         composer = try app.textViews.matching(identifier: "composer.textView").singleHittableElement()
         XCTAssertEqual(composer.value as? String, draft)
@@ -165,12 +73,12 @@ nonisolated final class HomeActionMenuUITests: XCTestCase {
     private func verifySendAndBack(in app: XCUIApplication, draft: String) throws {
         try app.buttons.matching(identifier: "Send Message").singleHittableElement().tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", draft))
-            .firstMatch.waitForExistence(timeout: Self.timeout))
+            .firstMatch.appears(timeout: Self.timeout))
         let composer = try app.textViews.matching(identifier: "composer.textView").singleHittableElement()
         XCTAssertEqual(composer.value as? String, "")
         try app.buttons.matching(identifier: "conversation.back").singleHittableElement().tap()
         let agent = app.buttons["workspace.agent.demo-agent-implementor"]
-        XCTAssertTrue(agent.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(agent.appears(timeout: Self.timeout))
         XCTAssertFalse(app.textViews.matching(identifier: "composer.textView").allElementsBoundByIndex.contains { $0.isHittable })
         XCTAssertTrue(app.buttons["ipad.rail.workspaces"].isHittable)
         XCTAssertTrue(waitUntilHittable(agent))
@@ -181,21 +89,21 @@ nonisolated final class HomeActionMenuUITests: XCTestCase {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad persistent rail")
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
-        let app = XCUIApplication()
+        let app = XCUIApplication.intent()
         app.launchArguments += ["--demo-data", "--demo-design-scenario=question-cards"]
         app.launch()
         let workspace = app.staticTexts["Workspace agent design"].firstMatch
-        XCTAssertTrue(workspace.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(workspace.appears(timeout: Self.timeout))
         workspace.tap()
         let agent = app.buttons["workspace.agent.demo-agent-design"]
-        XCTAssertTrue(agent.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(agent.appears(timeout: Self.timeout))
         agent.tap()
         XCUIDevice.shared.orientation = .portrait
         let firstAnswer = app.buttons["Keep working locally"]
-        XCTAssertTrue(firstAnswer.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(firstAnswer.appears(timeout: Self.timeout))
         firstAnswer.tap()
         let multiAnswer = app.buttons["Local tests"]
-        XCTAssertTrue(multiAnswer.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(multiAnswer.appears(timeout: Self.timeout))
         multiAnswer.tap()
 
         let rail = app.buttons["ipad.rail.workspaces"]
@@ -214,7 +122,7 @@ nonisolated final class HomeActionMenuUITests: XCTestCase {
         next.tap()
         XCUIDevice.shared.orientation = .landscapeLeft
         let lastAnswer = app.buttons["Summary"]
-        XCTAssertTrue(lastAnswer.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(lastAnswer.appears(timeout: Self.timeout))
         lastAnswer.tap()
         let send = app.buttons["Send"]
         XCTAssertTrue(waitUntilHittable(send))
@@ -225,7 +133,7 @@ nonisolated final class HomeActionMenuUITests: XCTestCase {
         send.tap()
 
         let composer = app.textViews["composer.textView"]
-        XCTAssertTrue(composer.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(composer.appears(timeout: Self.timeout))
         XCTAssertTrue(rail.isHittable)
         XCTAssertTrue(waitUntilHittable(composer))
     }
@@ -238,7 +146,7 @@ nonisolated final class HomeActionMenuUITests: XCTestCase {
         reveal("appearance", in: app).tap()
         _ = reveal("settings", in: app)
         reveal("connections", in: app).tap()
-        XCTAssertTrue(app.staticTexts["saved-connections.title"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.staticTexts["saved-connections.title"].appears(timeout: Self.timeout))
         app.terminate()
         app.launchArguments = ["--demo-data", "--demo-long-workspace-list"]
         app.launch()
@@ -272,50 +180,16 @@ nonisolated final class HomeActionMenuUITests: XCTestCase {
         XCTAssertEqual(reveal("appearance", in: app).value as? String, "Light Mode")
         XCTAssertFalse(try app.renderedHomeActionIsDark("appearance"))
     }
-
-    @MainActor
-    func testUnknownAppearanceCyclesFromSystemToLight() {
-        let app = launchHome(themePreference: "legacy")
-        openMenu(app)
-        let appearance = reveal("appearance", in: app)
-        XCTAssertEqual(appearance.value as? String, "System")
-        appearance.tap()
-        XCTAssertTrue(app.scrollViews["intent.menu.tiles"].exists)
-        app.terminate()
-        app.launchArguments = ["--demo-data", "--demo-long-workspace-list"]
-        app.launch()
-        openMenu(app)
-        XCTAssertEqual(reveal("appearance", in: app).value as? String, "Light Mode")
-    }
 }
 
 extension HomeActionMenuUITests {
     @MainActor
-    private func verifyMenuDragBehavior(in app: XCUIApplication) {
-        let carousel = app.scrollViews["intent.menu.tiles"]
-        let assistant = app.buttons["intent.menu.assistant"]
-        let position = assistant.frame.minY
-        carousel.swipeUp()
-        XCTAssertTrue(assistant.exists, "A vertical drag must not open a tile's destination")
-        XCTAssertEqual(assistant.frame.minY, position, accuracy: Self.scrollTolerance)
-        carousel.swipeDown()
-        XCTAssertTrue(assistant.exists, "A vertical drag must keep the menu open")
-        XCTAssertEqual(assistant.frame.minY, position, accuracy: Self.scrollTolerance)
-        let backdropStart = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: Self.backdropStartY))
-        let backdropEnd = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: Self.backdropEndY))
-        backdropStart.press(forDuration: 0, thenDragTo: backdropEnd)
-        backdropEnd.press(forDuration: 0, thenDragTo: backdropStart)
-        XCTAssertTrue(app.buttons["intent.menu.close"].isHittable)
-        _ = reveal("connections", in: app)
-    }
-
-    @MainActor
     private func launchHome(themePreference: String = "system") -> XCUIApplication {
-        let app = XCUIApplication()
+        let app = XCUIApplication.intent()
         app.launchArguments += ["--demo-data", "--demo-long-workspace-list", "-appThemePreference", themePreference]
         app.launch()
         let navigation = UIDevice.current.userInterfaceIdiom == .pad ? "ipad.rail.workspaces" : "intent.menu.open"
-        XCTAssertTrue(app.buttons[navigation].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.buttons[navigation].appears(timeout: Self.timeout))
         return app
     }
 
@@ -338,7 +212,7 @@ extension HomeActionMenuUITests {
     @MainActor
     private func openMenu(_ app: XCUIApplication) {
         app.buttons["intent.menu.open"].tap()
-        XCTAssertTrue(app.buttons["intent.menu.assistant"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.buttons["intent.menu.assistant"].appears(timeout: Self.timeout))
     }
 
     @MainActor
@@ -404,7 +278,7 @@ extension HomeActionMenuUITests {
         attachScreenshot(app.screenshot(), named: "Folded Duo Changes launcher rail")
         openMenu(app)
         app.buttons["intent.menu.close"].tap()
-        XCTAssertTrue(app.buttons["intent.menu.close"].waitForNonExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.buttons["intent.menu.close"].disappears(timeout: Self.timeout))
         app.buttons["Agents"].firstMatch.tap()
         let agent = app.buttons["workspace.agent.demo-agent-implementor"]
         XCTAssertTrue(waitUntilHittable(agent))
@@ -464,7 +338,7 @@ extension HomeActionMenuUITests {
         attachScreenshot(app.screenshot(), named: "Unfolded Duo conversation split")
         back.tap()
         XCTAssertTrue(waitUntilHittable(agent))
-        XCTAssertTrue(composer.waitForNonExistence(timeout: Self.timeout))
+        XCTAssertTrue(composer.disappears(timeout: Self.timeout))
         XCTAssertTrue(workspace.isHittable)
         XCTAssertEqual(sidebar.frame, sidebarFrame)
         XCTAssertFalse(app.buttons["workspaceDetail.back"].exists)

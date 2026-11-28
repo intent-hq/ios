@@ -18,7 +18,6 @@ nonisolated final class StartupWebSocketFixture: @unchecked Sendable {
     private let queue = DispatchQueue(label: "startup-ui-peer")
     var port: Int { Int(listener.port?.rawValue ?? 0) }
     var methods: [String] { state.withLock { $0.methods } }
-    var acceptedCount: Int { state.withLock { $0.accepts } }
 
     init() throws {
         let tls = NWProtocolTLS.Options()

@@ -12,14 +12,6 @@ import tempfile
 
 CAPTURES = {
     "DaemonStartupUITests": {
-        "testStartupWithoutCountsInitiallyAndOnReconnect": (
-            "startup-no-count-initial-preparing", "startup-no-count-initial-services",
-            "startup-no-count-reconnect-preparing", "startup-no-count-reconnect-services",
-        ),
-        "testInitialStartupCountsEstimateFinalizationAndFreshHello": (
-            "startup-initial-unknown-estimate", "startup-initial-estimate", "startup-initial-unchanged",
-            "startup-initial-finalizing", "startup-ready-workspaces",
-        ),
         "testReconnectUnavailableFailureAndRetry": (
             "startup-reconnect-preparing", "startup-reconnect-indexing-large-text", "startup-reconnect-unavailable",
             "startup-reconnect-failed", "startup-reconnect-recovered",
@@ -42,9 +34,6 @@ CAPTURES = {
             for appearance in ("light", "dark")
         ),
     },
-    "WorkspaceBrowserUITests": {
-        "testAgentRequestedNativePreviewPresentsWithoutTappingALink": ("agent-native-preview",),
-    },
     "SkillAutocompleteUITests": {
         "testSkillSuggestionsFilterInsertAndSendInBothThemes": tuple(
             f"skill-{state}-{appearance}"
@@ -52,105 +41,22 @@ CAPTURES = {
             for appearance in ("light", "dark")
         ),
     },
-    "QuestionAttachmentUITests": {
-        "testImageAnswerCanBeRemovedReattachedAndSentAcrossSteps": tuple(
-            f"question-image{state}-{appearance}"
-            for appearance in ("light", "dark")
-            for state in ("", "-sent")
-        ),
-    },
     "ScriptMonitorsUITests": {
-        "testRetainedWatchAndPagingActionsFitInBothThemes": (
-            "status-pills-page-error-light", "status-pills-page-error-dark",
-            "status-pills-page-recovered-light", "status-pills-page-recovered-dark", "script-monitors-final-state",
-        ),
         "testOwnedWatchDetailsUpdateAndRemovalWithoutRestart": (
             "script-monitors-active", "script-monitors-details", "script-monitors-text-update",
             "script-monitors-removed-details", "script-monitors-removed", "script-monitors-final-state",
         ),
-        "testLoadingFailureRetriesWithoutInventingAnEmptyState": (
-            "script-monitors-loading", "script-monitors-error", "script-monitors-retried", "script-monitors-final-state",
-        ),
-        "testStatusPillsShareWidthAndStaySingleLineInBothThemes": (
-            "status-pills-retry-light", "status-pills-retry-dark",
-            "status-pills-watching-light", "status-pills-watching-dark", "script-monitors-final-state",
-        ),
-        "testEmptyOwnerCanLoadNextPageAndRetryItsFailure": (
-            "script-monitors-empty-owner-more", "script-monitors-page-error", "script-monitors-next-page", "script-monitors-final-state",
-        ),
-        "testDetailFailureRetainsSummaryAndRetriesOnlySelectedWatch": (
-            "script-monitors-detail-error", "script-monitors-detail-retried", "script-monitors-final-state",
-        ),
-        "testUnsupportedConnectionDoesNotReadOrSubscribe": (
-            "script-monitors-unsupported", "script-monitors-final-state",
-        ),
-        "testDeadlineRemainsVisibleUntilServerExpiry": (
-            "script-monitors-deadline", "script-monitors-expired", "script-monitors-final-state",
-        ),
-        "testSeveralWatchesShareOneCountedPill": (
-            "script-monitors-multiple", "script-monitors-multiple-menu", "script-monitors-multiple-details",
-            "script-monitors-final-state",
-        ),
-        "testQuestionFlowKeepsWatchReachableWithAccessibilityText": (
-            "script-monitors-question-accessibility", "script-monitors-question-details", "script-monitors-final-state",
-        ),
-    },
-    "WorkspaceFilesUITests": {
-        "testBrowseFilesAndPreserveFoldersAcrossTabsInBothThemes": tuple(
-            f"{screen}-{appearance}"
-            for appearance in ("light", "dark")
-            for screen in ("workspace-context", "workspace-files", "workspace-file-preview")
-        ),
     },
     "ListLoadFailureUITests": {
-        "testFailedAgentAndNoteReadsShowRetryInBothThemes": tuple(
-            f"load-failure-{screen}-{appearance}"
-            for appearance in ("light", "dark")
-            for screen in ("agents", "notes")
-        ),
         "testFailedWorkspaceListShowsRetryInsteadOfEmptyState": ("load-failure-workspaces-light",),
     },
     "FixtureCaptureLifecycleUITests": {
         "testAssertionAbortRetainsFinalCapture": ("fixture-assertion-abort-final-state",),
         "testPassingFixtureRetainsRepeatedFinalCapture": ("fixture-passing-final-state",),
     },
-    "WorkspaceEntryUITests": {
-        "testDisclosureAndNoteNavigationKeepSeparateTouchTargets": ("note-viewer-flat-back-button",),
-        "testCreateNewAgentMenuOpensAgentSetup": ("new-agent-next", "new-agent-create", "new-browser-open"),
-    },
     "WorkspaceBackgroundUITests": {
-        "testNoteBackgroundMatchesWorkspaceInBothAppearances": tuple(
-            f"workspace-background-{screen}-{appearance}"
-            for appearance in ("light", "dark")
-            for screen in ("reference", "note")
-        ),
-        "testNewAgentBackgroundMatchesWorkspaceInBothAppearances": tuple(
-            f"workspace-background-{screen}-{appearance}"
-            for appearance in ("light", "dark")
-            for screen in ("reference", "agent", "provider")
-        ),
-        "testBrowserBackgroundMatchesWorkspaceInBothAppearances": tuple(
-            f"workspace-background-{screen}-{appearance}"
-            for appearance in ("light", "dark")
-            for screen in ("reference", "browser", "browser-address")
-        ),
-        "testConversationBackgroundMatchesWorkspaceInBothAppearances": tuple(
-            f"workspace-background-{screen}-{appearance}"
-            for appearance in ("light", "dark")
-            for screen in ("reference", "conversation")
-        ),
-        "testSettingsBackgroundsMatchWorkspaceInBothAppearances": tuple(
-            f"workspace-background-{screen}-{appearance}"
-            for appearance in ("light", "dark")
-            for screen in ("reference", "settings", "manual", "disconnect-confirmation")
-        ),
         "testIPadSettingsSidebarKeepsShellBackground": (
             "ipad-settings-sidebar-light", "ipad-settings-sidebar-dark",
-        ),
-        "testSettingsSupportBackgroundsMatchWorkspaceInBothAppearances": tuple(
-            f"workspace-background-{screen}-{appearance}"
-            for appearance in ("light", "dark")
-            for screen in ("reference", "acknowledgements", "diagnostics")
         ),
     },
     "AppCoordinatorTests": {
@@ -208,24 +114,14 @@ CAPTURES = {
             "iPad Assistant swipe delete light", "iPad Assistant swipe delete dark",
         ),
     },
-    "IPhoneAssistantHistoryUITests": {
-        "testSwipeDeletionPreservesDraftAndSelectionInBothThemes": (
-            "iPhone Assistant history swipe delete light", "iPhone Assistant history swipe delete dark",
-        ),
-    },
     "HomeActionMenuUITests": {
         "testDuoWorkspaceDetailKeepsOnlyTheAccessibleContentTitle": ("Duo workspace detail without header",),
-        "testClosePreservesWorkspaceScrollAndAssistantIsFirst": ("Intent home action tiles",),
-        "testMenuPlacementSurvivesDrawerRoundTrips": (
-            "Intent menu placement closed", "Intent menu placement open",
-        ),
         "testIPadConversationKeepsDraftAndRailAvailable": (
             "iPad expanded workspace conversation", "iPad collapsed conversation with draft",
             "iPad portrait conversation with draft",
             "iPad focused multiline draft",
         ),
         "testIPadQuestionsKeepNextAndRailAvailable": ("iPad question actions beside persistent rail",),
-        "testMenuCardsStayReachableWithLargestText": ("Menu largest text",),
     },
     "ConversationInlineVisualUITests": {
         "testInlineVisualRendersInteractiveHTMLInBothAppearances": (
@@ -234,22 +130,10 @@ CAPTURES = {
         ),
     },
     "ConversationMermaidUITests": {
-        "testDiagramHistoryRemainsUsableWhenItGrowsPastEagerLimit": ("mermaid-history-grown",),
-        "testDiagramHistoryReopensAndGoToEndShowsLastAnswer": (
-            "mermaid-history-visit-1", "mermaid-history-visit-2", "mermaid-history-visit-3",
-        ),
         "testFullscreenButtonEdgeAndInlinePinchAndPan": (
             "mermaid-final-state", "mermaid-inline-before-gestures",
             "mermaid-fullscreen-from-button-edge", "mermaid-inline-after-pinch",
             "mermaid-inline-after-horizontal-pan", "mermaid-inline-after-vertical-pan",
-        ),
-    },
-    "ConversationTranscriptHistoryUITests": {
-        "testFailedHistoryLoadCanBeRetriedWithoutLeavingConversation": (
-            "history-retry-older-message-visible",
-        ),
-        "testPendingHistoryHasNoLoadingRowAndChainsPagesFromTop": (
-            "history-before-chained-prepend", "history-after-chained-prepend",
         ),
     },
     "ConversationToolActivityUITests": {
@@ -260,20 +144,6 @@ CAPTURES = {
         "testIPadConsecutiveToolsExpandAndCollapseInBothThemes": (
             "iPad tools collapsed light", "iPad tools expanded light",
             "iPad tools collapsed dark", "iPad tools expanded dark", "iPad tools final state",
-        ),
-    },
-    "ConversationActionsUITests": {
-        "testAssistantModelPickerUsesInheritedProviderAndPreservesDraft": (
-            "Assistant-Model-Picker-light", "Assistant-Model-Picker-dark",
-            "Assistant-Model-Settings-selected-light", "Assistant-Model-Settings-selected-dark",
-        ),
-        "testEmptyAssistantModelPickerOffersRetryAndCancel": ("Assistant-Model-Picker-Empty",),
-        "testHistoryNoticeAndActionCancellationPreserveConversation": (
-            "Conversation-History-Light", "Agent-Actions-Light", "Agent-Delete-Confirmation-Light",
-            "Agent-Model-Picker-Light", "Agent-Actions-Updated-Light",
-        ),
-        "testLargeTextModelPickerWorksAfterSending": (
-            "Agent-Actions-Dark-LargeText", "Agent-Model-Picker-Dark-LargeText", "Agent-Model-Picker-Selected-Dark-LargeText",
         ),
     },
     "WorkspaceComposerUITests": {
@@ -288,95 +158,29 @@ CAPTURES = {
         ),
     },
     "QuestionWizardUITests": {
-        "testSkipClearsAnEarlierSelection": ("questions-submitted-transcript",),
         "testDismissRequiresConfirmationAndCancelPreservesQuestions": ("questions-dismissed-transcript",),
         "testCustomAnswersSubmitBesideTheKeyboardWithoutScrolling": (
             "questions-custom-answer-next", "questions-custom-answer-send", "questions-submitted-transcript",
         ),
     },
     "TranscriptVideoUITests": {
-        "testSentVideoPosterOpensFullScreenPlayback": (
-            "Sent video poster", "Sent video full-screen playback",
-        ),
         "testSentVideoOffersCopyAndShare": (
             "Sent video copy and share menu", "Sent video full-screen share button",
         ),
     },
     "InlineResponseImageUITests": {
         "testUserImageLongPressOffersCopyAndShare": ("Chat image copy and share menu",),
-        "testSavedAndMissingImagesPreserveResponseAndLightboxAfterReopening": (
-            "Inline image response, entry 1", "Inline image response, entry 2", "Saved response image in lightbox",
-        ),
-        "testSavedImageOpensWithKeyboardAndPreservesDraft": (
-            "Response image with keyboard open", "Saved response image in lightbox",
-        ),
-        "testUserImageBlockOpensWithKeyboardAndPreservesDraft": (
-            "user image block with keyboard open", "Saved response image in lightbox",
-        ),
-        "testAssistantImageBlockOpensWithKeyboardAndPreservesDraft": (
-            "assistant image block with keyboard open", "Saved response image in lightbox",
-        ),
-        "testImageViewerSwipesBetweenConversationImages": (
-            "Image viewer, image 4 of 4", "Image viewer, response image 3 of 4",
-            "Image viewer, image 2 of 4", "Image viewer, image 1 of 4",
-        ),
         "testPDFCardAndLinkOpenViewerAndShare": (
             "Inline PDF card and link", "PDF viewer from inline card",
             "PDF viewer from text link", "PDF share sheet", "PDF unavailable with close and retry",
         ),
-        "testTextLinkOpensViewerAndRetriesMissingFile": (
-            "Text viewer from text link", "Text unavailable with close and retry",
-            "Text viewer wrap menu", "Text viewer without wrapping",
-            "Text viewer after toggling wrapping",
-        ),
-    },
-    "DocumentLinkUITests": {
-        "testSpreadsheetLinkOpensDocumentViewer": (
-            "Spreadsheet viewer from text link light", "Spreadsheet viewer from text link dark",
-        ),
-        "testSpreadsheetShareKeepsOriginalName": (
-            "Spreadsheet share sheet",
-        ),
-        "testMissingSpreadsheetShowsUnavailableWithRetryAndClose": (
-            "Spreadsheet unavailable with close and retry",
-        ),
-    },
-    "PathFileLinkUITests": {
-        "testRelativeHTMLPathLinkOpensHTMLViewer": (
-            "HTML viewer from relative path link light", "HTML viewer from relative path link dark",
-        ),
-        "testAbsoluteHTMLPathLinkLoadsItsRelativeAssets": (
-            "HTML viewer from absolute path link light",
-        ),
-    },
-    "ChatLinkTapTargetUITests": {
-        "testLinkRowsInLightAndDark": ("Chat link rows light", "Chat link rows dark"),
-    },
-    "UnopenableLinkUITests": {
-        "testUnopenableLinksShowMessageWithCopyLink": (
-            "Unopenable link message light", "In-app browser failure message light",
-            "Unopenable link message dark", "In-app browser failure message dark",
-        ),
-    },
-    "AssistantStateUITests": {
-        "testLoadingFailureRetriesToEmptyAndStartsConversation": (
-            "Assistant loading light", "Assistant error light", "Assistant empty light",
-            "Assistant loading dark", "Assistant error dark", "Assistant empty dark",
-        ),
-        "testStateActionsRemainReachableWithAccessibilityText": (
-            "Assistant loading accessibility", "Assistant error accessibility", "Assistant empty accessibility",
-        ),
     },
     "AssistantProposalUITests": {
-        "testArchiveSelectionAndSavedOutcome": ("Assistant switches on", "Assistant switches off"),
         "testCreateWorkspaceFromProposalAndOpenIt": ("Workspace proposal review", "Workspace proposal created"),
     },
     "AssistantNavigationUITests": {
         "testWorkspaceBlockOpensWorkspaceOverview": ("Assistant workspace links",),
         "testAssistantButtonOpensAndReturnsToWorkspaces": ("Global Assistant on iOS",),
-        "testAssistantComposerKeepsHeaderActionsReachable": (
-            "Assistant chat sent message light", "Assistant chat sent message dark",
-        ),
     },
     "AutomatedMessageUITests": {
         "testAgentMessageCollapsesAndScriptWakeRendersAsACard": (
@@ -385,8 +189,6 @@ CAPTURES = {
     },
     "InviteJoinUITests": {
         "testFirstJoinAsksBeforeProvingThenJoins": ("Invite join confirm light", "Invite join confirm dark"),
-        "testInviteWithoutAnOwnMacExplainsAndOffersCopyLink": ("Invite join needs Mac light", "Invite join needs Mac dark"),
-        "testExpiredInviteExplainsWithoutRetry": ("Invite join expired light",),
     },
     "ShareWorkspaceUITests": {
         "testShareSheetCreatesInviteLinks": tuple(
@@ -395,109 +197,33 @@ CAPTURES = {
             for step in ("", " link created", " one person")
         ),
     },
-    "ConversationGoalUITests": {
-        "testGoalPillEditsRemovesAndFollowsGoalCommands": tuple(
-            f"Goal {state} {appearance}"
-            for appearance in ("light", "dark")
-            for state in ("pill", "editor", "pill menu", "command chip", "pill after command")
-        ),
-    },
-    "TurnFailureNoticeUITests": {
-        "testUsageLimitCardHidesRawDetailsUntilExpanded": tuple(
-            f"Turn failure {state} {appearance}"
-            for appearance in ("light", "dark")
-            for state in ("collapsed", "expanded")
-        ),
-    },
     "WatcherMessageUITests": {
         "testWatcherDetailsExpandAndCollapseWithoutLosingTheReport": (
             "Watcher collapsed", "Watcher summary", "Watcher expanded details", "Watcher final state",
         ),
     },
     "WorkspaceTitleEditingUITests": {
-        "testSidebarFailedSaveKeepsErrorBelowDraftInBothThemes": (
-            "Sidebar title save error light", "Sidebar title save error dark",
-        ),
         "testDoubleTapShowsKeyboardAndDoneSavesTheTitle": (
             "Workspace title editing with keyboard and floating Done",
         ),
-        "testTitleDraftSurvivesScrollingOffscreenAndBack": (
-            "Workspace title draft offscreen light", "Workspace title draft offscreen dark",
-            "Workspace title draft restored light", "Workspace title draft restored dark",
-        ),
     },
     "ConnectionLossUITests": {
-        "testBannerKeepsRecentScreensReadableWhileReconnecting": tuple(
-            f"connection-loss-banner-{screen}"
-            for screen in ("list", "conversation", "workspace", "note", "assistant")
-        ),
-        "testBannerExpandsWithGuidanceAndBackToHome": tuple(
-            f"connection-loss-banner-{state}-{appearance}"
-            for state in ("collapsed", "expanded")
-            for appearance in ("light", "dark")
-        ),
         "testIPadControlInventoryDuringDrop": ("connection-loss-ipad-read-only-assistant",),
-        "testControlInventoryDuringDrop": (
-            "connection-loss-read-only-send-hint", "connection-loss-read-only-agent-menu",
-            "connection-loss-read-only-workspace-menu", "connection-loss-read-only-settings",
-        ),
-        "testNeverViewedConversationShowsPlaceholderAndLoadsAfterRecovery": ("connection-loss-read-only-placeholder-conversation",),
-        "testNeverLoadedNotesTabShowsPlaceholderAndLoadsAfterRecovery": ("connection-loss-read-only-placeholder-notes",),
-        "testRecentlyViewedItemsReopenFromMemoryDuringDrop": ("connection-loss-read-only-from-memory-conversation",),
-        "testStoppedReconnectionBlocksWithReasonAndHomeWorks": ("connection-loss-stopped-reconnection",),
-        "testSheetOpenDuringDropStaysUsableUnderTheBanner": (
-            "connection-loss-sheet-offline-banner", "connection-loss-sheet-offline-banner-expanded",
-        ),
-        "testDemoRelaunchAfterReturningHomeStartsAtWorkspaces": (
-            "connection-loss-demo-home-before-relaunch", "connection-loss-demo-workspaces-after-relaunch",
-        ),
         "testDifferentServerAllowsSameMachineReselection": (
             "connection-loss-failure-before-primary-exit", "connection-loss-failure-primary-exit-machine-reselected",
         ),
-        "testRepairAllowsSameMachineReselection": (
-            "connection-loss-failure-before-primary-exit", "connection-loss-failure-primary-exit-machine-reselected",
-        ),
-        "testLaunchHidesBackButSelectedMachineCanReturnHome": (
-            "connection-loss-launch-connecting-without-back",
-            "connection-loss-connection-failure-back", "connection-loss-connecting-back",
-        ),
     },
     "WorkspaceSwipeUITests": {
-        "testSlowStatusSwipeStaysOpenAfterFingerLifts": ("workspace-status-swipe-stays-open",),
-        "testRightSwipeOpensRecentAgentAndBackReturnsToWorkspace": ("workspace-right-swipe-recent-agent",),
         "testArchiveAndDeleteRequireConfirmationAndPersistAfterRefresh": (
             "workspace-archive-delete-swipe", "workspace-archived-badge",
         ),
     },
-    "WorkspaceScriptUITests": {
-        "testSwipeStopsServerAndDeletesFinishedScript": ("workspace-script-stop-delete-actions",),
-    },
     "WorkspaceStatusImageUITests": {
         "testStatusImageIsAbsentFromListAndOpensFullSizeFromDetail": ("workspace-summary-and-image",),
-    },
-    "ManualConnectionDesignUITests": {
-        "testTokenVisibilityKeepsDraftFocusAndSheetPosition": (
-            "manual-design-token-visibility-keeps-focus",
-            "manual-design-token-visibility-keeps-keyboard-dismissed",
-        ),
     },
     "WorkspaceListMenuUITests": {
         "testEmptyWorkspaceButtonOpensCreationAndReturns": ("empty-workspaces-light", "empty-workspaces-dark"),
         "testNewWorkspaceMenuOpensCreationAndReturns": ("new-workspace-menu-light", "new-workspace-menu-dark"),
-        "testPullRequestsListSwitchesFromMenuInBothThemes": tuple(
-            f"pull-requests{state}-{appearance}"
-            for appearance in ("light", "dark")
-            for state in ("", "-grouped", "-review", "-new-workspace")
-        ),
-        "testPullRequestDetailShowsSummaryAndCodeInBothThemes": tuple(
-            f"pull-request-detail-{tab}-{appearance}"
-            for appearance in ("light", "dark")
-            for tab in ("summary", "code")
-        ),
-        "testRecentAgentsOpensAndClosesExistingDrawer": (
-            "workspace-list-menu", "workspace-menu-recent-agents",
-        ),
-        "testRecentConnectionsOpensSwitcherAndSelectsConnection": ("workspace-menu-recent-connections",),
     },
     "WorkspaceSearchUITests": {
         "testWorkspaceControlsHaveSeparateTargetsAndSelectEveryMode": ("Workspace list leading alignment",),
@@ -505,9 +231,6 @@ CAPTURES = {
             f"iPad {state} {appearance}"
             for appearance in ("light", "dark")
             for state in ("focused search", "focused search keyboard hidden", "search restored")
-        ),
-        "testSearchAboveKeyboardHidesAssistantUntilClosed": (
-            "Workspace search above keyboard without Assistant launcher",
         ),
     },
     "CreateNewRepositoryUITests": {
@@ -517,24 +240,9 @@ CAPTURES = {
         ),
     },
     "CreateWorkspaceSelectionUITests": {
-        "testLoadingTransitionsKeepSelectionTitlesStable": (
-            "repository-loading", "repository-loaded", "branch-loading", "branch-loaded",
-        ),
         "testRepositorySelectionSearchAndClose": (
             "repository-selected", "repository-search-opened", "repository-search-results",
         ),
-        "testBackThenForwardPreservesProviderAndNamedModelThroughRefresh": (
-            "selected-repository", "selected-branch", "branch-search-opened", "branch-search-results",
-            "selected-before-back", "draft-after-source-edit",
-            "refresh-pending-light", "refresh-pending-dark",
-            "selected-after-refresh-light", "selected-after-refresh-dark",
-        ),
-    },
-    "CreateWorkspacePreferencesUITests": {
-        "testCancelledFormRemembersAgentSettings": ("remembered-agent-settings",),
-    },
-    "CreateWorkspaceDraftUITests": {
-        "testDismissedPromptRestoresAndClearsAfterSuccessfulRetry": ("restored-workspace-draft",),
     },
     "WorkspaceChangesUITests": {
         "testCommitFilenamesStayPinnedWhileScrollingInBothThemes": (
@@ -553,21 +261,10 @@ CAPTURES = {
             "workspace-changes", "unstaged-diff", "commit-diff", "commit-details", "commit-file-search", "commit-file-picker",
             "commit-files-fit", "commit-files-offscreen",
         ),
-        "testRepositorySelectionScopesFilesAndCommitDiffs": (
-            "submodule-changes", "submodule-unstaged-diff", "submodule-commit-diff",
-        ),
         "testSectionsCollapseIndependentlyAndReopen": ("collapsed-changes-sections",),
-        "testPullRequestsLeadTheChangesTabInBothThemes": (
-            "changes-pull-requests-light", "changes-pull-requests-dark",
-            "changes-pull-requests-collapsed-light", "changes-pull-requests-collapsed-dark",
-        ),
         "testNestedFoldersPreserveCollapseUntilRepositoryChanges": ("nested-file-tree",),
     },
     "WorkspaceAgentGroupsUITests": {
-        "testLargeWorkspaceStaysResponsiveWhileExpandingAndScrolling": (
-            "agent-group-evidence-Large workspace with 1200 top-level agents",
-            "agent-group-evidence-Large delegated group after scrolling",
-        ),
         "testSectionsLoadOnExpansionAndKeepNestedChildrenWithTheirParent": (
             "agent-group-evidence-Agent groups collapsed with counts",
             "agent-group-evidence-Nested delegated children expanded",

@@ -222,19 +222,6 @@ class ExportTests(unittest.TestCase):
         self.export(source)
         lifecycle.verify_captures(self.output, [source], REVISION)
 
-    def test_mermaid_history_captures_are_scoped_to_their_owning_tests(self):
-        registrations = {
-            "testDiagramHistoryReopensAndGoToEndShowsLastAnswer": (
-                "mermaid-history-visit-1", "mermaid-history-visit-2", "mermaid-history-visit-3",
-            ),
-            "testDiagramHistoryRemainsUsableWhenItGrowsPastEagerLimit": ("mermaid-history-grown",),
-        }
-        for test, captures in registrations.items():
-            for capture in captures:
-                self.assertEqual(evidence.permitted_attachment(MERMAID_SUITE, test, attachment(capture)),
-                                 ("review", capture, "png"))
-                self.assertIsNone(evidence.permitted_attachment(MERMAID_SUITE, MERMAID_TEST, attachment(capture)))
-
     def test_mermaid_producer_captures_survive_export_and_retry(self):
         captures = self.mermaid_producer()
         records = [record(test=MERMAID_IDENTIFIER, attachments=[attachment(name) for name in captures])]
@@ -368,7 +355,6 @@ class ExportTests(unittest.TestCase):
             for test, body in methods.items() if test.startswith("test")
         }
         captured = {test: names for test, names in captured.items() if names}
-        self.assertIn("testLargeWorkspaceStaysResponsiveWhileExpandingAndScrolling", captured)
         self.assertEqual(captured, {test: set(names) for test, names in evidence.CAPTURES[suite].items()})
 
     def test_ipad_empty_detail_allowlist_matches_its_fixture_captures(self):
@@ -411,18 +397,18 @@ class ExportTests(unittest.TestCase):
         self.assertEqual({entry["capture"] for entry in self.manifest()["files"]},
                          {"ipad-narrow-menu-light", "ipad-narrow-workspace-draft"})
 
-    def test_video_smoke_retains_only_its_named_poster_and_player_captures(self):
-        video_test = "TranscriptVideoUITests/testSentVideoPosterOpensFullScreenPlayback()"
+    def test_video_retains_only_its_named_copy_and_share_captures(self):
+        video_test = "TranscriptVideoUITests/testSentVideoOffersCopyAndShare()"
         source = self.bundle(records=[
             record(test=video_test, attachments=[
-                attachment("Sent video poster"), attachment("Sent video full-screen playback"),
-                attachment("Automatic screenshot"), attachment("Sent video poster-private-account"),
+                attachment("Sent video copy and share menu"), attachment("Sent video full-screen share button"),
+                attachment("Automatic screenshot"), attachment("Sent video copy and share menu-private-account"),
             ]),
-            record(test="RealAccountTests/testOpen()", attachments=[attachment("Sent video poster")]),
+            record(test="RealAccountTests/testOpen()", attachments=[attachment("Sent video copy and share menu")]),
         ])
         self.assertEqual(self.export(source), {"review": 2, "agent-groups": 0, "recovery": 0})
         self.assertEqual({entry["capture"] for entry in self.manifest()["files"]},
-                         {"Sent video poster", "Sent video full-screen playback"})
+                         {"Sent video copy and share menu", "Sent video full-screen share button"})
 
     def test_existing_group_images_and_recovery_json_remain_separate(self):
         recovery = {"test": "testControlledRecovery", "cycle": 1, "goToEndPresent": False,

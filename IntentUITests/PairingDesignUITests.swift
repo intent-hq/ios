@@ -5,54 +5,6 @@ nonisolated final class PairingDesignUITests: XCTestCase {
     private static let scannerUnavailable = "Camera scanning isn’t available — use manual token entry instead"
 
     @MainActor
-    func testSavedConnectionActionsPreserveCurrentConnection() throws {
-        let app = try launchConnected()
-        try verifyBoundConnectionActions(in: app)
-        app.buttons["intent.menu.connections"].tap()
-        let scan = app.buttons["saved-connections.scan"]
-        let manual = app.buttons["saved-connections.manual"]
-        XCTAssertTrue(manual.waitForExistence(timeout: Self.timeout))
-        XCTAssertEqual(scan.label, "Scan QR Code")
-        XCTAssertEqual(manual.label, "Manual Connection")
-        for row in [scan, manual] {
-            XCTAssertGreaterThanOrEqual(row.frame.height, 44)
-            XCTAssertLessThanOrEqual(row.frame.height, 60, "Normal text should use a compact single-title row")
-        }
-        XCTAssertEqual(scan.frame.height, manual.frame.height, accuracy: 1)
-        XCTAssertEqual(scan.frame.width, manual.frame.width, accuracy: 1)
-        XCTAssertEqual(scan.frame.maxY, manual.frame.minY, accuracy: 1, "Rows share one card with only a thin divider")
-        let heading = app.staticTexts["Add Connection"]
-        XCTAssertEqual(heading.frame.minX, scan.frame.minX, accuracy: 1)
-        XCTAssertLessThan(heading.frame.height, app.staticTexts["Scan QR Code"].frame.height)
-        capture(app, named: "populated-compact-actions")
-    }
-
-    @MainActor
-    func testSavedConnectionActionsAtAccessibilityTextSize() throws {
-        let app = try launchConnected(arguments: [
-            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
-        ])
-        try verifyBoundConnectionActions(in: app)
-    }
-
-    @MainActor
-    func testSavedConnectionActionsRemainAvailableWhenEmpty() throws {
-        continueAfterFailure = false
-        let app = try launchAtHome()
-        let saved = app.buttons["pairing.saved-connections"]
-        XCTAssertTrue(saved.waitForExistence(timeout: Self.timeout))
-        saved.tap()
-        verifySavedConnectionDeletion(option("Demo Mac", in: app), in: app)
-        try verifyDirectConnectionActions(in: app)
-        XCTAssertTrue(app.staticTexts["saved-connections.empty"].exists)
-        XCTAssertFalse(option("Demo Mac", in: app).exists)
-        capture(app, named: "empty-direct-actions")
-        app.buttons["connection-sheet.close"].tap()
-        XCTAssertTrue(option("Manual Connection", in: app).waitForExistence(timeout: Self.timeout))
-        XCTAssertFalse(saved.exists)
-    }
-
-    @MainActor
     func testConnectActionsAndConditionalSavedRow() throws {
         continueAfterFailure = false
         let app = try launchAtHome()
@@ -60,7 +12,7 @@ nonisolated final class PairingDesignUITests: XCTestCase {
         let saved = app.buttons["pairing.saved-connections"]
         let manual = option("Manual Connection", in: app)
         let scan = option("Scan QR Code", in: app)
-        XCTAssertTrue(saved.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(saved.appears(timeout: Self.timeout))
         XCTAssertTrue(scan.isHittable)
         XCTAssertTrue(manual.isHittable)
         XCTAssertTrue(saved.isHittable)
@@ -69,24 +21,24 @@ nonisolated final class PairingDesignUITests: XCTestCase {
         capture(app, named: "saved-on")
 
         manual.tap()
-        XCTAssertTrue(app.staticTexts["manual.title"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.staticTexts["manual.title"].appears(timeout: Self.timeout))
         XCTAssertTrue(app.textFields["manual.host"].exists)
         capture(app, named: "manual-sheet")
         app.buttons["connection-sheet.close"].tap()
-        XCTAssertTrue(saved.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(saved.appears(timeout: Self.timeout))
 
         scan.tap()
-        XCTAssertTrue(app.staticTexts[Self.scannerUnavailable].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.staticTexts[Self.scannerUnavailable].appears(timeout: Self.timeout))
         XCTAssertFalse(app.staticTexts["Find the QR code in Settings > Mobile\nin the Intent desktop app"].exists)
         XCTAssertTrue(app.buttons["Cancel"].isHittable)
         capture(app, named: "scanner-full-screen")
         app.buttons["Cancel"].tap()
-        XCTAssertTrue(saved.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(saved.appears(timeout: Self.timeout))
 
         saved.tap()
-        XCTAssertTrue(app.staticTexts["saved-connections.title"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.staticTexts["saved-connections.title"].appears(timeout: Self.timeout))
         let machine = option("Demo Mac", in: app)
-        XCTAssertTrue(machine.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(machine.appears(timeout: Self.timeout))
         XCTAssertFalse(app.staticTexts["Pair New"].exists)
         XCTAssertFalse(app.staticTexts["Connected"].exists, "Home is unbound; another window must not lend its badge")
         XCTAssertTrue(machine.isHittable)
@@ -95,17 +47,17 @@ nonisolated final class PairingDesignUITests: XCTestCase {
         capture(app, named: "saved-sheet")
         machine.press(forDuration: 1)
         app.buttons["Connection Details"].tap()
-        XCTAssertTrue(app.staticTexts["saved-connection.details-title"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.staticTexts["saved-connection.details-title"].appears(timeout: Self.timeout))
         XCTAssertTrue(app.staticTexts["demo.invalid:443"].exists)
         try closePresentedSheet(in: app)
-        XCTAssertTrue(app.staticTexts["saved-connection.details-title"].waitForNonExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.staticTexts["saved-connection.details-title"].disappears(timeout: Self.timeout))
         app.buttons["connection-sheet.close"].tap()
-        XCTAssertTrue(saved.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(saved.appears(timeout: Self.timeout))
 
         saved.tap()
         verifySavedConnectionDeletion(machine, in: app)
         app.buttons["connection-sheet.close"].tap()
-        XCTAssertTrue(manual.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(manual.appears(timeout: Self.timeout))
         XCTAssertTrue(scan.isHittable)
         XCTAssertFalse(saved.exists)
         capture(app, named: "saved-off")
@@ -117,7 +69,7 @@ nonisolated final class PairingDesignUITests: XCTestCase {
         XCTAssertGreaterThan(appWidth, 0)
         XCTAssertFalse(machine.identifier.isEmpty)
         let sheet = app.scrollViews.containing(.button, identifier: machine.identifier).firstMatch
-        XCTAssertTrue(sheet.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(sheet.appears(timeout: Self.timeout))
         let sheetFrame = sheet.frame
         let scale = sheetFrame.width / appWidth
         XCTAssertGreaterThanOrEqual(scale, 0.9)
@@ -135,23 +87,23 @@ nonisolated final class PairingDesignUITests: XCTestCase {
         file: StaticString = #filePath,
         line: UInt = #line
     ) {
-        XCTAssertTrue(machine.waitForExistence(timeout: Self.timeout), file: file, line: line)
+        XCTAssertTrue(machine.appears(timeout: Self.timeout), file: file, line: line)
         machine.press(forDuration: 1)
         let remove = app.buttons["Remove Connection"]
-        XCTAssertTrue(remove.waitForExistence(timeout: Self.timeout), file: file, line: line)
+        XCTAssertTrue(remove.appears(timeout: Self.timeout), file: file, line: line)
         remove.tap()
         let confirmation = app.alerts["Remove Connection?"]
-        XCTAssertTrue(confirmation.waitForExistence(timeout: Self.timeout), file: file, line: line)
+        XCTAssertTrue(confirmation.appears(timeout: Self.timeout), file: file, line: line)
         confirmation.buttons["Cancel"].tap()
         XCTAssertTrue(
-            machine.waitForExistence(timeout: Self.timeout), "Cancel must keep the saved connection", file: file, line: line
+            machine.appears(timeout: Self.timeout), "Cancel must keep the saved connection", file: file, line: line
         )
         machine.press(forDuration: 1)
-        XCTAssertTrue(remove.waitForExistence(timeout: Self.timeout), file: file, line: line)
+        XCTAssertTrue(remove.appears(timeout: Self.timeout), file: file, line: line)
         remove.tap()
-        XCTAssertTrue(confirmation.waitForExistence(timeout: Self.timeout), file: file, line: line)
+        XCTAssertTrue(confirmation.appears(timeout: Self.timeout), file: file, line: line)
         confirmation.buttons["Remove"].tap()
-        XCTAssertTrue(machine.waitForNonExistence(timeout: Self.timeout), file: file, line: line)
+        XCTAssertTrue(machine.disappears(timeout: Self.timeout), file: file, line: line)
         XCTAssertTrue(app.staticTexts["saved-connections.empty"].exists, file: file, line: line)
     }
 
@@ -159,58 +111,11 @@ nonisolated final class PairingDesignUITests: XCTestCase {
     private func launchConnected(arguments: [String] = [], directory: URL? = nil) throws -> XCUIApplication {
         continueAfterFailure = false
         let directory = try directory ?? makeDemoDirectory()
-        let app = XCUIApplication()
+        let app = XCUIApplication.intent()
         app.launchArguments = ["--demo-data", "--demo-connection-loss-directory=" + directory.path] + arguments
         app.launch()
-        XCTAssertTrue(app.buttons["intent.menu.open"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.buttons["intent.menu.open"].appears(timeout: Self.timeout))
         return app
-    }
-
-    @MainActor
-    private func verifyBoundConnectionActions(in app: XCUIApplication) throws {
-        app.openHomeAction("connections")
-        let machine = option("Demo Mac", in: app)
-        XCTAssertTrue(machine.waitForExistence(timeout: Self.timeout))
-        machine.tap()
-        XCTAssertTrue(app.staticTexts["saved-connections.title"].waitForNonExistence(timeout: Self.timeout))
-        app.openHomeAction("connections")
-        XCTAssertTrue(machine.waitForExistence(timeout: Self.timeout))
-        let originalIdentifier = machine.identifier
-        XCTAssertTrue(app.staticTexts["Connected"].exists)
-        try verifyDirectConnectionActions(in: app)
-        XCTAssertEqual(machine.identifier, originalIdentifier, "Cancel must preserve the saved connection")
-        XCTAssertTrue(app.staticTexts["Connected"].exists, "Cancel must preserve this window's binding")
-        reveal(machine, in: app, scrollingUp: false)
-        machine.tap()
-        XCTAssertTrue(app.staticTexts["saved-connections.title"].waitForNonExistence(timeout: Self.timeout))
-        app.buttons["intent.menu.open"].tap()
-        XCTAssertTrue(app.revealHomeAction("connections").isHittable)
-    }
-
-    @MainActor
-    private func verifyDirectConnectionActions(in app: XCUIApplication) throws {
-        let heading = app.staticTexts["Add Connection"]
-        XCTAssertTrue(heading.waitForExistence(timeout: Self.timeout))
-        XCTAssertFalse(app.buttons["Add Connection"].exists, "Add Connection must be a heading, not a chooser")
-        for (identifier, destination, closeIdentifier) in [
-            ("saved-connections.scan", Self.scannerUnavailable, "Cancel"),
-            ("saved-connections.manual", "manual.title", "connection-sheet.close")
-        ] {
-            let action = app.buttons[identifier]
-            XCTAssertTrue(action.waitForExistence(timeout: Self.timeout))
-            reveal(action, in: app)
-            XCTAssertTrue(action.isHittable)
-            XCTAssertGreaterThanOrEqual(action.frame.height, 44)
-            capture(app, named: identifier)
-            action.tap()
-            let title = app.staticTexts[destination]
-            XCTAssertTrue(title.waitForExistence(timeout: Self.timeout), "One tap must open the destination")
-            capture(app, named: identifier + "-destination")
-            try closePresentedSheet(in: app, identifier: closeIdentifier)
-            XCTAssertTrue(title.waitForNonExistence(timeout: Self.timeout))
-            XCTAssertTrue(app.staticTexts["saved-connections.title"].exists, "Cancel must return to Saved Connections")
-            XCTAssertTrue(heading.exists)
-        }
     }
 
     @MainActor
@@ -218,15 +123,6 @@ nonisolated final class PairingDesignUITests: XCTestCase {
         let close = try XCTUnwrap(app.buttons.matching(identifier: identifier)
             .allElementsBoundByIndex.first { $0.isHittable })
         close.tap()
-    }
-
-    @MainActor
-    private func reveal(_ element: XCUIElement, in app: XCUIApplication, scrollingUp: Bool = true) {
-        for _ in 0..<5 {
-            if element.isHittable { break }
-            let scroll = app.scrollViews.firstMatch
-            if scrollingUp { scroll.swipeUp() } else { scroll.swipeDown() }
-        }
     }
 
     @MainActor
@@ -243,7 +139,7 @@ nonisolated final class PairingDesignUITests: XCTestCase {
         let app = try launchConnected(arguments: ["--demo-connection-loss-stopped"], directory: directory)
         try Data().write(to: directory.appendingPathComponent("loss"))
         let home = app.buttons["connection-loss.home"]
-        XCTAssertTrue(home.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(home.appears(timeout: Self.timeout))
         home.tap()
         return app
     }

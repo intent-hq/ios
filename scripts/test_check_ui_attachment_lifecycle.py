@@ -172,8 +172,6 @@ class AttachmentLifecycleTests(unittest.TestCase):
             ("IntentUITests/WatcherMessageUITests.swift", 'attachScreenshot(app, name: "Watcher final state")'),
             ("IntentUITests/ConversationTranscriptScrollUITests.swift",
              'attachStartupViewport(app, opened: opened, report: startupReport(app), row: divider, context: "ready entry divider")'),
-            ("IntentUITests/ConversationTranscriptScrollUITests.swift",
-             'attachStartupViewport(app, opened: opened, report: startupReport(app), row: row, context: "after retained return")'),
         )
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

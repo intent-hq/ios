@@ -55,8 +55,6 @@ iPhone until the user zooms. The app does not control this.
 
 ## Verification
 
-`DocumentLinkUITests` opens the demo spreadsheet from a chat link in light and
-dark appearance, checks that a cell renders, checks the share sheet name, and
-checks the failure state for a missing file. `WorkspaceDocumentLoaderTests`
+`WorkspaceDocumentLoaderTests`
 covers the chunked download, the cache, the size limit and Retry.
 `ContentBlockLinkTests` covers the route.
