@@ -112,6 +112,7 @@ jobs:
         env:
           RUNNER_STATUS_TOKEN: ${{ secrets.RUNNER_STATUS_TOKEN }}
           FULL_UI_SUITE: ${{ (github.event_name == 'schedule' || inputs.ui_suite == 'full') && '1' || '' }}
+          FORCE_HOSTED: ${{ github.event_name == 'schedule' && '1' || '' }}
         run: |
           matrix='{"include":[{"lane":"iphone-1","family":"iphone","shard":1,"capture":true},{"lane":"iphone-2","family":"iphone","shard":2,"capture":false},{"lane":"ipad","family":"ipad","shard":0,"capture":false}]}'
           lanes='[]'
