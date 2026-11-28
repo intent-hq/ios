@@ -11,7 +11,7 @@ nonisolated final class ConversationInlineVisualUITests: XCTestCase {
     func testInlineVisualRendersInteractiveHTMLInBothAppearances() {
         continueAfterFailure = false
         for appearance in ["light", "dark"] {
-            let app = XCUIApplication()
+            let app = XCUIApplication.intent()
             app.launchArguments = [
                 "--demo-data", "--demo-design-scenario=inline-visual", "-appThemePreference", appearance,
                 "-AppleLanguages", "(en)", "-AppleLocale", "en_US"
@@ -25,23 +25,23 @@ nonisolated final class ConversationInlineVisualUITests: XCTestCase {
             agent.tap()
 
             let webView = app.webViews["inlineVisual"].firstMatch
-            XCTAssertTrue(webView.waitForExistence(timeout: Self.timeout))
+            XCTAssertTrue(webView.appears(timeout: Self.timeout))
             let goToEnd = app.buttons["transcript.goToEnd"].firstMatch
             if goToEnd.exists { goToEnd.tap() }
             let initial = webView.staticTexts["12 libraries"].firstMatch
-            XCTAssertTrue(initial.waitForExistence(timeout: Self.timeout), "The visual's script must run")
+            XCTAssertTrue(initial.appears(timeout: Self.timeout), "The visual's script must run")
             XCTAssertTrue(webView.wait(for: \.isHittable, toEqual: true, timeout: Self.timeout))
             XCTAssertGreaterThan(webView.frame.height, Self.minimumRenderedHeight)
             XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "<style>")).firstMatch.exists)
             capture(app, name: "inline-visual-\(appearance)")
 
             let slider = webView.sliders.firstMatch
-            XCTAssertTrue(slider.waitForExistence(timeout: Self.timeout))
+            XCTAssertTrue(slider.appears(timeout: Self.timeout))
             slider.coordinate(withNormalizedOffset: CGVector(dx: Self.thumbOffset, dy: 0.5)).press(
                 forDuration: Self.dragHold,
                 thenDragTo: slider.coordinate(withNormalizedOffset: CGVector(dx: Self.dragEndOffset, dy: 0.5))
             )
-            XCTAssertTrue(webView.staticTexts["40 libraries"].firstMatch.waitForExistence(timeout: Self.timeout))
+            XCTAssertTrue(webView.staticTexts["40 libraries"].firstMatch.appears(timeout: Self.timeout))
             capture(app, name: "inline-visual-\(appearance)-after-slider")
             app.terminate()
         }
