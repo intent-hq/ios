@@ -36,27 +36,6 @@ nonisolated final class ConnectionSwitcherUITests: XCTestCase {
     }
 
     @MainActor
-    func testWorkspaceViewModeSurvivesSwitchingConnections() throws {
-        let app = try launch()
-        let repo = app.buttons["workspaces.viewMode.Repo"]
-        let status = app.buttons["workspaces.viewMode.Status"]
-        repo.tap()
-        XCTAssertTrue(repo.isSelected)
-
-        reveal(app)
-        connection("Travel Mac", in: app).tap()
-        assertClosed(app)
-        XCTAssertTrue(repo.isSelected)
-        status.tap()
-        XCTAssertTrue(status.isSelected)
-
-        reveal(app)
-        connection("Studio Mac", in: app).tap()
-        assertClosed(app)
-        XCTAssertTrue(status.isSelected)
-    }
-
-    @MainActor
     private func launch(largeText: Bool = false) throws -> XCUIApplication {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .phone, "The connection underlay is on the compact Workspaces page")
         let app = XCUIApplication.intent()

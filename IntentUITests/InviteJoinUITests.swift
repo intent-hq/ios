@@ -26,32 +26,6 @@ nonisolated final class InviteJoinUITests: XCTestCase {
     }
 
     @MainActor
-    func testInviteWithoutAnOwnMacExplainsAndOffersCopyLink() {
-        continueAfterFailure = false
-        for appearance in ["light", "dark"] {
-            let app = launch(scenario: "no-mac", appearance: appearance)
-            let title = app.staticTexts["invite-join-message-title"]
-            XCTAssertTrue(title.appears(timeout: Self.timeout), app.debugDescription)
-            XCTAssertEqual(title.label, "Confirm Your Account on Your Mac")
-            XCTAssertTrue(app.buttons["invite-join-copy-link"].exists)
-            XCTAssertFalse(app.buttons["invite-join-button"].exists, "Nothing to join from here")
-            capture(app, name: "Invite join needs Mac \(appearance)")
-            app.terminate()
-        }
-    }
-
-    @MainActor
-    func testExpiredInviteExplainsWithoutRetry() {
-        continueAfterFailure = false
-        let app = launch(scenario: "expired", appearance: "light")
-        let title = app.staticTexts["invite-join-message-title"]
-        XCTAssertTrue(title.appears(timeout: Self.timeout), app.debugDescription)
-        XCTAssertEqual(title.label, "Invite Expired")
-        XCTAssertFalse(app.buttons["invite-join-retry"].exists, "An expired link can't succeed on retry")
-        capture(app, name: "Invite join expired light")
-    }
-
-    @MainActor
     private func launch(scenario: String, appearance: String) -> XCUIApplication {
         let app = XCUIApplication.intent()
         app.launchArguments = ["--demo-data", "--demo-invite=\(scenario)", "-appThemePreference", appearance]

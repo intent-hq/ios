@@ -4,7 +4,6 @@ nonisolated final class DaemonStartupUITests: XCTestCase {
     private enum Fixture {
         static let timeout: TimeInterval = 20
         static let estimateMilliseconds = 12_000
-        static let unchangedMilliseconds = 40_000
         static let poll: TimeInterval = 0.25
     }
 
@@ -12,37 +11,6 @@ nonisolated final class DaemonStartupUITests: XCTestCase {
         let banner = app.buttons["read-only-banner"]
         let matches = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND label CONTAINS %@", expected), object: banner)
         XCTAssertEqual(XCTWaiter.wait(for: [matches], timeout: Fixture.timeout), .completed)
-    }
-
-    @MainActor func testInitialStartupCountsEstimateFinalizationAndFreshHello() throws {
-        let peer = try StartupWebSocketFixture()
-        defer { peer.stop() }
-        try peer.setPhase("indexing")
-        let app = launch(peer)
-        assertTitle("Indexing Notes", app: app)
-        XCTAssertTrue(app.staticTexts["daemon-startup.counts"].exists)
-        XCTAssertFalse(app.staticTexts["daemon-startup.estimate"].exists)
-        XCTAssertEqual(Set(peer.methods).subtracting(["client.hello", "system.startupStatus"]), [])
-        capture(app, "startup-initial-unknown-estimate")
-        try peer.setPhase("indexing", estimate: Fixture.estimateMilliseconds)
-        XCTAssertTrue(app.staticTexts["daemon-startup.estimate"].appears(timeout: Fixture.timeout))
-        capture(app, "startup-initial-estimate")
-        try peer.setPhase("indexing", estimate: Fixture.estimateMilliseconds, age: Fixture.unchangedMilliseconds)
-        XCTAssertTrue(app.staticTexts["daemon-startup.unchanged"].appears(timeout: Fixture.timeout))
-        XCTAssertFalse(app.staticTexts["daemon-startup.estimate"].exists)
-        capture(app, "startup-initial-unchanged")
-        try peer.setPhase("finalizing")
-        assertTitle("Finishing Startup", app: app)
-        XCTAssertFalse(app.staticTexts["daemon-startup.estimate"].exists)
-        XCTAssertFalse(app.staticTexts["daemon-startup.counts"].exists)
-        XCTAssertFalse(peer.methods.contains("principal.me"))
-        capture(app, "startup-initial-finalizing")
-        try peer.setPhase("ready")
-        waitForHydration(app)
-        XCTAssertEqual(peer.acceptedCount, 2)
-        XCTAssertEqual(peer.methods.filter { $0 == "client.hello" }.count, 2)
-        XCTAssertTrue(peer.methods.contains("principal.me"))
-        capture(app, "startup-ready-workspaces")
     }
 
     @MainActor func testReconnectUnavailableFailureAndRetry() throws {

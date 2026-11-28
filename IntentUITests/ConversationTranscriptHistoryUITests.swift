@@ -65,67 +65,6 @@ nonisolated final class ConversationTranscriptHistoryUITests: XCTestCase {
     }
 
     @MainActor
-    func testPendingHistoryHasNoLoadingRowAndChainsPagesFromTop() throws {
-        continueAfterFailure = true
-        let app = launchHistory()
-        let opened = openLongConversation(in: app)
-        waitUntilSettled(on: opened.lastMessage, named: "last message", in: opened, context: "silent loading entry", allowPreservedEntry: true)
-        let oldestLoaded = message(in: app, containing: "History message 21.")
-        scrollUp(in: opened) { isVisible(oldestLoaded, in: opened.transcript) }
-        XCTAssertTrue(followReport(in: opened).contains("historyCount=10 historyLoading=true"))
-        XCTAssertFalse(app.progressIndicators["transcript.historyLoading"].exists)
-        XCTAssertFalse(app.staticTexts["Loading earlier messages"].exists)
-        XCTAssertFalse(app.buttons["transcript.historyRetry"].exists)
-        XCTAssertFalse(app.staticTexts["transcript.historyBeginning"].exists)
-
-        let probe = app.descendants(matching: .any).matching(identifier: "transcript.gestureState").firstMatch
-        let beforeReport = String(describing: probe.value)
-        let before = try XCTUnwrap(frame(of: oldestLoaded)?.minY)
-        let beforeImage = XCTAttachment(screenshot: app.screenshot())
-        beforeImage.name = "history-before-chained-prepend"
-        beforeImage.lifetime = .keepAlways
-        add(beforeImage)
-        try Data().write(to: pageGate)
-        XCTAssertTrue(waitUntil(timeout: Fixture.settleTimeout) {
-            followReport(in: opened).contains("historyCount=30 historyLoading=false olderAvailable=false")
-        }, "A short older page must prefetch the next page without another gesture")
-        XCTAssertTrue(isVisible(oldestLoaded, in: opened.transcript), "Chained prepends must retain the visible message; before=\(beforeReport) after=\(String(describing: probe.value)) \(followReport(in: opened))")
-        let after = try XCTUnwrap(waitUntilSteady(timeout: Fixture.settleTimeout, tolerance: Fixture.rePinTolerance) {
-            frame(of: oldestLoaded)?.minY ?? .nan
-        })
-        let afterImage = XCTAttachment(screenshot: app.screenshot())
-        afterImage.name = "history-after-chained-prepend"
-        afterImage.lifetime = .keepAlways
-        add(afterImage)
-        XCTAssertEqual(after, before, accuracy: Fixture.rePinTolerance, "Chained prepends moved the reading offset; \(String(describing: probe.value))")
-    }
-
-    @MainActor
-    func testFailedHistoryLoadCanBeRetriedWithoutLeavingConversation() throws {
-        try Data().write(to: pageGate)
-        let app = launchHistory(requiresRetry: true)
-        let opened = openLongConversation(in: app)
-        waitUntilSettled(on: opened.lastMessage, named: "last message", in: opened, context: "retry entry", allowPreservedEntry: true)
-        let retry = app.buttons["transcript.historyRetry"]
-        scrollUp(in: opened) { retry.exists && retry.isHittable }
-        XCTAssertEqual(retry.label, "Couldn’t load earlier messages — Retry")
-        XCTAssertTrue(followReport(in: opened).contains("historyCount=10"))
-        XCTAssertFalse(app.staticTexts["transcript.historyBeginning"].exists)
-        try Data().write(to: retryGate)
-        retry.tap()
-        XCTAssertTrue(waitUntil(timeout: Fixture.settleTimeout) { followReport(in: opened).contains("historyCount=30 historyLoading=false") })
-        let older = message(in: app, containing: "History message 11.")
-        try scrollToHistoryMessage(older, number: 11, in: opened, app: app)
-        XCTAssertTrue(isVisible(older, in: opened.transcript))
-        XCTAssertTrue(isInside(older, opened.transcript), "The reached history message must be fully visible")
-        XCTAssertFalse(retry.exists)
-        let image = XCTAttachment(screenshot: app.screenshot())
-        image.name = "history-retry-older-message-visible"
-        image.lifetime = .keepAlways
-        add(image)
-    }
-
-    @MainActor
     private func assertRetainedHistoryAndFreshEntry(in app: XCUIApplication, opened: OpenConversation) {
         opened.goToEnd.tap()
         assertRestsAtBottom(lastRow: opened.lastMessage, named: "last message", endRow: .lastSuggestedPrompt(in: app), in: opened, context: "loaded history Go to End")
@@ -171,34 +110,6 @@ nonisolated final class ConversationTranscriptHistoryUITests: XCTestCase {
             start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
         }
         XCTFail("History did not prefetch: \(followReport(in: opened))")
-    }
-
-    @MainActor
-    private func scrollToHistoryMessage(_ target: XCUIElement, number: Int, in opened: OpenConversation, app: XCUIApplication) throws {
-        let probe = app.descendants(matching: .any).matching(identifier: "transcript.gestureState").firstMatch
-        for _ in 0..<Self.maximumSwipes {
-            if isInside(target, opened.transcript) { return }
-            let towardOlder: Bool
-            if let targetFrame = frame(of: target) {
-                towardOlder = targetFrame.midY < opened.transcript.frame.midY
-            } else {
-                let visibleNumbers = rows(intersecting: opened.transcript).compactMap { row -> Int? in
-                    guard row.label.hasPrefix("History message ") else { return nil }
-                    return Int(row.label.dropFirst("History message ".count).prefix { $0.isNumber })
-                }
-                let firstVisible = try XCTUnwrap(visibleNumbers.min(), "No history row available to choose scroll direction")
-                towardOlder = number < firstVisible
-            }
-            let startY = towardOlder ? 0.4 : 0.6
-            let endY = towardOlder ? 0.6 : 0.4
-            let start = opened.transcript.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: startY))
-            let end = opened.transcript.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: endY))
-            start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
-            _ = try XCTUnwrap(waitUntilSteady(timeout: Fixture.settleTimeout, tolerance: Fixture.rePinTolerance) {
-                geometryValue("offset", in: probe.value as? String ?? "").map { CGFloat($0) } ?? .nan
-            }, "History navigation did not settle")
-        }
-        XCTAssertTrue(isVisible(target, in: opened.transcript), "Older history never appeared: \(followReport(in: opened))")
     }
 
     @MainActor

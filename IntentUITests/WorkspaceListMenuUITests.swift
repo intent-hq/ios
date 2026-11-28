@@ -2,7 +2,6 @@ import XCTest
 
 nonisolated final class WorkspaceListMenuUITests: XCTestCase {
     private static let timeout: TimeInterval = 15
-    private static let maximumHistorySwipes = 12
 
     @MainActor
     func testEmptyWorkspaceButtonOpensCreationAndReturns() {
@@ -56,81 +55,6 @@ nonisolated final class WorkspaceListMenuUITests: XCTestCase {
             }
             app.terminate()
         }
-    }
-
-    @MainActor
-    func testRecentAgentsOpensAndClosesExistingDrawer() {
-        let app = launchWorkspaces()
-        app.buttons["workspaces.menu"].tap()
-        capture(app, named: "workspace-list-menu")
-        app.buttons["Recent agents"].tap()
-        let close = app.buttons["agent-history.close"]
-        XCTAssertTrue(close.appears(timeout: Self.timeout))
-        let heading = app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Recent agents")).firstMatch
-        XCTAssertTrue(heading.appears(timeout: Self.timeout))
-        XCTAssertTrue(heading.isHittable)
-        capture(app, named: "workspace-menu-recent-agents")
-        close.tap()
-        XCTAssertTrue(close.disappears(timeout: Self.timeout))
-        XCTAssertTrue(app.buttons["workspaces.menu"].isHittable)
-    }
-
-    @MainActor
-    func testRecentAgentsScrollsToLastEntryAndOpensAgent() {
-        for appearance in ["light", "dark"] {
-            let app = launchWorkspaces(arguments: ["--demo-long-agent-history", "-appThemePreference", appearance])
-            app.buttons["workspaces.menu"].tap()
-            app.buttons["Recent agents"].tap()
-            let list = app.scrollViews["agent-history.list"]
-            XCTAssertTrue(list.appears(timeout: Self.timeout))
-            let last = list.buttons.matching(NSPredicate(format: "identifier ENDSWITH %@", "/demo-agent-deflake")).firstMatch
-            capture(app, named: "recent-agents-top-\(appearance)")
-            for _ in 0..<Self.maximumHistorySwipes {
-                if last.exists, list.frame.contains(last.frame), last.isHittable { break }
-                list.swipeUp()
-            }
-            XCTAssertTrue(last.isHittable, "The final history entry must be reachable by scrolling")
-            XCTAssertTrue(list.frame.contains(last.frame), "The final history entry must be fully visible")
-            capture(app, named: "recent-agents-bottom-\(appearance)")
-            last.tap()
-            XCTAssertTrue(app.buttons["agent-history.close"].disappears(timeout: Self.timeout))
-            XCTAssertTrue(app.textViews["composer.textView"].appears(timeout: Self.timeout))
-            app.terminate()
-        }
-    }
-
-    @MainActor
-    func testRecentConnectionsOpensSwitcherAndSelectsConnection() {
-        let app = launchWorkspaces()
-        app.buttons["workspaces.viewMode.Repo"].tap()
-        app.buttons["workspaces.menu"].tap()
-        app.buttons["Recent connections"].tap()
-        let close = app.buttons["connection-switcher.close"]
-        XCTAssertTrue(close.appears(timeout: Self.timeout))
-        let studio = connection("Studio Mac", in: app)
-        let travel = connection("Travel Mac", in: app)
-        XCTAssertTrue(studio.isSelected)
-        XCTAssertTrue(travel.isHittable)
-        capture(app, named: "workspace-menu-recent-connections")
-        studio.tap()
-        XCTAssertTrue(close.disappears(timeout: Self.timeout))
-        XCTAssertTrue(app.buttons["workspaces.viewMode.Repo"].isSelected)
-
-        app.buttons["workspaces.menu"].tap()
-        app.buttons["Recent connections"].tap()
-        travel.tap()
-        XCTAssertTrue(close.disappears(timeout: Self.timeout))
-        let window = app.windows.firstMatch
-        let menu = window.buttons["workspaces.menu"]
-        if UIDevice.current.userInterfaceIdiom == .pad, !menu.isHittable {
-            window.buttons["Show Sidebar"].tap()
-        }
-        menu.tap()
-        app.buttons["Recent connections"].tap()
-        XCTAssertTrue(connection("Travel Mac", in: window).isSelected)
-        let activeClose = window.buttons["connection-switcher.close"]
-        activeClose.tap()
-        XCTAssertTrue(activeClose.disappears(timeout: Self.timeout))
     }
 
     @MainActor

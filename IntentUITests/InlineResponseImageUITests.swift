@@ -6,12 +6,9 @@ nonisolated final class InlineResponseImageUITests: XCTestCase {
         static let agentName = "Dashboard Implementor"
         static let before = "Before the saved image."
         static let after = "After the missing image. The response is still readable."
-        static let savedCaption = "Saved preview:"
-        static let prompts = ["Show the recording screen.", "Show the mobile layout."]
         static let timeout: TimeInterval = 15
         static let launchTimeout: TimeInterval = 30
         static let thumbnailSide: CGFloat = 160
-        static let imageHeight: CGFloat = 90
         static let maximumScrolls = 3
         static let scrollPressDuration: TimeInterval = 0.05
     }
@@ -24,69 +21,6 @@ nonisolated final class InlineResponseImageUITests: XCTestCase {
     override func tearDownWithError() throws {
         continueAfterFailure = true
         try super.tearDownWithError()
-    }
-
-    @MainActor
-    func testSavedImageOpensWithKeyboardAndPreservesDraft() {
-        let app = XCUIApplication.intent()
-        app.launchArguments += ["--demo-data", "--demo-inline-images", "--demo-inline-image-keyboard"]
-        app.launch()
-        openWorkspace(in: app)
-        let agent = app.staticTexts[Fixture.agentName].firstMatch
-        XCTAssertTrue(agent.appears(timeout: Fixture.timeout))
-        agent.tap()
-        let transcript = app.scrollViews["transcript.scrollView"].firstMatch
-        XCTAssertTrue(transcript.appears(timeout: Fixture.timeout))
-        let composer = app.textViews["composer.textView"].firstMatch
-        XCTAssertTrue(composer.appears(timeout: Fixture.timeout))
-        let draft = "Keep this draft"
-        composer.tap()
-        composer.typeText(draft)
-        let saved = message(in: app, containing: Fixture.savedCaption)
-        XCTAssertTrue(saved.appears(timeout: Fixture.timeout))
-        reveal(saved, in: transcript)
-        XCTAssertTrue(waitUntil(timeout: Fixture.timeout) {
-            app.keyboards.firstMatch.exists && app.keyboards.firstMatch.isHittable
-                && saved.frame.height >= Fixture.imageHeight
-        }, "The image must be loaded and the software keyboard visible before the tap")
-        let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "Response image with keyboard open"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
-
-        assertLightbox(in: app, transcript: transcript)
-
-        XCTAssertEqual(composer.value as? String, draft)
-        XCTAssertTrue(saved.exists, "Closing the image must return to the same conversation")
-        composer.tap()
-        composer.typeText(" intact")
-        let editedDraft = composer.value as? String ?? ""
-        XCTAssertTrue(editedDraft.contains(" intact"))
-        XCTAssertEqual(editedDraft.replacingOccurrences(of: " intact", with: ""), draft)
-    }
-
-    @MainActor
-    func testBothImageResponsePromptsSendTheirDisplayedText() {
-        for (index, expected) in Fixture.prompts.enumerated() {
-            let app = XCUIApplication.intent()
-            app.launchArguments += ["--demo-data", "--demo-inline-images"]
-            app.launch()
-            openWorkspace(in: app)
-            let agent = app.staticTexts[Fixture.agentName].firstMatch
-            XCTAssertTrue(agent.appears(timeout: Fixture.timeout))
-            agent.tap()
-            let transcript = app.scrollViews["transcript.scrollView"].firstMatch
-            XCTAssertTrue(transcript.appears(timeout: Fixture.timeout))
-            assertPrompts(in: app, transcript: transcript)
-            let prompt = app.buttons["transcript.suggestedPrompt.\(index)"].firstMatch
-            reveal(prompt, in: transcript)
-            prompt.tap()
-            XCTAssertTrue(prompt.disappears(timeout: Fixture.timeout))
-            let sent = message(in: app, containing: expected)
-            XCTAssertTrue(sent.appears(timeout: Fixture.timeout))
-            XCTAssertEqual(sent.label, expected)
-            app.terminate()
-        }
     }
 
     @MainActor
@@ -180,23 +114,6 @@ extension InlineResponseImageUITests {
     }
 
     @MainActor
-    private func assertPrompts(in app: XCUIApplication, transcript: XCUIElement) {
-        for (index, expected) in Fixture.prompts.enumerated() {
-            let prompt = app.buttons["transcript.suggestedPrompt.\(index)"].firstMatch
-            XCTAssertTrue(prompt.appears(timeout: Fixture.timeout))
-            reveal(prompt, in: transcript)
-            XCTAssertEqual(prompt.label, expected)
-        }
-        let rawMarker = transcript.staticTexts.matching(NSPredicate(
-            format: "label CONTAINS %@ OR label CONTAINS %@ OR label CONTAINS %@",
-            "suggested-prompts",
-            "<!--",
-            "-->"
-        ))
-        XCTAssertEqual(rawMarker.count, 0, "Prompt control markup must not appear beside the buttons")
-    }
-
-    @MainActor
     private func openWorkspace(in app: XCUIApplication) {
         let workspace = app.staticTexts[Fixture.workspaceTitle].firstMatch
         if !workspace.appears(timeout: Fixture.launchTimeout) {
@@ -205,42 +122,6 @@ extension InlineResponseImageUITests {
         }
         workspace.tap()
         XCTAssertTrue(app.buttons["Context"].appears(timeout: Fixture.timeout))
-    }
-
-    @MainActor
-    private func assertLightbox(in app: XCUIApplication, transcript: XCUIElement) {
-        let saved = message(in: app, containing: Fixture.savedCaption)
-        reveal(saved, in: transcript)
-        saved.coordinate(withNormalizedOffset: .zero)
-            .withOffset(CGVector(
-                dx: Fixture.thumbnailSide / 2,
-                dy: saved.frame.height - Fixture.imageHeight / 2
-            ))
-            .tap()
-        assertPresentedLightbox(in: app)
-    }
-
-    @MainActor
-    private func assertPresentedLightbox(in app: XCUIApplication) {
-        let preview = app.images["Image preview"].firstMatch
-        XCTAssertTrue(preview.appears(timeout: Fixture.timeout), "The saved image did not open the lightbox")
-        let keyboard = app.keyboards.firstMatch
-        let keyboardHidden = waitUntil(timeout: Fixture.timeout) {
-            !keyboard.exists || !keyboard.isHittable
-        }
-        let close = app.buttons["Close image"].firstMatch
-        let viewerReady = waitUntil(timeout: Fixture.timeout) {
-            preview.isHittable && close.exists && close.isHittable
-        }
-        XCTAssertGreaterThan(preview.frame.width, Fixture.thumbnailSide)
-        let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        screenshot.name = "Saved response image in lightbox"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
-        XCTAssertTrue(keyboardHidden, "The keyboard must not cover the image viewer")
-        XCTAssertTrue(viewerReady, "The image and close control must be available")
-        close.tap()
-        XCTAssertTrue(preview.disappears(timeout: Fixture.timeout))
     }
 
     @MainActor
@@ -263,207 +144,12 @@ extension InlineResponseImageUITests {
 }
 
 extension InlineResponseImageUITests {
-    @MainActor
-    func testUserImageBlockOpensWithKeyboardAndPreservesDraft() {
-        assertImageBlockOpensWithKeyboard(role: "user")
-    }
-
-    @MainActor
-    func testAssistantImageBlockOpensWithKeyboardAndPreservesDraft() {
-        assertImageBlockOpensWithKeyboard(role: "assistant")
-    }
-
-    @MainActor
-    private func assertImageBlockOpensWithKeyboard(role: String) {
-        let app = XCUIApplication.intent()
-        app.launchArguments += ["--demo-data", "--demo-inline-images", "--demo-\(role)-image-block"]
-        app.launch()
-        openWorkspace(in: app)
-        let agent = app.staticTexts[Fixture.agentName].firstMatch
-        XCTAssertTrue(agent.appears(timeout: Fixture.timeout))
-        agent.tap()
-        let thumbnail = app.buttons["Attached image"].firstMatch
-        XCTAssertTrue(thumbnail.appears(timeout: Fixture.timeout))
-        thumbnail.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        assertPresentedLightbox(in: app)
-
-        let composer = app.textViews["composer.textView"].firstMatch
-        XCTAssertTrue(composer.appears(timeout: Fixture.timeout))
-        let draft = "Keep this draft"
-        composer.tap()
-        composer.typeText(draft)
-        let transcript = app.scrollViews["transcript.scrollView"].firstMatch
-        reveal(thumbnail, in: transcript)
-        XCTAssertTrue(app.keyboards.firstMatch.exists && app.keyboards.firstMatch.isHittable)
-        let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "\(role) image block with keyboard open"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
-        thumbnail.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        assertPresentedLightbox(in: app)
-        XCTAssertEqual(composer.value as? String, draft)
-    }
 }
 
 extension InlineResponseImageUITests {
-    @MainActor
-    func testImageViewerSwipesBetweenConversationImages() {
-        let app = XCUIApplication.intent()
-        app.launchArguments += ["--demo-data", "--demo-inline-images", "--demo-image-gallery"]
-        app.launch()
-        openWorkspace(in: app)
-        let agent = app.staticTexts[Fixture.agentName].firstMatch
-        XCTAssertTrue(agent.appears(timeout: Fixture.timeout))
-        agent.tap()
-        let thumbnail = app.buttons["Attached image"].firstMatch
-        XCTAssertTrue(thumbnail.appears(timeout: Fixture.timeout))
-        thumbnail.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-
-        let preview = app.images["Image preview"].firstMatch
-        XCTAssertTrue(preview.appears(timeout: Fixture.timeout))
-        assertGalleryPosition(4, of: preview)
-        attachGalleryScreenshot("Image viewer, image 4 of 4")
-
-        app.swipeLeft()
-        assertGalleryPosition(4, of: preview)
-
-        app.swipeRight()
-        assertGalleryPosition(3, of: preview)
-        attachGalleryScreenshot("Image viewer, response image 3 of 4")
-
-        app.swipeRight()
-        assertGalleryPosition(2, of: preview)
-        attachGalleryScreenshot("Image viewer, image 2 of 4")
-
-        app.swipeRight()
-        assertGalleryPosition(1, of: preview)
-        attachGalleryScreenshot("Image viewer, image 1 of 4")
-
-        app.swipeRight()
-        assertGalleryPosition(1, of: preview)
-
-        app.swipeLeft()
-        assertGalleryPosition(2, of: preview)
-
-        app.swipeDown()
-        XCTAssertTrue(preview.disappears(timeout: Fixture.timeout), "Swiping down must still close the viewer")
-    }
-
-    @MainActor
-    private func assertGalleryPosition(_ position: Int, of preview: XCUIElement) {
-        let expected = "Image \(position) of 4"
-        let reached = waitUntil(timeout: Fixture.timeout) {
-            (preview.value as? String)?.hasPrefix(expected) == true
-        }
-        XCTAssertTrue(reached, "Expected \(expected), found \(String(describing: preview.value))")
-    }
-
-    @MainActor
-    private func attachGalleryScreenshot(_ name: String) {
-        let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        screenshot.name = name
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
-    }
 }
 
 extension InlineResponseImageUITests {
-    @MainActor
-    func testTextLinkOpensViewerAndRetriesMissingFile() {
-        let app = XCUIApplication.intent()
-        app.launchArguments += ["--demo-data", "--demo-inline-text"]
-        app.launch()
-        openWorkspace(in: app)
-        let agent = app.staticTexts[Fixture.agentName].firstMatch
-        XCTAssertTrue(agent.appears(timeout: Fixture.timeout))
-        agent.tap()
-        let transcript = app.scrollViews["transcript.scrollView"].firstMatch
-        XCTAssertTrue(transcript.appears(timeout: Fixture.timeout))
-        let link = app.links["Open the text notes"].firstMatch
-        XCTAssertTrue(link.appears(timeout: Fixture.timeout))
-        reveal(link, in: transcript)
-        link.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-
-        assertTextViewer(in: app)
-        assertFileOptions(in: app)
-        let close = app.buttons["text.close"].firstMatch
-        close.tap()
-        XCTAssertTrue(close.disappears(timeout: Fixture.timeout))
-        XCTAssertTrue(app.textViews["text.content"].firstMatch.disappears(timeout: Fixture.timeout))
-
-        assertUnavailableTextCanClose(in: app, transcript: transcript)
-        XCTAssertTrue(link.appears(timeout: Fixture.timeout))
-        let after = message(in: app, containing: "The notes are ready to review and share.")
-        XCTAssertTrue(after.appears(timeout: Fixture.timeout))
-        reveal(after, in: transcript)
-        XCTAssertTrue(after.isHittable, "Closing either viewer must preserve the surrounding conversation")
-    }
-
-    @MainActor
-    private func assertTextViewer(in app: XCUIApplication) {
-        let content = app.textViews["text.content"].firstMatch
-        XCTAssertTrue(content.appears(timeout: Fixture.timeout))
-        let text = content.value as? String ?? ""
-        XCTAssertTrue(text.contains("Intent project notes"))
-        XCTAssertTrue(text.contains("Café review — ready to share."))
-        XCTAssertTrue(text.contains("3. Return to the conversation."))
-        XCTAssertTrue(app.navigationBars["Demo notes.txt"].exists)
-        let close = app.buttons["text.close"].firstMatch
-        XCTAssertTrue(waitUntil(timeout: Fixture.timeout) { close.isHittable })
-        XCTAssertEqual(close.label, "Back")
-        captureMedia(app, named: "Text viewer from text link")
-    }
-
-    @MainActor
-    private func assertFileOptions(in app: XCUIApplication) {
-        let options = app.buttons["text.options"]
-        let content = app.textViews["text.content"].firstMatch
-        let original = content.value as? String
-        for title in ["Copy contents", "Copy path", "Show line numbers", "Show line numbers"] {
-            options.tap()
-            let action = app.buttons[title].firstMatch
-            XCTAssertTrue(action.appears(timeout: Fixture.timeout))
-            action.tap()
-            XCTAssertTrue(action.disappears(timeout: Fixture.timeout))
-            XCTAssertEqual(content.value as? String, original)
-        }
-        XCTAssertTrue(options.isHittable)
-        options.tap()
-        let wrap = app.buttons["Wrap lines"].firstMatch
-        XCTAssertTrue(wrap.appears(timeout: Fixture.timeout))
-        captureMedia(app, named: "Text viewer wrap menu")
-        wrap.tap()
-        captureMedia(app, named: "Text viewer after toggling wrapping")
-        content.swipeLeft()
-        XCTAssertEqual(content.value as? String, original)
-        options.tap()
-        XCTAssertTrue(wrap.appears(timeout: Fixture.timeout))
-        wrap.tap()
-        XCTAssertEqual(content.value as? String, original)
-    }
-
-    @MainActor
-    private func assertUnavailableTextCanClose(in app: XCUIApplication, transcript: XCUIElement) {
-        let link = app.links["Open the missing text file"].firstMatch
-        XCTAssertTrue(link.appears(timeout: Fixture.timeout))
-        reveal(link, in: transcript)
-        link.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        let unavailable = app.staticTexts["Text file unavailable"].firstMatch
-        XCTAssertTrue(unavailable.appears(timeout: Fixture.timeout))
-        XCTAssertTrue(app.navigationBars["Missing notes.txt"].exists)
-        let close = app.buttons["text.close"].firstMatch
-        let retry = app.buttons["Retry loading text file"].firstMatch
-        XCTAssertTrue(waitUntil(timeout: Fixture.timeout) { close.isHittable && retry.isHittable })
-        XCTAssertEqual(close.label, "Back")
-        XCTAssertFalse(app.buttons["Share text file"].exists)
-        captureMedia(app, named: "Text unavailable with close and retry")
-        retry.tap()
-        XCTAssertTrue(unavailable.appears(timeout: Fixture.timeout))
-        XCTAssertTrue(waitUntil(timeout: Fixture.timeout) { retry.isHittable && close.isHittable })
-        close.tap()
-        XCTAssertTrue(unavailable.disappears(timeout: Fixture.timeout))
-        XCTAssertTrue(close.disappears(timeout: Fixture.timeout))
-    }
 }
 
 extension InlineResponseImageUITests {

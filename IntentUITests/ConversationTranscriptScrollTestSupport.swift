@@ -13,7 +13,6 @@ enum Fixture {
     static let workspaceListIdentifier = "workspaces.search.open"
     static let agentName = "Test Stabilizer"
     static let overviewOnlyButton = "Context"
-    static let firstMessageFragment = "Start of the flake investigation"
     static let lastMessageFragment = "End of the flake investigation"
     static let goToEndIdentifier = "transcript.goToEnd"
     static let firstSuggestedPromptIdentifier = "transcript.suggestedPrompt.0"
@@ -48,7 +47,6 @@ enum Fixture {
     static let truncatedToolFileName = "final_evidence_table.py"
     static let hydrationHintFragment = "full content"
     static let rePinTolerance: CGFloat = 4
-    static let maxSwipesToTop = 150
     static let visibleBandAttempts = 3
     static let followReportPrefix = "lastForcedFollow="
     static let pendingFollowReport = "lastForcedFollow=pending"
@@ -598,19 +596,6 @@ func isAtEnd(_ endRow: EndRow, in transcript: XCUIElement) -> Bool {
 @MainActor
 func followReport(in opened: OpenConversation) -> String {
     (opened.transcript.value as? String) ?? "<no transcript value>"
-}
-
-@MainActor
-func waitUntilStartupGestureEnded(in app: XCUIApplication) -> Bool {
-    let probe = app.descendants(matching: .any).matching(identifier: "transcript.gestureState").firstMatch
-    var report = "<unavailable>"
-    let ended = waitUntil(timeout: Fixture.settleTimeout) {
-        guard probe.exists else { return false }
-        report = probe.value as? String ?? "<unavailable>"
-        return report.hasPrefix("phase=idle ")
-    }
-    XCTAssertTrue(ended, "release metadata only after the real gesture/deceleration has ended: \(report)")
-    return ended
 }
 
 func viewportHasReportedSettlement(

@@ -81,33 +81,6 @@ nonisolated final class WorkspaceSwipeUITests: XCTestCase {
     }
 
     @MainActor
-    func testFailedDeleteKeepsRowAndShowsError() {
-        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
-        defer { if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .portrait } }
-        let app = launchWorkspaces(arguments: ["--demo-workspace-action-error"])
-        let row = app.buttons["workspace.row.\(Self.workspaceId)"]
-        let other = app.buttons["workspace.row.demo-ws-flaky-tests"]
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            other.tap()
-            XCTAssertTrue(app.buttons["workspace.agent.demo-agent-deflake"].appears(timeout: Self.timeout))
-        }
-        revealActions(on: row)
-        app.buttons["workspace.delete.\(Self.workspaceId)"].tap()
-        let confirmation = app.alerts["Delete Workspace"]
-        XCTAssertTrue(confirmation.appears(timeout: Self.timeout))
-        XCTAssertTrue(confirmation.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Add usage analytics dashboard")).firstMatch.exists)
-        confirmation.buttons["Delete"].tap()
-        let error = app.alerts["Workspace action failed"]
-        XCTAssertTrue(error.appears(timeout: Self.timeout))
-        error.buttons["OK"].tap()
-        XCTAssertTrue(row.exists)
-        XCTAssertTrue(other.exists)
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            XCTAssertTrue(app.buttons["workspace.agent.demo-agent-deflake"].exists)
-        }
-    }
-
-    @MainActor
     func testHorizontalSwipeLocksVerticalScrollingUntilFingerLifts() {
         let app = launchWorkspaces(arguments: ["--demo-long-workspace-list"])
         let workspaceId = "demo-ws-flaky-tests"

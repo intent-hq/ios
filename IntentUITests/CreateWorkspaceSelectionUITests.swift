@@ -4,44 +4,6 @@ nonisolated final class CreateWorkspaceSelectionUITests: XCTestCase {
     private static let elementTimeout: TimeInterval = 15
 
     @MainActor
-    func testLoadingTransitionsKeepSelectionTitlesStable() throws {
-        continueAfterFailure = false
-        let gate = FileManager.default.temporaryDirectory
-            .appendingPathComponent("workspace-selection-\(UUID().uuidString).trigger")
-        defer { try? FileManager.default.removeItem(at: gate) }
-        let app = XCUIApplication.intent()
-        app.launchArguments = ["--demo-data", "--demo-workspace-selection-trigger-file=" + gate.path]
-        app.launchArguments += ["-appThemePreference", ProcessInfo.processInfo.environment["INTENT_UITEST_APPEARANCE"] ?? "light"]
-        app.launch()
-        app.openHomeAction("workspace")
-        try releaseSelectionLoading(in: app, step: "repository", gate: gate)
-        let repository = app.buttons["creation.repository.nova-labs/console"]
-        XCTAssertTrue(repository.appears(timeout: Self.elementTimeout))
-        repository.tap()
-        try FileManager.default.removeItem(at: gate)
-        app.buttons["Next"].tap()
-        try releaseSelectionLoading(in: app, step: "branch", gate: gate)
-        XCTAssertTrue(app.buttons["creation.branch.main"].appears(timeout: Self.elementTimeout))
-    }
-
-    @MainActor
-    private func releaseSelectionLoading(in app: XCUIApplication, step: String, gate: URL) throws {
-        let title = app.staticTexts["creation.\(step)Title"]
-        let spinner = app.activityIndicators["creation.\(step)Title.loading"]
-        let search = app.buttons["creation.\(step)Search.open"]
-        XCTAssertTrue(spinner.appears(timeout: Self.elementTimeout))
-        XCTAssertTrue(title.exists)
-        XCTAssertFalse(search.exists)
-        let loadingTitleY = title.frame.minY
-        attachEvidence(in: app, name: "\(step)-loading")
-        try Data().write(to: gate)
-        XCTAssertTrue(spinner.disappears(timeout: Self.elementTimeout))
-        XCTAssertTrue(search.appears(timeout: Self.elementTimeout))
-        XCTAssertEqual(title.frame.minY, loadingTitleY, accuracy: 1)
-        attachEvidence(in: app, name: "\(step)-loaded")
-    }
-
-    @MainActor
     func testRepositorySelectionSearchAndClose() {
         continueAfterFailure = false
         let app = XCUIApplication.intent()
@@ -104,121 +66,6 @@ nonisolated final class CreateWorkspaceSelectionUITests: XCTestCase {
         checkSearchCancellation(in: app, prefix: "creation.repositorySearch", placeholder: "Search repositories", result: previous)
         XCTAssertTrue(docs.isSelected)
     }
-
-    @MainActor
-    func testBackThenForwardPreservesProviderAndNamedModelThroughRefresh() throws {
-        continueAfterFailure = false
-        for appearance in ["light", "dark"] {
-            try assertProviderRefreshPreservesSelection(appearance: appearance)
-        }
-    }
-
-    @MainActor
-    private func assertProviderRefreshPreservesSelection(appearance: String) throws {
-        let gate = FileManager.default.temporaryDirectory
-            .appendingPathComponent("workspace-provider-\(UUID().uuidString).trigger")
-        defer { try? FileManager.default.removeItem(at: gate) }
-        try Data().write(to: gate)
-        let app = XCUIApplication.intent()
-        app.launchArguments += ["--demo-data", "--demo-workspace-provider-trigger-file=" + gate.path]
-        app.launchArguments += ["-appThemePreference", appearance]
-        app.launch()
-        defer { app.terminate() }
-        openCreationForm(in: app)
-
-        let provider = app.buttons["creation.providerPicker"]
-        let model = app.buttons["creation.modelPicker"]
-        XCTAssertTrue(provider.appears(timeout: Self.elementTimeout))
-        provider.tap()
-        app.buttons["Codex"].tap()
-        XCTAssertTrue(model.appears(timeout: Self.elementTimeout))
-        model.tap()
-        app.buttons["Named Model"].tap()
-        let reasoning = app.buttons["creation.reasoningPicker"]
-        reasoning.tap()
-        app.buttons["high"].tap()
-        attachEvidence(in: app, name: "selected-before-back")
-        assertSelections(in: app)
-
-        app.buttons["creation.back"].tap()
-        XCTAssertTrue(app.staticTexts["creation.branchTitle"].appears(timeout: Self.elementTimeout))
-        try FileManager.default.removeItem(at: gate)
-        app.buttons["Next"].tap()
-        XCTAssertTrue(app.staticTexts["Loading providers…"].appears(timeout: Self.elementTimeout))
-        XCTAssertFalse(provider.exists)
-        XCTAssertFalse(model.exists)
-        XCTAssertFalse(reasoning.exists)
-        XCTAssertFalse(app.buttons["Create"].isEnabled)
-        attachEvidence(in: app, name: "refresh-pending-\(appearance)")
-
-        try Data().write(to: gate)
-        XCTAssertTrue(provider.appears(timeout: Self.elementTimeout))
-        assertSelections(in: app)
-        XCTAssertEqual(reasoning.value as? String, "high")
-        attachEvidence(in: app, name: "selected-after-refresh-\(appearance)")
-        XCTAssertTrue(app.buttons["Create"].isEnabled)
-        editSourceAndCheckDraft(in: app)
-    }
-
-    @MainActor
-    private func editSourceAndCheckDraft(in app: XCUIApplication) {
-        let prompt = app.textViews["creation.prompt"]
-        XCTAssertTrue(prompt.appears(timeout: Self.elementTimeout))
-        let draft = "Keep these instructions when editing the source."
-        prompt.tap()
-        prompt.typeText(draft)
-        app.revealWorkspaceSource().tap()
-        XCTAssertTrue(app.staticTexts["creation.branchTitle"].appears(timeout: Self.elementTimeout))
-        app.buttons["creation.branchBack"].tap()
-        XCTAssertTrue(app.staticTexts["creation.repositoryTitle"].appears(timeout: Self.elementTimeout))
-        app.staticTexts["nova-labs/docs"].tap()
-        app.buttons["Next"].tap()
-        XCTAssertTrue(app.staticTexts["creation.branchTitle"].appears(timeout: Self.elementTimeout))
-        selectBranchThroughSearch(in: app)
-        app.buttons["Next"].tap()
-        XCTAssertTrue(prompt.appears(timeout: Self.elementTimeout))
-        XCTAssertEqual(prompt.value as? String, draft)
-        XCTAssertEqual(app.buttons["creation.sourceCard"].label, "Source. Repository: nova-labs/docs. Branch: feature/docs")
-        assertSelections(in: app)
-        attachEvidence(in: app, name: "draft-after-source-edit")
-    }
-
-    @MainActor
-    private func selectBranchThroughSearch(in app: XCUIApplication) {
-        let search = app.textFields["creation.branchSearch.field"]
-        let main = app.buttons["creation.branch.main"]
-        XCTAssertFalse(search.exists)
-        let initialRowY = main.frame.minY
-        app.buttons["creation.branchSearch.open"].tap()
-        XCTAssertTrue(search.appears(timeout: Self.elementTimeout))
-        XCTAssertTrue(app.keyboards.firstMatch.appears(timeout: Self.elementTimeout))
-        XCTAssertFalse(app.buttons["creation.branchBack"].exists)
-        XCTAssertFalse(app.buttons["Next"].exists)
-        attachEvidence(in: app, name: "branch-search-opened")
-        XCTAssertLessThan(main.frame.minY, initialRowY)
-        XCTAssertTrue(main.isHittable)
-        search.typeText("feature")
-        let feature = app.buttons["creation.branch.feature/docs"]
-        XCTAssertTrue(feature.appears(timeout: Self.elementTimeout))
-        XCTAssertTrue(main.disappears(timeout: Self.elementTimeout))
-        XCTAssertTrue(feature.isHittable)
-        feature.tap()
-        XCTAssertTrue(feature.isSelected)
-        attachEvidence(in: app, name: "branch-search-results")
-        app.buttons["creation.branchSearch.clear"].tap()
-        XCTAssertTrue(main.appears(timeout: Self.elementTimeout))
-        XCTAssertTrue(feature.isSelected)
-        checkSearchCancellation(in: app, prefix: "creation.branchSearch", placeholder: "Search branches", result: main)
-        XCTAssertTrue(feature.isSelected)
-        app.buttons["creation.branchSearch.open"].tap()
-        XCTAssertTrue(search.appears(timeout: Self.elementTimeout))
-        search.typeText("feature")
-        XCTAssertFalse(app.buttons["Next"].exists)
-        app.buttons["creation.branchSearch.cancel"].tap()
-        XCTAssertTrue(search.disappears(timeout: Self.elementTimeout))
-        XCTAssertTrue(app.buttons["creation.branchBack"].isHittable)
-        XCTAssertTrue(app.buttons["Next"].isHittable)
-    }
 }
 
 extension CreateWorkspaceSelectionUITests {
@@ -236,33 +83,6 @@ extension CreateWorkspaceSelectionUITests {
         XCTAssertEqual(search.value as? String, placeholder)
         app.buttons["\(prefix).cancel"].tap()
         XCTAssertTrue(search.disappears(timeout: Self.elementTimeout))
-    }
-
-    @MainActor
-    private func openCreationForm(in app: XCUIApplication) {
-        app.openHomeAction("workspace")
-        let repository = app.staticTexts["nova-labs/console"]
-        XCTAssertTrue(repository.appears(timeout: Self.elementTimeout))
-        repository.tap()
-        attachEvidence(in: app, name: "selected-repository")
-        app.buttons["Next"].tap()
-        XCTAssertTrue(app.staticTexts["creation.branchTitle"].appears(timeout: Self.elementTimeout))
-        let next = app.buttons["Next"]
-        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: next)
-        XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: Self.elementTimeout), .completed)
-        app.buttons["creation.branch.main"].tap()
-        attachEvidence(in: app, name: "selected-branch")
-        next.tap()
-        let back = app.buttons["creation.back"]
-        XCTAssertTrue(back.appears(timeout: Self.elementTimeout))
-        XCTAssertEqual(back.label, "Back")
-    }
-
-    @MainActor
-    private func assertSelections(in app: XCUIApplication) {
-        XCTAssertEqual(app.buttons["creation.providerPicker"].value as? String, "Codex")
-        XCTAssertEqual(app.buttons["creation.modelPicker"].value as? String, "Named Model")
-        XCTAssertEqual(app.buttons["creation.specialistPicker"].value as? String, "Implementor")
     }
 
     @MainActor

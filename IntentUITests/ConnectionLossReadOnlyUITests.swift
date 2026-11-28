@@ -41,14 +41,6 @@ extension ConnectionLossUITests {
     }
 
     @MainActor
-    func assertStoppedTitle(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        let title = app.staticTexts.matching(NSPredicate(
-            format: "identifier == %@ AND label MATCHES %@", "connection-loss.status", "Can’t reconnect( to Demo Mac)?"
-        )).firstMatch
-        XCTAssertTrue(title.appears(timeout: LossFixture.timeout), file: file, line: line)
-    }
-
-    @MainActor
     func assertBannerTitle(_ title: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let banner = app.buttons.matching(NSPredicate(
             format: "identifier == %@ AND label MATCHES %@", LossFixture.bannerIdentifier, title

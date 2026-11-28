@@ -28,8 +28,8 @@ UI tests run on shared CI simulators without a daemon. They must not touch live 
 
 ## Code
 
-- `CreateWorkspaceSelectionUITests`, `PairingDesignUITests`, `DiagnosticExportUITests`, `ShareWorkspaceUITests`, `InviteJoinUITests`
-- `WorkspaceComposerUITests`: `imageLimit`
+- `CreateWorkspaceSelectionUITests`, `PairingDesignUITests`, `ShareWorkspaceUITests`, `InviteJoinUITests`
+- `WorkspaceComposerUITests`
 - `HomeActionMenuUITests`, `WorkspaceListMenuUITests`
 - `ConnectionLossUITests`, `ConnectionLossUITestFixture`
 - `StartupWebSocketFixture`

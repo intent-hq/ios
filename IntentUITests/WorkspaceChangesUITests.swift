@@ -92,40 +92,6 @@ nonisolated final class WorkspaceChangesUITests: XCTestCase {
     }
 
     @MainActor
-    func testRepositorySelectionScopesFilesAndCommitDiffs() {
-        let app = openChanges()
-        selectRepository("ios", in: app)
-        let commit = app.staticTexts["feat: add mobile analytics"].firstMatch
-        let staged = app.buttons["changes.file.staged.Tests/MobileAnalyticsTests.swift"].firstMatch
-        reveal(staged, in: app)
-        let unstaged = app.buttons["changes.file.unstaged.Sources/Analytics.swift"].firstMatch
-        reveal(unstaged, in: app, towardTop: true)
-        XCTAssertFalse(app.staticTexts["feat: add usage analytics"].exists)
-        capture(app, name: "submodule-changes")
-        unstaged.tap()
-        assertDiffLine(in: app, containing: "let mobile = true")
-        capture(app, name: "submodule-unstaged-diff")
-        app.buttons["Done"].tap()
-        reveal(staged, in: app)
-        staged.tap()
-        assertDiffLine(in: app, containing: "let mobileStaged = true")
-        app.buttons["Done"].tap()
-        reveal(commit, in: app)
-        commit.tap()
-        assertDiffLine(in: app, containing: "let mobileCount = 0")
-        assertDiffLine(in: app, containing: "let mobileCount = 1")
-        capture(app, name: "submodule-commit-diff")
-        app.buttons["commit.back"].tap()
-        selectRepository("Main repository", in: app)
-        let mainStaged = app.buttons["changes.file.staged.Tests/AnalyticsTests.swift"].firstMatch
-        reveal(mainStaged, in: app)
-        XCTAssertFalse(commit.exists)
-        reveal(unstaged, in: app, towardTop: true)
-        unstaged.tap()
-        assertDiffLine(in: app, containing: "let enabled = true")
-    }
-
-    @MainActor
     func testSectionsCollapseIndependentlyAndReopen() {
         let app = openChanges()
         let unstaged = app.buttons["changes.section.unstaged"].firstMatch

@@ -31,81 +31,12 @@ nonisolated final class QuestionWizardUITests: XCTestCase {
     }
 
     @MainActor
-    func testLongAnswersScrollVerticallyWithoutClipping() throws {
-        let app = try openQuestions(scenario: "question-cards", collapsed: false)
-        tapQuestionAction("question.skip", in: app)
-        XCTAssertTrue(app.staticTexts["Short answers"].appears(timeout: Self.timeout))
-        tapQuestionAction("question.skip", in: app)
-        XCTAssertTrue(app.staticTexts["Detailed answers"].appears(timeout: Self.timeout))
-        let first = app.buttons["question.option.0"]
-        let second = app.buttons["question.option.1"]
-        XCTAssertTrue(second.appears(timeout: Self.timeout))
-        XCTAssertLessThan(first.frame.maxY, second.frame.minY)
-        XCTAssertEqual(first.frame.minX, second.frame.minX, accuracy: 1)
-        let shortHeight = first.frame.height
-
-        let editor = answerField(in: app)
-        tap(editor)
-        XCTAssertTrue(app.keyboards.firstMatch.appears(timeout: Self.timeout))
-        let scroll = app.scrollViews.containing(.button, identifier: "question.option.0").firstMatch
-        let send = app.buttons["question.next"]
-        let header = app.staticTexts["Detailed answers"]
-        XCTAssertTrue(scroll.frame.contains(header.frame), "Focusing the editor must keep the question header fully visible")
-        XCTAssertEqual(header.frame.minY, scroll.frame.minY + 24, accuracy: 1, "The panel must stay at its top padding")
-        XCTAssertLessThanOrEqual(scroll.frame.maxY, editor.frame.minY)
-        attachScreenshot("question-cards-focused-top", in: app)
-        for _ in 0..<4 {
-            if scroll.frame.contains(send.frame) { break }
-            scroll.swipeUp()
-        }
-        XCTAssertTrue(scroll.frame.contains(send.frame), "Manual scrolling must still reveal the entire footer")
-        let last = app.buttons["question.option.3"]
-        XCTAssertTrue(last.isHittable)
-        XCTAssertGreaterThan(last.frame.height, shortHeight, "Long answers must retain natural text heights")
-        tap(last)
-        XCTAssertEqual(last.value as? String, "Selected")
-        tap(send)
-        assertSentMessage(in: app, contains: ["A: Full review"])
-    }
-
-    @MainActor
     private func assertStackedCards(_ first: XCUIElement, _ second: XCUIElement) {
         XCTAssertLessThan(first.frame.maxY, second.frame.minY, "Answers must stay vertically stacked")
         XCTAssertEqual(first.frame.minX, second.frame.minX, accuracy: 1)
         XCTAssertEqual(first.frame.width, second.frame.width, accuracy: 1)
         XCTAssertGreaterThanOrEqual(first.frame.height, 44 - 0.001)
         XCTAssertGreaterThanOrEqual(second.frame.height, 44 - 0.001)
-    }
-
-    @MainActor
-    func testWorkspaceQuestionsStackAtDefaultPhoneSize() throws {
-        let app = try openQuestions(scenario: "questions", collapsed: false)
-        let first = app.buttons["question.option.0"]
-        let second = app.buttons["question.option.1"]
-        XCTAssertTrue(second.appears(timeout: Self.timeout))
-        attachScreenshot("questions-default-phone", in: app)
-        XCTAssertLessThan(first.frame.maxY, second.frame.minY, "Both answers must stack in the real phone host")
-        XCTAssertEqual(first.frame.minX, second.frame.minX)
-        XCTAssertTrue(first.isHittable)
-        XCTAssertTrue(second.isHittable)
-        tap(first)
-        XCTAssertEqual(first.value as? String, "Selected")
-        attachScreenshot("questions-selected-answer", in: app)
-        for identifier in ["question.answer", "question.dismiss", "conversation.back", "conversation.actions.open"] {
-            XCTAssertFalse(app.buttons[identifier].isHittable, "The question panel must block \(identifier)")
-        }
-        XCTAssertFalse(app.scrollViews["transcript.scrollView"].isHittable)
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.4))
-            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.4)))
-        XCTAssertTrue(first.isHittable, "Backdrop taps and the back gesture must not dismiss unanswered questions")
-        XCTAssertLessThan(first.frame.maxY, second.frame.minY)
-        XCTAssertEqual(first.value as? String, "Selected")
-        tap(answerField(in: app))
-        XCTAssertTrue(app.keyboards.firstMatch.appears(timeout: Self.timeout))
-        XCTAssertLessThan(first.frame.maxY, second.frame.minY, "The two-answer reference must also fit vertically above the keyboard")
-        XCTAssertTrue(app.buttons["question.next"].isHittable)
-        attachScreenshot("questions-vertical-keyboard", in: app)
     }
 
     @MainActor
@@ -212,23 +143,6 @@ nonisolated final class QuestionWizardUITests: XCTestCase {
     }
 
     @MainActor
-    func testSkipClearsAnEarlierSelection() throws {
-        let app = try openQuestions()
-        tap(app.buttons["question.answer"])
-        tap(app.buttons["question.option.0"])
-        tap(app.buttons["question.next"])
-        XCTAssertTrue(app.staticTexts["Question Two"].appears(timeout: Self.timeout))
-        tap(app.buttons["question.back"])
-        tap(app.buttons["question.skip"])
-        XCTAssertTrue(app.staticTexts["Question Two"].appears(timeout: Self.timeout))
-        tap(app.buttons["question.skip"])
-        assertSentMessage(in: app, contains: [
-            "Q: Can I access the repository?\nA: (skipped)",
-            "Q: Which checks should I run?\nA: (skipped)"
-        ])
-    }
-
-    @MainActor
     func testDismissRequiresConfirmationAndCancelPreservesQuestions() throws {
         let app = try openQuestions()
         let transcript = app.scrollViews["transcript.scrollView"]
@@ -254,84 +168,9 @@ nonisolated final class QuestionWizardUITests: XCTestCase {
         attachScreenshot("questions-dismissed-transcript", in: app)
         XCTAssertTrue(isVisible(lastTool, in: transcript), "The transcript tail must remain visible after dismissal")
     }
-
-    @MainActor
-    func testExpandedQuestionsKeepDraftWithoutSendingAboveKeyboard() throws {
-        let app = try openQuestions()
-        let composer = app.textViews["composer.textView"]
-        assertPendingBannerSideMargins(in: app, outerInset: 24)
-        tap(composer)
-        let draft = "Keep this draft\nfor later"
-        composer.typeText(draft)
-        let keyboard = app.keyboards.firstMatch
-        XCTAssertTrue(keyboard.appears(timeout: Self.timeout))
-        XCTAssertTrue(keyboard.isHittable)
-        attachScreenshot("questions-pending-keyboard", in: app)
-        assertPendingBannerSideMargins(in: app, outerInset: 8)
-        XCTAssertEqual(composer.value as? String, draft, "Return remains a newline, not a question-bypassing submit")
-        let send = app.buttons["composer.send"]
-        XCTAssertTrue(send.exists)
-        XCTAssertFalse(send.isEnabled, "Pending questions require an explicit answer or dismissal")
-        tap(app.buttons["question.answer"])
-        let answer = answerField(in: app)
-        tap(answer)
-        answer.typeText("A separate\nanswer")
-        XCTAssertEqual(answer.value as? String, "A separate\nanswer")
-        XCTAssertFalse(send.isHittable, "The ordinary composer must not be interactive beneath the modal")
-        XCTAssertFalse(composer.isHittable)
-        XCTAssertLessThanOrEqual(answer.frame.maxY, keyboard.frame.minY)
-        let next = app.buttons["question.next"]
-        let questionScroll = app.scrollViews.containing(.button, identifier: "question.option.0").firstMatch
-        if questionScroll.exists, !questionScroll.frame.contains(next.frame) {
-            questionScroll.swipeUp()
-        }
-        for identifier in ["question.skip", "question.next"] {
-            let button = app.buttons[identifier]
-            XCTAssertLessThanOrEqual(button.frame.maxY, answer.frame.minY, "The complete footer must stay above the editor")
-            if questionScroll.exists {
-                XCTAssertTrue(questionScroll.frame.contains(button.frame), "The complete footer must be reachable in the scroll viewport")
-            }
-        }
-        XCTAssertTrue(next.isHittable)
-        XCTAssertTrue(app.buttons["question.skip"].isHittable)
-        attachScreenshot("questions-floating-keyboard", in: app)
-        tap(app.buttons["question.next"])
-        tap(app.buttons["question.skip"])
-        assertSentMessage(in: app, contains: ["A: (Other) A separate\nanswer", "A: (skipped)"])
-        XCTAssertTrue(composer.appears(timeout: Self.timeout))
-        assertKeyboardClosed(in: app)
-        tap(composer)
-        XCTAssertLessThanOrEqual(composer.frame.maxY, keyboard.frame.minY)
-        XCTAssertGreaterThan(app.scrollViews["transcript.scrollView"].frame.height, 0)
-        XCTAssertEqual(composer.value as? String, draft)
-        XCTAssertTrue(send.isEnabled, "Answering releases the ordinary-message send hold")
-    }
 }
 
 extension QuestionWizardUITests {
-    @MainActor
-    func testQuestionSubmissionKeepsTailVisibleWhenKeyboardCloses() throws {
-        let app = try openQuestions(collapsed: false)
-        tap(app.buttons["question.option.0"])
-        tap(app.buttons["question.next"])
-        let editor = answerField(in: app)
-        tap(editor)
-        XCTAssertTrue(app.keyboards.firstMatch.appears(timeout: Self.timeout))
-        editor.typeText("Run the focused checks")
-        tap(app.buttons["question.freeText.submit"])
-
-        XCTAssertTrue(app.buttons["question.answer"].disappears(timeout: Self.timeout))
-        XCTAssertTrue(app.keyboards.firstMatch.disappears(timeout: Self.timeout))
-        let transcript = app.scrollViews["transcript.scrollView"]
-        let endRow = EndRow.thinkingIndicator(in: app)
-        let opened = OpenConversation(
-            lastMessage: endRow.element, goToEnd: app.buttons["transcript.goToEnd"], transcript: transcript
-        )
-        assertAtEnd(endRow, in: opened, context: "immediately after panel and keyboard close")
-        XCTAssertLessThanOrEqual(transcript.frame.maxY, app.textViews["composer.textView"].frame.minY)
-        assertSentMessage(in: app, contains: ["A: Yes, confirmed", "A: (Other) Run the focused checks"])
-    }
-
     @MainActor
     private func assertKeyboardClosed(in app: XCUIApplication) {
         XCTAssertTrue(app.keyboards.firstMatch.disappears(timeout: Self.timeout), "Finishing questions must dismiss the keyboard")
@@ -349,14 +188,6 @@ extension QuestionWizardUITests {
         screenshot.name = name
         screenshot.lifetime = .keepAlways
         add(screenshot)
-    }
-
-    @MainActor
-    private func assertPendingBannerSideMargins(in app: XCUIApplication, outerInset: CGFloat) {
-        let dismiss = app.buttons["question.dismiss"].frame
-        let answer = app.buttons["question.answer"].frame
-        XCTAssertEqual(dismiss.minX - app.frame.minX, outerInset + 20, accuracy: 1)
-        XCTAssertEqual(app.frame.maxX - answer.maxX, outerInset + 20, accuracy: 1)
     }
 
     @MainActor

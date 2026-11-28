@@ -34,9 +34,9 @@ XCTest reports accessibility state that does not always match what a touch does.
 
 ## Code
 
-- `TurnFailureNoticeUITests`, `InlineResponseImageUITests`, `WorkspaceBrowserUITests`: coordinate link taps
+- `InlineResponseImageUITests`, `WorkspaceBrowserUITests`: coordinate link taps
 - `ScriptMonitorsUITests`, `WorkspaceComposerUITests`: menu taps by coordinate
-- `DiagnosticExportUITests`, `QuestionWizardUITests`: `PopoverDismissRegion`
+- `QuestionWizardUITests`: `PopoverDismissRegion`
 - `AssistantNavigationUITests`, `WorkspaceScriptUITests`: label matching in submenus
 - `IPadFocusInteractionTestSupport`, `IPadSidebarUITests`, `WorkspaceSearchUITests`: hittability and traversal limits
 - `PairingDesignUITests`: sheet scale

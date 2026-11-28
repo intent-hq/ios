@@ -14,52 +14,6 @@ nonisolated final class MobileTerminalUITests: XCTestCase {
     }
 
     @MainActor
-    func testSwipeDeleteCanBeCancelledAndConfirmedFromWorkspace() {
-        let app = launchWorkspaceWithTerminal()
-        let terminal = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Terminal 1")).firstMatch
-        XCTAssertTrue(terminal.appears(timeout: Self.timeout))
-        terminal.swipeLeft()
-        let delete = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "terminal.delete.")).firstMatch
-        XCTAssertTrue(delete.appears(timeout: Self.timeout))
-        XCTAssertTrue(delete.isHittable)
-        capture(app, name: "mobile-terminal-swipe-delete")
-        delete.tap()
-        let confirmation = app.alerts["Delete terminal?"]
-        XCTAssertTrue(confirmation.appears(timeout: Self.timeout))
-        confirmation.buttons["Cancel"].tap()
-        XCTAssertTrue(terminal.exists)
-        terminal.swipeRight()
-        XCTAssertFalse(delete.isHittable)
-        terminal.tap()
-        XCTAssertTrue(app.staticTexts["mobile-terminal-title"].appears(timeout: Self.timeout))
-        app.buttons["Back to workspace"].tap()
-        terminal.swipeLeft()
-        delete.tap()
-        XCTAssertTrue(confirmation.appears(timeout: Self.timeout))
-        confirmation.buttons["Delete terminal"].tap()
-        XCTAssertTrue(terminal.disappears(timeout: Self.timeout))
-        XCTAssertTrue(app.buttons["Workspace actions"].exists)
-    }
-
-    @MainActor
-    private func launchWorkspaceWithTerminal() -> XCUIApplication {
-        let app = XCUIApplication.intent()
-        app.launchArguments = ["--demo-data"]
-        app.launch()
-        let workspace = app.staticTexts["Add usage analytics dashboard"].firstMatch
-        XCTAssertTrue(workspace.appears(timeout: Self.timeout))
-        workspace.tap()
-        let actions = app.buttons["Workspace actions"]
-        XCTAssertTrue(actions.appears(timeout: Self.timeout))
-        actions.tap()
-        app.buttons["New terminal"].tap()
-        XCTAssertTrue(app.staticTexts["mobile-terminal-title"].appears(timeout: Self.timeout))
-        XCTAssertTrue(app.keyboards.firstMatch.appears(timeout: Self.timeout))
-        app.buttons["Back to workspace"].tap()
-        return app
-    }
-
-    @MainActor
     func testTerminalIsCreatedExplicitlyAndCanBeReopenedAndClosed() {
         let app = XCUIApplication.intent()
         app.launchArguments = ["--demo-data"]

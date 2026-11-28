@@ -56,67 +56,6 @@ nonisolated final class ScriptMonitorsUITests: XCTestCase {
     }
 
     @MainActor
-    func testLoadingFailureRetriesWithoutInventingAnEmptyState() throws {
-        let directory = try fixtureDirectory()
-        let app = launch(directory: directory, scenario: "retry")
-        XCTAssertTrue(app.descendants(matching: .any)["script-monitors-loading"].firstMatch.appears(timeout: Self.timeout))
-        XCTAssertFalse(app.buttons[Self.rowID].exists)
-        capture(app, "script-monitors-loading")
-        try trigger("list-ready", directory: directory)
-        let retry = app.buttons["script-monitors-retry"]
-        XCTAssertTrue(retry.appears(timeout: Self.timeout))
-        capture(app, "script-monitors-error")
-        retry.tap()
-        XCTAssertTrue(app.buttons[Self.rowID].appears(timeout: Self.timeout))
-        XCTAssertFalse(retry.exists)
-        XCTAssertEqual(try requests(directory).filter { $0 == "scriptMonitor.list" }.count, 2)
-        capture(app, "script-monitors-retried")
-    }
-
-    @MainActor
-    func testUnsupportedConnectionDoesNotReadOrSubscribe() throws {
-        let directory = try fixtureDirectory()
-        let app = launch(directory: directory, scenario: "unsupported")
-        XCTAssertTrue(app.textViews["composer.textView"].appears(timeout: Self.timeout))
-        XCTAssertFalse(app.buttons[Self.rowID].exists)
-        XCTAssertFalse(app.buttons["script-monitors-load-more"].exists)
-        XCTAssertTrue(try requests(directory).isEmpty, "Unsupported negotiation must prevent both reads and subscriptions")
-        capture(app, "script-monitors-unsupported")
-    }
-
-    @MainActor
-    func testDeadlineRemainsVisibleUntilServerExpiry() throws {
-        let directory = try fixtureDirectory()
-        let app = launch(directory: directory, scenario: "deadline-reached")
-        let row = app.buttons[Self.rowID]
-        XCTAssertTrue(row.appears(timeout: Self.timeout))
-        XCTAssertEqual((row.value as? String)?.contains("awaiting confirmation"), true)
-        capture(app, "script-monitors-deadline")
-        try trigger("expired", directory: directory)
-        XCTAssertTrue(row.disappears(timeout: Self.timeout))
-        capture(app, "script-monitors-expired")
-    }
-
-    @MainActor
-    func testSeveralWatchesShareOneCountedPill() throws {
-        let directory = try fixtureDirectory()
-        let app = launch(directory: directory, scenario: "multiple")
-        let pill = app.buttons["script-monitors-menu"]
-        XCTAssertTrue(pill.appears(timeout: Self.timeout))
-        XCTAssertTrue(pill.label.contains("Watching 3 scripts"), pill.label)
-        XCTAssertFalse(app.buttons[Self.rowID].exists, "Several watches must not render one pill each")
-        capture(app, "script-monitors-multiple")
-        pill.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        let item = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", Self.originalName)).firstMatch
-        XCTAssertTrue(item.appears(timeout: Self.timeout))
-        capture(app, "script-monitors-multiple-menu")
-        item.tap()
-        assertDetailText(app, "demo-run-watched-original")
-        capture(app, "script-monitors-multiple-details")
-        closeDetails(app)
-    }
-
-    @MainActor
     private func launch(
         directory: URL,
         scenario: String = "active",

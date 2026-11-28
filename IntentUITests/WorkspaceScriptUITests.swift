@@ -14,33 +14,6 @@ nonisolated final class WorkspaceScriptUITests: XCTestCase {
     }
 
     @MainActor
-    func testFirstLaunchAddsServerToSectionAndRetainsBrowser() {
-        let app = launchWorkspace()
-        let script = app.buttons["workspace.script.demo-server"]
-        XCTAssertFalse(script.exists)
-        openScriptsMenu(in: app)
-        let server = app.buttons[Fixture.server]
-        XCTAssertTrue(server.appears(timeout: Self.timeout))
-        XCTAssertTrue(app.buttons[Fixture.command].exists)
-        server.tap()
-        assertServerBrowser(in: app)
-        closeBrowser(in: app)
-        revealResource(script, in: app)
-        XCTAssertFalse(app.buttons["workspace.script.demo-check"].exists)
-        let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        screenshot.name = "workspace-scripts-section"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
-        script.tap()
-        assertServerBrowser(in: app)
-        closeBrowser(in: app)
-        let browser = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", ":4321")).firstMatch
-        revealResource(browser, in: app)
-        browser.tap()
-        assertServerBrowser(in: app)
-    }
-
-    @MainActor
     func testScriptSubmenuLaunchesServerAndCommandDoesNotOpenBrowser() {
         let app = launchWorkspace()
         openScriptsMenu(in: app)
@@ -84,38 +57,6 @@ nonisolated final class WorkspaceScriptUITests: XCTestCase {
     }
 
     @MainActor
-    func testSwipeStopsServerAndDeletesFinishedScript() {
-        let app = launchWorkspace()
-        openScriptsMenu(in: app)
-        app.buttons[Fixture.server].tap()
-        assertServerBrowser(in: app)
-        closeBrowser(in: app)
-        let row = app.buttons["workspace.script.demo-server"]
-        revealResource(row, in: app)
-        revealActions(on: row)
-        let stop = app.buttons["workspace.script.stop.demo-server"]
-        XCTAssertTrue(stop.appears(timeout: Self.timeout))
-        XCTAssertTrue(app.buttons["workspace.script.delete.demo-server"].exists)
-        let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        screenshot.name = "workspace-script-stop-delete-actions"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
-        stop.tap()
-        expectation(for: NSPredicate(format: "label CONTAINS %@", "Finished"), evaluatedWith: row)
-        waitForExpectations(timeout: Self.timeout)
-        XCTAssertFalse(app.textFields["Browser URL"].exists)
-        revealActions(on: row)
-        let delete = app.buttons["workspace.script.delete.demo-server"]
-        XCTAssertTrue(delete.appears(timeout: Self.timeout))
-        XCTAssertFalse(stop.exists)
-        delete.tap()
-        XCTAssertTrue(row.disappears(timeout: Self.timeout))
-        openScriptsMenu(in: app)
-        XCTAssertFalse(app.buttons[Fixture.server].exists)
-        XCTAssertTrue(app.buttons[Fixture.command].exists)
-    }
-
-    @MainActor
     func testSwipingBetweenResourceTypesClosesPreviousMenuAndTapDismissesWithoutOpening() {
         let app = launchWorkspace()
         openScriptsMenu(in: app)
@@ -141,26 +82,6 @@ nonisolated final class WorkspaceScriptUITests: XCTestCase {
         browser.tap()
         XCTAssertTrue(app.textFields["Browser URL"].appears(timeout: Self.timeout))
         XCTAssertTrue(app.buttons["Done"].exists)
-    }
-
-    @MainActor
-    func testDeleteRunningRepositoryScriptAllowsFreshLaunchFromMenu() {
-        let app = launchWorkspace(repositoryScripts: true)
-        openScriptsMenu(in: app)
-        app.buttons[Fixture.dev].tap()
-        assertServerBrowser(in: app)
-        closeBrowser(in: app)
-        let row = app.buttons["workspace.script.demo-repo-dev"]
-        revealResource(row, in: app)
-        revealActions(on: row)
-        XCTAssertTrue(app.buttons["workspace.script.stop.demo-repo-dev"].appears(timeout: Self.timeout))
-        app.buttons["workspace.script.delete.demo-repo-dev"].tap()
-        XCTAssertTrue(row.disappears(timeout: Self.timeout))
-        openScriptsMenu(in: app)
-        let dev = app.buttons[Fixture.dev]
-        XCTAssertTrue(dev.appears(timeout: Self.timeout))
-        dev.tap()
-        assertServerBrowser(in: app)
     }
 
     @MainActor

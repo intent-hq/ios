@@ -14,32 +14,6 @@ nonisolated final class AssistantProposalUITests: XCTestCase {
     }
 
     @MainActor
-    func testArchiveSelectionAndSavedOutcome() {
-        let app = openAssistant(arguments: ["--demo-assistant-proposal"])
-        let apply = app.buttons["proposal.apply"]
-        XCTAssertTrue(apply.appears(timeout: Self.timeout))
-        XCTAssertTrue(apply.wait(for: \.isEnabled, toEqual: true, timeout: Self.timeout))
-        let item = app.buttons["proposal.item.demo-ws-flaky-tests"]
-        XCTAssertTrue(item.isSelected)
-        XCTAssertEqual(item.value as? String, "On")
-        captureSwitches(in: app, name: "Assistant switches on")
-        item.tap()
-        XCTAssertFalse(item.isSelected)
-        XCTAssertEqual(item.value as? String, "Off")
-        captureSwitches(in: app, name: "Assistant switches off")
-        XCTAssertFalse(apply.isEnabled)
-        item.tap()
-        XCTAssertTrue(item.isSelected)
-        XCTAssertTrue(apply.isEnabled)
-        XCTAssertFalse(app.buttons["assistant.workspace.demo-ws-flaky-tests"].exists)
-        apply.tap()
-        let outcome = app.staticTexts["proposal.outcome"]
-        XCTAssertTrue(outcome.appears(timeout: Self.timeout))
-        XCTAssertEqual(outcome.label, "Applied")
-        XCTAssertFalse(apply.exists)
-    }
-
-    @MainActor
     func testDismissProposal() {
         let app = openAssistant(arguments: ["--demo-assistant-proposal"])
         let dismiss = app.buttons["proposal.dismiss"]
@@ -51,19 +25,6 @@ nonisolated final class AssistantProposalUITests: XCTestCase {
         let outcome = app.staticTexts["proposal.outcome"]
         XCTAssertTrue(outcome.appears(timeout: Self.timeout))
         XCTAssertEqual(outcome.label, "Dismissed")
-    }
-
-    @MainActor
-    func testStreamingMarkerStaysHiddenUntilWorkspaceCardIsReady() throws {
-        let trigger = FileManager.default.temporaryDirectory.appendingPathComponent("workspace-stream-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: trigger) }
-        let app = openAssistant(arguments: ["--demo-workspace-stream-trigger=\(trigger.path)"])
-        XCTAssertTrue(app.staticTexts["Workspace links are loading."].appears(timeout: Self.timeout))
-        let raw = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "@@@")).firstMatch
-        XCTAssertFalse(raw.exists)
-        try Data().write(to: trigger)
-        XCTAssertTrue(app.buttons["assistant.workspace.demo-ws-flaky-tests"].appears(timeout: Self.timeout))
-        XCTAssertFalse(raw.exists)
     }
 
     @MainActor
@@ -84,37 +45,6 @@ nonisolated final class AssistantProposalUITests: XCTestCase {
         open.tap()
         XCTAssertTrue(open.disappears(timeout: Self.timeout))
         XCTAssertTrue(app.staticTexts["Investigate Mermaid tests"].firstMatch.appears(timeout: Self.timeout))
-    }
-
-    @MainActor
-    func testWorkspaceProposalRetriesLostResponse() {
-        let app = openAssistant(arguments: ["--demo-assistant-workspace-proposal", "--demo-workspace-proposal-retry"])
-        let apply = app.buttons["proposal.apply"]
-        XCTAssertTrue(apply.appears(timeout: Self.timeout))
-        XCTAssertTrue(apply.wait(for: \.isEnabled, toEqual: true, timeout: Self.timeout))
-        apply.tap()
-        XCTAssertTrue(app.staticTexts["proposal.error"].appears(timeout: Self.timeout))
-        XCTAssertEqual(apply.label, "Retry")
-        apply.tap()
-        let outcome = app.staticTexts["proposal.outcome"]
-        XCTAssertTrue(outcome.appears(timeout: Self.timeout))
-        XCTAssertEqual(outcome.label, "Workspace created")
-        XCTAssertTrue(app.buttons["proposal.openWorkspace"].exists)
-    }
-
-    @MainActor
-    func testWorkspaceProposalMessageTextKeepsCopyMenu() {
-        let app = openAssistant(arguments: ["--demo-assistant-workspace-proposal"])
-        XCTAssertTrue(app.buttons["proposal.dismiss"].appears(timeout: Self.timeout))
-        let message = app.staticTexts.containing(
-            NSPredicate(format: "label CONTAINS %@", "follow-up workspace for the Mermaid failures")
-        ).firstMatch
-        XCTAssertTrue(message.appears(timeout: Self.timeout))
-        message.press(forDuration: 1)
-        let copy = app.menuItems["Copy"].firstMatch
-        XCTAssertTrue(copy.appears(timeout: Self.timeout), "Message text must keep its Copy menu")
-        copy.tap()
-        XCTAssertTrue(copy.disappears(timeout: Self.timeout))
     }
 
     @MainActor

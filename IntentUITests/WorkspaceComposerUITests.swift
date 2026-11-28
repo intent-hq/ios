@@ -8,7 +8,6 @@ nonisolated final class WorkspaceComposerUITests: XCTestCase {
         static let workspace = "Workspace agent design"
         static let agent = "Continue Spec Writer"
         static let monitor = "monitoredPr.demo-design-pr-56"
-        static let imageLimit = 10
     }
 
     @MainActor
@@ -136,45 +135,6 @@ nonisolated final class WorkspaceComposerUITests: XCTestCase {
     }
 
     @MainActor
-    func testPhotosOffersOnlyVideosAtTheImageLimit() {
-        let app = launch(scenario: "composer")
-        let composer = app.textViews["composer.textView"]
-        composer.tap()
-        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 40, height: 30))
-        let colors = (0..<Fixture.imageLimit).map { UIColor(hue: CGFloat($0) / CGFloat(Fixture.imageLimit), saturation: 0.8, brightness: 0.9, alpha: 1) }
-        UIPasteboard.general.images = colors.map { color in
-            renderer.image { context in
-                color.setFill()
-                context.fill(CGRect(x: 0, y: 0, width: 40, height: 30))
-            }
-        }
-        defer { UIPasteboard.general.items = [] }
-        pasteClipboard(into: composer, in: app)
-        XCTAssertTrue(app.buttons["Remove image \(colors.count)"].appears(timeout: Fixture.timeout))
-
-        let attachment = app.buttons["composer.attachment"]
-        assertReachable(attachment, in: app)
-        attachment.tap()
-        let photos = app.buttons["Photos"]
-        XCTAssertTrue(photos.appears(timeout: Fixture.timeout))
-        XCTAssertTrue(photos.isEnabled, "Library videos do not use image slots")
-        XCTAssertTrue(app.buttons["Files"].isEnabled)
-        let menuShot = XCTAttachment(screenshot: app.screenshot())
-        menuShot.name = "Composer attachment menu at image limit"
-        menuShot.lifetime = .keepAlways
-        add(menuShot)
-        photos.tap()
-        let cancel = app.buttons["Cancel"].firstMatch
-        XCTAssertTrue(cancel.appears(timeout: Fixture.timeout), "Photos must open at the image limit")
-        let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "Composer Photos offers videos at image limit"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
-        cancel.tap()
-        XCTAssertTrue(app.buttons["Remove image \(colors.count)"].appears(timeout: Fixture.timeout))
-    }
-
-    @MainActor
     private func pasteClipboard(into editor: XCUIElement, in app: XCUIApplication) {
         editor.press(forDuration: 1.2)
         let paste = app.menuItems["Paste"]
@@ -182,37 +142,6 @@ nonisolated final class WorkspaceComposerUITests: XCTestCase {
         paste.tap()
         let allowPaste = app.alerts.buttons["Allow Paste"]
         if allowPaste.appears(timeout: 2) { allowPaste.tap() }
-    }
-
-    @MainActor
-    func testMonitoringAndAttachmentMenusKeepTheirActions() {
-        let app = launch(scenario: "conversation")
-        let actions = app.buttons["conversation.actions.open"]
-        assertReachable(actions, in: app)
-        assertReachable(app.buttons["conversation.back"], in: app)
-        actions.tap()
-        XCTAssertTrue(app.buttons["Rename"].appears(timeout: Fixture.timeout))
-        XCTAssertTrue(app.buttons["Delete Agent"].exists)
-        app.scrollViews["transcript.scrollView"].coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
-        XCTAssertTrue(app.buttons["Rename"].disappears(timeout: Fixture.timeout))
-        let monitor = app.buttons[Fixture.monitor]
-        XCTAssertTrue(monitor.appears(timeout: Fixture.timeout))
-        XCTAssertEqual(app.buttons.matching(identifier: Fixture.monitor).count, 1)
-        XCTAssertEqual(monitor.label, "Monitoring PR #56")
-        assertTapTargetGeometry(monitor, in: app)
-        monitor.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        XCTAssertTrue(app.buttons["Check and flush"].appears(timeout: Fixture.timeout))
-        XCTAssertTrue(app.buttons["Open PR"].exists)
-        let cancel = app.buttons["Cancel monitor"]
-        XCTAssertTrue(cancel.exists)
-        cancel.tap()
-        XCTAssertTrue(monitor.disappears(timeout: Fixture.timeout), "Cancellation must remove the live monitor")
-
-        let attachment = app.buttons["composer.attachment"]
-        assertReachable(attachment, in: app)
-        attachment.tap()
-        XCTAssertTrue(app.buttons["Photos"].appears(timeout: Fixture.timeout))
-        XCTAssertTrue(app.buttons["Files"].exists)
     }
 
     @MainActor

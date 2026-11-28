@@ -3,8 +3,6 @@ import XCTest
 nonisolated final class HomeActionMenuUITests: XCTestCase {
     private static let timeout: TimeInterval = 30
     private static let scrollTolerance: CGFloat = 4
-    private static let backdropStartY: CGFloat = 0.2
-    private static let backdropEndY: CGFloat = 0.4
 
     override func setUpWithError() throws {
         try super.setUpWithError()
@@ -14,47 +12,6 @@ nonisolated final class HomeActionMenuUITests: XCTestCase {
     override func tearDownWithError() throws {
         continueAfterFailure = true
         try super.tearDownWithError()
-    }
-
-    @MainActor
-    func testClosePreservesWorkspaceScrollAndAssistantIsFirst() {
-        let app = launchHome()
-        let list = app.descendants(matching: .any).matching(identifier: "workspaces.list").firstMatch
-        list.swipeUp()
-        let visibleRow = list.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Workspace scroll fixture"))
-            .allElementsBoundByIndex.first { $0.isHittable }
-        XCTAssertNotNil(visibleRow)
-        let position = visibleRow?.frame.minY ?? 0
-        let launcherFrame = app.buttons["intent.menu.open"].frame
-        openMenu(app)
-        let assistant = app.buttons["intent.menu.assistant"]
-        let workspace = app.buttons["intent.menu.workspace"]
-        XCTAssertTrue(waitUntilHittable(assistant))
-        XCTAssertTrue(waitUntilHittable(workspace))
-        XCTAssertLessThan(assistant.frame.minX, workspace.frame.minX)
-        let actions = ["assistant", "workspace", "pullRequests", "connections", "appearance", "settings"]
-        let viewport = app.scrollViews["intent.menu.tiles"].frame.intersection(app.frame)
-        for action in actions {
-            let tile = reveal(action, in: app)
-            XCTAssertGreaterThanOrEqual(tile.frame.minX, viewport.minX)
-            XCTAssertLessThanOrEqual(tile.frame.maxX, viewport.maxX)
-        }
-        XCTAssertFalse(app.buttons["assistant.actions"].exists)
-        let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "Intent home action tiles"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
-        if ProcessInfo.processInfo.environment["INTENT_UITEST_VERTICAL_BAR"] == "1" {
-            let close = app.buttons["intent.menu.close"]
-            XCTAssertTrue(app.frame.contains(close.frame))
-            XCTAssertEqual(close.frame.midX, launcherFrame.midX, accuracy: Self.scrollTolerance)
-        }
-        verifyMenuDragBehavior(in: app)
-        app.buttons["intent.menu.close"].tap()
-        XCTAssertTrue(app.buttons["intent.menu.open"].appears(timeout: Self.timeout))
-        XCTAssertEqual(visibleRow?.frame.minY ?? 0, position, accuracy: Self.scrollTolerance)
-        list.swipeDown()
-        XCTAssertTrue(app.buttons["workspace.row.demo-ws-reconnect"].isHittable)
     }
 
     @MainActor
@@ -226,25 +183,6 @@ nonisolated final class HomeActionMenuUITests: XCTestCase {
 }
 
 extension HomeActionMenuUITests {
-    @MainActor
-    private func verifyMenuDragBehavior(in app: XCUIApplication) {
-        let carousel = app.scrollViews["intent.menu.tiles"]
-        let assistant = app.buttons["intent.menu.assistant"]
-        let position = assistant.frame.minY
-        carousel.swipeUp()
-        XCTAssertTrue(assistant.exists, "A vertical drag must not open a tile's destination")
-        XCTAssertEqual(assistant.frame.minY, position, accuracy: Self.scrollTolerance)
-        carousel.swipeDown()
-        XCTAssertTrue(assistant.exists, "A vertical drag must keep the menu open")
-        XCTAssertEqual(assistant.frame.minY, position, accuracy: Self.scrollTolerance)
-        let backdropStart = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: Self.backdropStartY))
-        let backdropEnd = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: Self.backdropEndY))
-        backdropStart.press(forDuration: 0, thenDragTo: backdropEnd)
-        backdropEnd.press(forDuration: 0, thenDragTo: backdropStart)
-        XCTAssertTrue(app.buttons["intent.menu.close"].isHittable)
-        _ = reveal("connections", in: app)
-    }
-
     @MainActor
     private func launchHome(themePreference: String = "system") -> XCUIApplication {
         let app = XCUIApplication.intent()

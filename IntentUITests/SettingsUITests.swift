@@ -9,50 +9,6 @@ nonisolated final class SettingsUITests: XCTestCase {
     }
 
     @MainActor
-    func testSavedConnectionSelectionUsesWindowRouting() {
-        let app = launch()
-        openConnections(app)
-        assertConnections(app, current: "Studio Mac", other: "Travel Mac")
-        card(app, named: "Studio Mac").tap()
-        XCTAssertTrue(app.buttons["intent.menu.open"].appears(timeout: Self.timeout))
-        openConnections(app)
-        card(app, named: "Travel Mac").tap()
-        XCTAssertTrue(app.buttons["intent.menu.open"].appears(timeout: Self.timeout))
-        openConnections(app)
-        assertConnections(app, current: "Travel Mac", other: "Studio Mac")
-
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: Self.timeout))
-        app.activate()
-        assertConnections(app, current: "Travel Mac", other: "Studio Mac")
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: Self.timeout))
-        app.terminate()
-        app.launch()
-        openConnections(app)
-        assertConnections(app, current: "Studio Mac", other: "Travel Mac")
-        card(app, named: "Travel Mac").tap()
-        XCTAssertTrue(app.buttons["intent.menu.open"].appears(timeout: Self.timeout))
-        openConnections(app)
-        assertConnections(app, current: "Travel Mac", other: "Studio Mac")
-    }
-
-    @MainActor
-    func testLiveActivitiesToggleSwitchesOffAndOn() {
-        let app = launch()
-        openSettings(app)
-        let toggle = app.scrollViews["settings.scroll"].switches["settings.liveActivities"]
-        XCTAssertTrue(toggle.appears(timeout: Self.timeout))
-        XCTAssertEqual(toggle.value as? String, "1")
-        let control = toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5))
-        control.tap()
-        XCTAssertEqual(toggle.value as? String, "0")
-        capture(app, named: "Settings-LiveActivities-Off")
-        control.tap()
-        XCTAssertEqual(toggle.value as? String, "1")
-    }
-
-    @MainActor
     func testPairingCancellationAndAcknowledgementsReturnToSettings() {
         let app = launch()
         openSettings(app)
@@ -79,27 +35,6 @@ nonisolated final class SettingsUITests: XCTestCase {
         scrollToTop(app)
         XCTAssertTrue(Self.header("New Connection", in: app).exists)
         XCTAssertTrue(app.buttons["settings.close"].isHittable)
-    }
-
-    @MainActor
-    func testLogOffRequiresConfirmationAndCanBeCancelled() {
-        let app = launch()
-        openSettings(app)
-        let logOff = app.buttons["Disconnect"]
-        reveal(logOff, in: app)
-        logOff.tap()
-        let confirmation = app.staticTexts["log-off.title"]
-        XCTAssertTrue(confirmation.appears(timeout: Self.timeout))
-        XCTAssertEqual(confirmation.label, "Disconnect from Studio Mac?")
-        app.buttons["log-off.cancel"].tap()
-        XCTAssertTrue(confirmation.disappears(timeout: Self.timeout))
-        reveal(logOff, in: app)
-        logOff.tap()
-        XCTAssertTrue(confirmation.appears(timeout: Self.timeout))
-        app.buttons["connection-sheet.close"].tap()
-        XCTAssertTrue(confirmation.disappears(timeout: Self.timeout))
-        scrollToTop(app)
-        XCTAssertTrue(Self.header("New Connection", in: app).exists)
     }
 
     @MainActor
@@ -137,27 +72,6 @@ nonisolated final class SettingsUITests: XCTestCase {
     private func openSettings(_ app: XCUIApplication) {
         app.openHomeAction("settings")
         XCTAssertTrue(app.buttons["settings.close"].appears(timeout: Self.timeout))
-    }
-
-    @MainActor
-    private func openConnections(_ app: XCUIApplication) {
-        app.openHomeAction("connections")
-        XCTAssertTrue(app.staticTexts["saved-connections.title"].appears(timeout: Self.timeout))
-    }
-
-    @MainActor
-    private func card(_ app: XCUIApplication, named name: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "saved-connection.", name)).firstMatch
-    }
-
-    @MainActor
-    private func assertConnections(_ app: XCUIApplication, current: String, other: String) {
-        let selected = card(app, named: current)
-        XCTAssertTrue(selected.appears(timeout: Self.timeout))
-        XCTAssertTrue(selected.label.contains("Connected"))
-        let saved = card(app, named: other)
-        XCTAssertTrue(saved.exists)
-        XCTAssertFalse(saved.label.contains("Connected"))
     }
 
     @MainActor

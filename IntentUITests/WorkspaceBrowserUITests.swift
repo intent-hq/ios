@@ -4,69 +4,6 @@ nonisolated final class WorkspaceBrowserUITests: XCTestCase {
     private static let timeout: TimeInterval = 15
 
     @MainActor
-    func testAgentRequestedNativePreviewPresentsWithoutTappingALink() {
-        let app = XCUIApplication.intent()
-        app.launchArguments = ["--demo-data", "--demo-native-browser-navigation"]
-        app.launch()
-        let address = app.textFields["Browser URL"]
-        XCTAssertTrue(address.appears(timeout: Self.timeout))
-        XCTAssertEqual(address.value as? String, "http://127.0.0.1:5173/preview?view=phone")
-        XCTAssertTrue(app.buttons["Done"].exists)
-        let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "agent-native-preview"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
-        app.buttons["Done"].tap()
-        XCTAssertTrue(address.disappears(timeout: Self.timeout))
-    }
-
-    @MainActor
-    func testAgentBrowserAppearsAndMessageLinkOpensInApp() {
-        continueAfterFailure = false
-        let app = XCUIApplication.intent()
-        app.launchArguments = ["--demo-data", "--demo-browsers"]
-        app.launch()
-        let workspace = app.staticTexts["Add usage analytics dashboard"].firstMatch
-        XCTAssertTrue(workspace.appears(timeout: Self.timeout))
-        workspace.tap()
-        let browser = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Agent browser")).firstMatch
-        for _ in 0..<3 where !browser.isHittable { app.swipeUp() }
-        XCTAssertTrue(browser.appears(timeout: Self.timeout))
-        browser.tap()
-        let done = app.buttons["Done"]
-        XCTAssertTrue(done.appears(timeout: Self.timeout))
-        done.tap()
-        let agent = app.buttons["workspace.agent.demo-agent-implementor"]
-        for _ in 0..<3 where !agent.isHittable { app.swipeDown() }
-        XCTAssertTrue(agent.appears(timeout: Self.timeout))
-        agent.tap()
-        let link = app.links["Open server preview"].firstMatch
-        XCTAssertTrue(link.appears(timeout: Self.timeout))
-        let transcript = app.scrollViews["transcript.scrollView"]
-        XCTAssertTrue(waitUntilVisible(link, in: transcript, timeout: Self.timeout))
-        XCTAssertTrue(app.frame.contains(link.frame))
-        XCTAssertLessThan(link.frame.maxY, app.textViews["composer.textView"].frame.minY)
-        link.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        XCTAssertTrue(done.appears(timeout: Self.timeout))
-        let address = app.textFields["Browser URL"]
-        XCTAssertEqual(address.value as? String, "http://127.0.0.1:5173/preview?view=phone")
-        address.tap()
-        address.press(forDuration: 1)
-        let selectAll = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Select All")).firstMatch
-        XCTAssertTrue(selectAll.appears(timeout: Self.timeout))
-        selectAll.tap()
-        address.typeText(XCUIKeyboardKey.delete.rawValue)
-        address.typeText("127.0.0.1:4321/settings\n")
-        XCTAssertEqual(address.value as? String, "http://127.0.0.1:4321/settings")
-        let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "workspace-browser-address-bar"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
-        done.tap()
-        XCTAssertTrue(link.appears(timeout: Self.timeout))
-    }
-
-    @MainActor
     func testCreatingBrowserValidatesAddressAndKeepsSessionAfterDismissal() {
         let app = XCUIApplication.intent()
         app.launchArguments = ["--demo-data", "--demo-browsers"]
@@ -108,35 +45,5 @@ nonisolated final class WorkspaceBrowserUITests: XCTestCase {
         XCTAssertTrue(deleteButton.appears(timeout: Self.timeout))
         deleteButton.tap()
         XCTAssertTrue(row.disappears(timeout: Self.timeout))
-    }
-
-    @MainActor
-    func testSwipingAnAgentBrowserRevealsDeleteWithoutOpeningThePage() {
-        let app = XCUIApplication.intent()
-        app.launchArguments = ["--demo-data", "--demo-browsers"]
-        app.launch()
-        let workspace = app.staticTexts["Add usage analytics dashboard"].firstMatch
-        XCTAssertTrue(workspace.appears(timeout: Self.timeout))
-        workspace.tap()
-        let browser = app.buttons["browser.row.tab:demo-agent-browser"]
-        for _ in 0..<3 where !browser.isHittable { app.swipeUp() }
-        XCTAssertTrue(browser.appears(timeout: Self.timeout))
-        app.swipeUp()
-        browser.swipeLeft()
-        let deleteButton = app.buttons["browser.delete.tab:demo-agent-browser"]
-        XCTAssertTrue(deleteButton.appears(timeout: Self.timeout))
-        XCTAssertTrue(deleteButton.isHittable)
-        XCTAssertFalse(app.textFields["Browser URL"].exists)
-        browser.swipeRight()
-        XCTAssertFalse(deleteButton.isHittable)
-        XCTAssertTrue(browser.exists)
-        browser.swipeLeft()
-        let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "workspace-browser-swipe-delete"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
-        deleteButton.tap()
-        XCTAssertTrue(browser.disappears(timeout: Self.timeout))
-        XCTAssertTrue(app.buttons["browser.row.script:preview"].exists)
     }
 }

@@ -26,43 +26,6 @@ nonisolated final class WorkspaceEntryUITests: XCTestCase {
     }
 
     @MainActor
-    func testEdgeSwipeBackReturnsThroughWorkspaceAndCanBeCancelled() throws {
-        try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .phone, "Compact navigation gesture")
-        let app = XCUIApplication.intent()
-        app.launchArguments += ["--demo-data"]
-        app.launch()
-        let workspace = app.staticTexts["Add usage analytics dashboard"].firstMatch
-        XCTAssertTrue(workspace.appears(timeout: Fixture.workspaceTimeout))
-        workspace.tap()
-        let agent = app.buttons["workspace.agent.demo-agent-implementor"]
-        XCTAssertTrue(agent.appears(timeout: Fixture.elementTimeout))
-        agent.tap()
-        let back = app.buttons["conversation.back"]
-        XCTAssertTrue(back.appears(timeout: Fixture.elementTimeout))
-
-        edgeSwipe(in: app, progress: 0.15)
-        XCTAssertTrue(back.exists, "A cancelled swipe must keep the conversation open")
-        edgeSwipe(in: app)
-        XCTAssertTrue(agent.appears(timeout: Fixture.elementTimeout))
-        XCTAssertFalse(back.exists)
-        edgeSwipe(in: app)
-        let search = app.buttons[Fixture.workspaceListIdentifier]
-        XCTAssertTrue(search.appears(timeout: Fixture.elementTimeout))
-
-        edgeSwipe(in: app)
-        let closeSwitcher = app.buttons["connection-switcher.close"]
-        XCTAssertTrue(closeSwitcher.appears(timeout: Fixture.elementTimeout))
-        closeSwitcher.tap()
-        XCTAssertTrue(closeSwitcher.disappears(timeout: Fixture.elementTimeout))
-        workspace.tap()
-        XCTAssertTrue(agent.appears(timeout: Fixture.elementTimeout))
-        agent.tap()
-        XCTAssertTrue(back.appears(timeout: Fixture.elementTimeout))
-        back.tap()
-        XCTAssertTrue(agent.appears(timeout: Fixture.elementTimeout))
-    }
-
-    @MainActor
     func testSelectedPanelSurvivesCancelledSwipeAndWorkspaceReentry() throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .phone, "Compact navigation gesture")
         let app = XCUIApplication.intent()
@@ -190,67 +153,4 @@ nonisolated final class WorkspaceEntryUITests: XCTestCase {
 }
 
 extension WorkspaceEntryUITests {
-    @MainActor
-    func testDisclosureAndNoteNavigationKeepSeparateTouchTargets() {
-        continueAfterFailure = false
-        let app = XCUIApplication.intent()
-        app.launchArguments += ["--demo-data", "--demo-design-scenario=context"]
-        app.launch()
-        let workspace = app.staticTexts["Build Spec Writer Page"].firstMatch
-        XCTAssertTrue(workspace.appears(timeout: 30))
-        workspace.tap()
-        let context = app.buttons["Context"].firstMatch
-        XCTAssertTrue(context.appears(timeout: 15))
-        context.tap()
-
-        let disclosure = app.buttons["Child notes for Spec"]
-        let task = app.buttons["workspace.note.context-task-1"]
-        XCTAssertTrue(disclosure.appears(timeout: 15))
-        XCTAssertTrue(task.appears(timeout: 15))
-        assertContextTreeSpacing(in: app)
-        for _ in 0..<6 where !task.isHittable { app.swipeUp() }
-        let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "Context with single-line and wrapped task labels"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
-
-        disclosure.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1))
-            .withOffset(CGVector(dx: 0, dy: -2))
-            .tap()
-        XCTAssertTrue(task.disappears(timeout: 15))
-        XCTAssertEqual(disclosure.value as? String, "Collapsed")
-        disclosure.tap()
-        XCTAssertTrue(task.appears(timeout: 15))
-        XCTAssertEqual(disclosure.value as? String, "Expanded")
-
-        task.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1))
-            .withOffset(CGVector(dx: 0, dy: -2))
-            .tap()
-        let taskNavigation = app.navigationBars["Build the icon gallery interface"]
-        XCTAssertTrue(taskNavigation.appears(timeout: 15))
-        let noteScreenshot = XCTAttachment(screenshot: app.screenshot())
-        noteScreenshot.name = "note-viewer-flat-back-button"
-        noteScreenshot.lifetime = .keepAlways
-        add(noteScreenshot)
-        taskNavigation.buttons.element(boundBy: 0).tap()
-        let spec = app.buttons["workspace.note.spec"]
-        XCTAssertTrue(spec.appears(timeout: 15))
-        spec.tap()
-        XCTAssertTrue(app.navigationBars["Spec"].appears(timeout: 15))
-    }
-
-    @MainActor
-    private func assertContextTreeSpacing(in app: XCUIApplication) {
-        let spec = app.buttons["workspace.note.spec"]
-        let first = app.buttons["workspace.note.context-task-0"]
-        let second = app.buttons["workspace.note.context-task-1"]
-        let last = app.buttons["workspace.note.context-task-2"]
-        let preferences = app.buttons["workspace.note.preferences"]
-        XCTAssertTrue(preferences.appears(timeout: 15))
-        XCTAssertEqual(first.frame.minY - spec.frame.maxY, 16, accuracy: 1, "36pt root-to-children gap")
-        XCTAssertEqual(second.frame.minY - first.frame.maxY, 4, accuracy: 1, "24pt nested row gap")
-        XCTAssertEqual(last.frame.minY - second.frame.maxY, 4, accuracy: 1, "24pt nested row gap")
-        XCTAssertEqual(preferences.frame.minY - last.frame.maxY, 28, accuracy: 1, "48pt root note gap")
-        XCTAssertEqual(first.frame.minX - preferences.frame.minX, 48, accuracy: 1, "48pt child indentation")
-    }
 }

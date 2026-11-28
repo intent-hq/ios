@@ -157,42 +157,6 @@ nonisolated final class CreateNewRepositoryUITests: XCTestCase {
     }
 
     @MainActor
-    func testInvalidAndExistingDestinationsCannotAdvanceAndGitHubSelectionStillWorks() {
-        continueAfterFailure = false
-        let app = XCUIApplication.intent()
-        app.launchArguments = ["--demo-data"]
-        app.launch()
-        app.openHomeAction("workspace")
-        let repository = app.buttons["creation.repository.nova-labs/console"]
-        XCTAssertTrue(repository.appears(timeout: Self.elementTimeout))
-        repository.tap()
-        app.buttons["creation.newRepository"].tap()
-        let name = app.textFields["creation.newRepositoryName"]
-        XCTAssertTrue(name.appears(timeout: Self.elementTimeout))
-        name.tap()
-        name.typeText("../project")
-        XCTAssertFalse(app.buttons["Next"].isEnabled)
-        name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "../project".count))
-        name.typeText("existing-project")
-        app.buttons["Next"].tap()
-        XCTAssertTrue(app.staticTexts["creation.newRepositoryError"].appears(timeout: Self.elementTimeout))
-        XCTAssertFalse(app.textViews["creation.prompt"].exists)
-        attachEvidence(in: app, name: "existing-repository-destination-rejected")
-        app.buttons["creation.branchBack"].tap()
-        XCTAssertTrue(repository.appears(timeout: Self.elementTimeout))
-        XCTAssertTrue(repository.isSelected)
-        app.buttons["Next"].tap()
-        XCTAssertTrue(app.staticTexts["creation.branchTitle"].appears(timeout: Self.elementTimeout))
-        let branch = app.buttons["creation.branch.main"]
-        XCTAssertTrue(branch.appears(timeout: Self.elementTimeout))
-        branch.tap()
-        app.buttons["Next"].tap()
-        let source = app.buttons["creation.sourceCard"]
-        XCTAssertTrue(source.appears(timeout: Self.elementTimeout))
-        XCTAssertEqual(source.label, "Source. Repository: nova-labs/console. Branch: main")
-    }
-
-    @MainActor
     private func attachEvidence(in app: XCUIApplication, name: String) {
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = name

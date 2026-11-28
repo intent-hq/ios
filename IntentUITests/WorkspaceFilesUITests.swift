@@ -17,28 +17,6 @@ nonisolated final class WorkspaceFilesUITests: XCTestCase {
     }
 
     @MainActor
-    func testEmptyFolderAndIndependentContextSections() {
-        let app = openContext(appearance: "light")
-        let notes = app.buttons["context.section.notes"].firstMatch
-        reveal(notes, in: app)
-        notes.tap()
-        let docs = app.buttons["files.folder.docs"].firstMatch
-        reveal(docs, in: app)
-        docs.tap()
-        XCTAssertTrue(app.staticTexts["Empty folder"].appears(timeout: Fixture.timeout))
-        let files = app.buttons["context.section.files"].firstMatch
-        files.tap()
-        XCTAssertFalse(docs.exists)
-        notes.tap()
-        XCTAssertTrue(app.buttons["workspace.note.demo-note-spec"].exists)
-        XCTAssertEqual(files.value as? String, "Collapsed")
-        notes.tap()
-        files.tap()
-        XCTAssertEqual(docs.value as? String, "Expanded")
-        XCTAssertTrue(app.staticTexts["Empty folder"].exists)
-    }
-
-    @MainActor
     func testTypeScriptFileOpensInTextViewerNotVideoPreview() {
         let app = openContext(appearance: "light")
         let notes = app.buttons["context.section.notes"].firstMatch

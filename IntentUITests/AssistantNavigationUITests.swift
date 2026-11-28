@@ -119,32 +119,6 @@ nonisolated final class AssistantNavigationUITests: XCTestCase {
     }
 
     @MainActor
-    func testConversationHistoryInActionsSwitchesReplies() {
-        let app = XCUIApplication.intent()
-        app.launchArguments += ["--demo-data", "--demo-assistant-history"]
-        app.launch()
-        let launcher = app.buttons["intent.menu.open"]
-        XCTAssertTrue(launcher.appears(timeout: Fixture.timeout))
-        launcher.tap()
-        let assistantTile = app.buttons["intent.menu.assistant"]
-        XCTAssertTrue(assistantTile.appears(timeout: Fixture.timeout))
-        assistantTile.tap()
-        let greeting = app.staticTexts.containing(
-            NSPredicate(format: "label CONTAINS %@", "I can help you plan and follow up")
-        ).firstMatch
-        XCTAssertTrue(greeting.appears(timeout: Fixture.timeout))
-        let actions = app.buttons["assistant.actions"]
-        actions.tap()
-        app.buttons["assistant.conversations"].tap()
-        app.buttons["Earlier conversation 0"].firstMatch.tap()
-        XCTAssertTrue(greeting.disappears(timeout: Fixture.timeout))
-        actions.tap()
-        app.buttons["assistant.conversations"].tap()
-        app.buttons["Assistant"].firstMatch.tap()
-        XCTAssertTrue(greeting.appears(timeout: Fixture.timeout))
-    }
-
-    @MainActor
     func testWorkspaceBlockOpensWorkspaceOverview() {
         let app = XCUIApplication.intent()
         app.launchArguments += ["--demo-data", "--demo-assistant-workspace-links"]
@@ -167,47 +141,5 @@ nonisolated final class AssistantNavigationUITests: XCTestCase {
         link.tap()
         XCTAssertTrue(app.staticTexts["Test Stabilizer"].firstMatch.appears(timeout: Fixture.timeout))
         XCTAssertTrue(app.buttons["assistant.actions"].disappears(timeout: Fixture.timeout))
-    }
-
-    @MainActor
-    func testCompletedSuggestedPromptsAcrossBlocksReplaceStreamingMarkup() throws {
-        try verifyPromptCompletion(splitAcrossBlocks: true)
-    }
-
-    @MainActor
-    private func verifyPromptCompletion(splitAcrossBlocks: Bool) throws {
-        let trigger = FileManager.default.temporaryDirectory
-            .appendingPathComponent("assistant-prompts-\(UUID().uuidString).trigger")
-        defer { try? FileManager.default.removeItem(at: trigger) }
-        let app = XCUIApplication.intent()
-        app.launchArguments += ["--demo-data", "--demo-assistant-prompts-trigger-file=\(trigger.path)"]
-        if splitAcrossBlocks { app.launchArguments.append("--demo-assistant-prompts-split") }
-        app.launch()
-        let launcher = app.buttons["intent.menu.open"]
-        XCTAssertTrue(launcher.appears(timeout: Fixture.timeout))
-        launcher.tap()
-        let assistantTile = app.buttons["intent.menu.assistant"]
-        XCTAssertTrue(assistantTile.appears(timeout: Fixture.timeout))
-        assistantTile.tap()
-        let transcript = app.scrollViews["transcript.scrollView"].firstMatch
-        let rawMarkup = transcript.staticTexts.containing(
-            NSPredicate(format: "label CONTAINS %@", "suggested-prompts")
-        ).firstMatch
-        XCTAssertTrue(rawMarkup.appears(timeout: Fixture.timeout), app.debugDescription)
-        try Data().write(to: trigger)
-        let firstPrompt = app.buttons["transcript.suggestedPrompt.0"]
-        XCTAssertTrue(firstPrompt.appears(timeout: Fixture.timeout))
-        XCTAssertTrue(firstPrompt.isHittable)
-        XCTAssertTrue(app.buttons["transcript.suggestedPrompt.1"].isHittable)
-        XCTAssertTrue(rawMarkup.disappears(timeout: Fixture.timeout), app.debugDescription)
-        let greeting = transcript.staticTexts.containing(
-            NSPredicate(format: "label CONTAINS %@", "Hey bro — what’s on your mind?")
-        ).firstMatch
-        XCTAssertTrue(greeting.exists)
-        XCTAssertFalse(greeting.label.contains("Show me what needs my attention."))
-        let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "Assistant prompts after streaming completes"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
     }
 }

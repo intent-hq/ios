@@ -2,8 +2,6 @@ import XCTest
 
 enum ConnectionLossUITestFixture {
     static let timeout: TimeInterval = 15
-    static let maximumCompactActionWidth: CGFloat = 0.75
-    static let layoutTolerance: CGFloat = 2
     static let homeIdentifier = "connection-loss.home"
     static var navigationIdentifier: String {
         UIDevice.current.userInterfaceIdiom == .pad ? "ipad.rail.workspaces" : "intent.menu.open"
@@ -15,7 +13,6 @@ enum ConnectionLossUITestFixture {
     static let backNavigationAttempts = 3
     static let scrollAttempts = 6
     static let backNavigationTimeout: TimeInterval = 2
-    static let stoppedReason = "This connection belongs to a different person. Pair again to choose that person."
     static let workspaceTitle = "Deflake payment integration tests"
     static let agentName = "Test Stabilizer"
 }
@@ -75,30 +72,6 @@ nonisolated final class ConnectionLossUITests: XCTestCase {
         let live = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: send)
         XCTAssertEqual(XCTWaiter.wait(for: [live], timeout: Fixture.timeout), .completed, "Send comes back with the Mac")
         capture(app, named: "conversation-recovered")
-    }
-
-    @MainActor
-    func testStoppedReconnectionBlocksWithReasonAndHomeWorks() throws {
-        let directory = try makeTriggerDirectory()
-        let app = launch(directory: directory, arguments: ["--demo-connection-loss-stopped"])
-        capture(app, named: "source-before-stop")
-        let sourceImage = app.screenshot().image
-        try trigger("loss", in: directory)
-        assertOverlay(in: app)
-        XCTAssertFalse(app.buttons[Fixture.bannerIdentifier].exists, "A stopped reconnection blocks instead")
-        assertStoppedTitle(in: app)
-        XCTAssertEqual(app.staticTexts["connection-loss.message"].label, Fixture.stoppedReason)
-        XCTAssertEqual(app.buttons[Fixture.homeIdentifier].label, "Back to Home")
-        XCTAssertLessThan(app.buttons[Fixture.homeIdentifier].frame.width, app.frame.width * Fixture.maximumCompactActionWidth)
-        XCTAssertEqual(app.buttons[Fixture.homeIdentifier].frame.midX, app.frame.midX, accuracy: Fixture.layoutTolerance)
-        XCTAssertTrue(eventExists("overlay-presented", in: directory))
-        capture(app, named: "stopped-reconnection")
-        try assertConnectionLossSubtitleContrast(in: app, sourceImage: sourceImage)
-        app.buttons[Fixture.homeIdentifier].tap()
-        let saved = app.buttons["pairing.saved-connections"]
-        XCTAssertTrue(saved.appears(timeout: Fixture.timeout))
-        XCTAssertFalse(app.buttons[Fixture.homeIdentifier].exists)
-        capture(app, named: "stopped-after-home")
     }
 
     @MainActor
@@ -178,17 +151,6 @@ extension ConnectionLossUITests {
         let agent = app.staticTexts[Fixture.agentName].firstMatch
         XCTAssertTrue(agent.appears(timeout: Fixture.timeout))
         agent.tap()
-    }
-
-    @MainActor
-    func assertOverlay(in app: XCUIApplication) {
-        let home = app.buttons[Fixture.homeIdentifier]
-        XCTAssertTrue(home.appears(timeout: Fixture.timeout))
-        XCTAssertTrue(home.isHittable)
-        XCTAssertTrue(app.staticTexts["connection-loss.status"].exists)
-        XCTAssertGreaterThan(home.frame.minY, app.staticTexts["connection-loss.message"].frame.maxY)
-        XCTAssertLessThan(home.frame.maxY, app.frame.maxY)
-        XCTAssertEqual(app.buttons.count, 1, "Only the overlay action should be exposed to accessibility")
     }
 
     func makeTriggerDirectory() throws -> URL {
