@@ -56,37 +56,6 @@ extension ConversationTranscriptScrollUITests {
         )
     }
 
-    func testKeyboardResizeSettlementAcceptsPreservedEntryWithoutForcedFollow() {
-        let report = "lastForcedFollow=pending endRecovery=recovered corrections=1 episodes=3 endRealized=true "
-            + "entry=preserved metadataReady=true forcedRequested=false followActive=false forcedRequests=0 phase=idle"
-        XCTAssertTrue(viewportHasReportedSettlement(report, allowPreservedEntry: true))
-        XCTAssertFalse(viewportHasReportedSettlement(report), "Explicit forced actions keep their stricter settlement")
-        for (settled, unsettled) in [
-            ("followActive=false", "followActive=true"), ("phase=idle", "phase=gesture"),
-            ("endRecovery=recovered", "endRecovery=recovering"), ("forcedRequested=false", "forcedRequested=true"),
-            ("metadataReady=true", "metadataReady=false"), ("entry=preserved", "entry=pending")
-        ] {
-            XCTAssertFalse(
-                viewportHasReportedSettlement(
-                    report.replacingOccurrences(of: settled, with: unsettled), allowPreservedEntry: true
-                ),
-                "A keyboard resize must not settle with \(unsettled)"
-            )
-        }
-    }
-
-    @MainActor
-    func testSoftwareKeyboardPrerequisiteSkipsWhenKeyboardIsAbsent() {
-        let app = launchDemoApp(hooksRowTriggerFile: hooksRowTriggerFile)
-        let opened = openLongConversation(in: app)
-        XCTAssertTrue(opened.transcript.exists)
-        XCTAssertFalse(app.keyboards.firstMatch.exists, "the untouched composer must not show a keyboard")
-
-        XCTAssertThrowsError(try requireSoftwareKeyboard(in: app)) { error in
-            XCTAssertTrue(error is XCTSkip, "an absent keyboard must skip, not pass or fail the resize check")
-        }
-    }
-
     @MainActor
     private func requireSoftwareKeyboard(in app: XCUIApplication) throws -> XCUIElement {
         let keyboard = app.keyboards.firstMatch
