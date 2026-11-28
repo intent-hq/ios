@@ -123,6 +123,3 @@ nonisolated final class ScriptMonitorsUITests: XCTestCase {
         add(attachment)
     }
 }
-
-extension ScriptMonitorsUITests {
-}

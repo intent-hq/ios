@@ -144,15 +144,6 @@ extension InlineResponseImageUITests {
 }
 
 extension InlineResponseImageUITests {
-}
-
-extension InlineResponseImageUITests {
-}
-
-extension InlineResponseImageUITests {
-}
-
-extension InlineResponseImageUITests {
     @MainActor
     func testUserImageLongPressOffersCopyAndShare() {
         let app = XCUIApplication.intent()

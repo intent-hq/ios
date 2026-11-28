@@ -121,11 +121,6 @@ extension ConversationTranscriptScrollUITests {
 
 extension ConversationTranscriptScrollUITests {
     @MainActor
-    // swiftlint:disable:next function_body_length
-}
-
-extension ConversationTranscriptScrollUITests {
-    @MainActor
     func testReadyMetadataPositionsLongUnreadEntryAtTheAuthoritativeDivider() throws {
         let app = try launchStartupConversation(metadataReady: true, holdSnapshot: true)
         addTeardownBlock { @MainActor [self] () async in finishStartup(app) }
@@ -220,7 +215,4 @@ extension ConversationTranscriptScrollUITests {
         } else { XCTFail("unread divider neighbors are not realized") }
         XCTAssertTrue(startupReport(app).contains("anchor=startup-row-25"))
     }
-}
-
-extension ConversationTranscriptScrollUITests {
 }

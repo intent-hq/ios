@@ -151,6 +151,3 @@ nonisolated final class WorkspaceEntryUITests: XCTestCase {
         }
     }
 }
-
-extension WorkspaceEntryUITests {
-}
