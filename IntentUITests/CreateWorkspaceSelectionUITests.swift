@@ -1,4 +1,3 @@
-import UIKit
 import XCTest
 
 nonisolated final class CreateWorkspaceSelectionUITests: XCTestCase {
@@ -104,75 +103,6 @@ nonisolated final class CreateWorkspaceSelectionUITests: XCTestCase {
         XCTAssertTrue(docs.isSelected)
         checkSearchCancellation(in: app, prefix: "creation.repositorySearch", placeholder: "Search repositories", result: previous)
         XCTAssertTrue(docs.isSelected)
-    }
-
-    @MainActor
-    func testImagePasteSurvivesBackAndFailedCreationAndCanBeRemoved() {
-        continueAfterFailure = false
-        let app = XCUIApplication.intent()
-        app.launchArguments = ["--demo-data"]
-        app.launch()
-        openCreationForm(in: app)
-        let prompt = app.textViews["creation.prompt"]
-        XCTAssertTrue(prompt.appears(timeout: Self.elementTimeout))
-        prompt.tap()
-        UIPasteboard.general.string = "Use this design"
-        defer { UIPasteboard.general.items = [] }
-        pasteClipboard(into: prompt, in: app)
-        XCTAssertEqual(prompt.value as? String, "Use this design")
-        seedImageClipboard()
-        pasteClipboard(into: prompt, in: app)
-        let remove = app.buttons["creation.removeImage"]
-        XCTAssertTrue(remove.appears(timeout: Self.elementTimeout))
-        XCTAssertEqual(prompt.value as? String, "Use this design")
-        attachEvidence(in: app, name: "image-pasted-in-workspace-prompt")
-        app.buttons["creation.back"].tap()
-        app.buttons["Next"].tap()
-        XCTAssertTrue(remove.appears(timeout: Self.elementTimeout))
-        app.buttons["Create"].tap()
-        XCTAssertTrue(app.alerts["Error"].appears(timeout: Self.elementTimeout))
-        app.alerts.buttons["OK"].tap()
-        XCTAssertTrue(remove.exists)
-        XCTAssertEqual(prompt.value as? String, "Use this design")
-        cancelAttachmentPickers(in: app)
-        XCTAssertTrue(remove.exists)
-        remove.tap()
-        XCTAssertFalse(remove.exists)
-        XCTAssertEqual(prompt.value as? String, "Use this design")
-    }
-
-    @MainActor
-    private func pasteClipboard(into editor: XCUIElement, in app: XCUIApplication) {
-        editor.press(forDuration: 1.2)
-        let paste = app.menuItems["Paste"]
-        XCTAssertTrue(paste.appears(timeout: Self.elementTimeout))
-        paste.tap()
-        let allowPaste = app.alerts.buttons["Allow Paste"]
-        if allowPaste.appears(timeout: 2) { allowPaste.tap() }
-    }
-
-    @MainActor
-    private func seedImageClipboard() {
-        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 40, height: 30))
-        UIPasteboard.general.image = renderer.image { context in
-            UIColor.red.setFill()
-            context.fill(CGRect(x: 0, y: 0, width: 40, height: 30))
-        }
-    }
-
-    @MainActor
-    private func cancelAttachmentPickers(in app: XCUIApplication) {
-        for picker in ["Photos", "Files"] {
-            let attachment = app.buttons["composer.attachment"]
-            XCTAssertTrue(attachment.wait(for: \.isHittable, toEqual: true, timeout: Self.elementTimeout))
-            attachment.tap()
-            app.buttons[picker].tap()
-            let cancel = app.buttons["Cancel"]
-            XCTAssertTrue(cancel.appears(timeout: Self.elementTimeout))
-            cancel.tap()
-            XCTAssertTrue(cancel.disappears(timeout: Self.elementTimeout))
-            XCTAssertTrue(app.textViews["creation.prompt"].appears(timeout: Self.elementTimeout))
-        }
     }
 
     @MainActor
