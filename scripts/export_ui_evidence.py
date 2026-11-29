@@ -76,7 +76,7 @@ CAPTURES = {
         "testSettingKeepsChatInPlaceInBothThemes": tuple(
             f"iPad {screen} {appearance}"
             for appearance in ("light", "dark")
-            for screen in ("keep chat setting", "chat kept in place")
+            for screen in ("keep chat setting", "chat default", "chat resting", "chat kept in place")
         ),
     },
     "IPadTypingFocusUITests": {
