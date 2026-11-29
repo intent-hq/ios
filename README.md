@@ -729,7 +729,9 @@ Selectors (`.github/scripts/select-macos-runner.sh`) use `RUNNER_STATUS_TOKEN` t
 WarpBuild `warp-macos-26-arm64-6x` (Apple Silicon) when every matching local runner is
 busy or offline, or runner status cannot be read. Selection uses a snapshot of
 runner availability. CI allocates each idle service once across builds and UI
-lanes, then sends remaining jobs to WarpBuild Macs. GitHub-hosted macOS labels
+lanes, then sends remaining jobs to WarpBuild Macs. Scheduled nightly runs set
+`FORCE_HOSTED=1` for the UI lanes, so every iPhone shard and the iPad lane runs
+on its own WarpBuild Mac instead of sharing one local Mac. GitHub-hosted macOS labels
 are not used because GitHub bills them even on public repositories. Independent workflows can still
 race for the same capacity before GitHub assigns them.
 Each local registration must carry `intent-ios-runner-<id>`, using its GitHub

@@ -56,7 +56,8 @@ class RunnerSelectionTests(unittest.TestCase):
             self.assertEqual(re.findall(r"(?<![\w-])macos-(?:\d+|latest)(?:-(?:large|xlarge|intel))?(?![\w-])",
                                         path.read_text(), re.IGNORECASE), [], str(path))
 
-    def select(self, runners, token="fixture", curl_status=0, raw=None, pool_label="intent-ios", reservations=None):
+    def select(self, runners, token="fixture", curl_status=0, raw=None, pool_label="intent-ios", reservations=None,
+               force_hosted=""):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             fixture = root / "response.json"
@@ -84,6 +85,7 @@ class RunnerSelectionTests(unittest.TestCase):
                 TEST_RESPONSE=str(fixture),
                 TEST_CALLED=str(root / "called"),
                 TEST_CURL_STATUS=str(curl_status),
+                FORCE_HOSTED=force_hosted,
             )
             subprocess.run(["bash", str(SELECTOR)], env=env, check=True, capture_output=True)
             if reservations is not None:
@@ -221,6 +223,14 @@ class RunnerSelectionTests(unittest.TestCase):
         output, called = self.select([runner("online")], token="")
         self.assertEqual(output, f"runs-on={HOSTED}")
         self.assertFalse(called)
+
+    def test_force_hosted_skips_idle_mac_and_api(self):
+        reservations = []
+        output, called = self.select([runner("Sams-MacBook-Pro-2-intent-ios")], force_hosted="1",
+                                     reservations=reservations)
+        self.assertEqual(output, f"runs-on={HOSTED}")
+        self.assertFalse(called)
+        self.assertEqual(reservations, [])
 
     def test_api_error_uses_hosted(self):
         output, _ = self.select([], curl_status=22)

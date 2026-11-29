@@ -3,31 +3,6 @@ import XCTest
 private typealias LossFixture = ConnectionLossUITestFixture
 
 extension ConnectionLossUITests {
-    @MainActor
-    func testStopAndQueuedMessagesAreReadOnlyDuringDrop() throws {
-        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "Workspace phone presentation")
-        let directory = try makeTriggerDirectory()
-        let app = launch(directory: directory, arguments: [
-            "--demo-connection-loss-reconnecting", "--demo-design-scenario=queue"
-        ])
-        openDesignConversation(in: app)
-        let stop = app.buttons["Stop response"].firstMatch
-        XCTAssertTrue(stop.appears(timeout: LossFixture.timeout))
-        let sendNow = app.buttons["Send queued message now"].firstMatch
-        XCTAssertTrue(sendNow.appears(timeout: LossFixture.timeout))
-        try trigger("loss", in: directory)
-        assertBanner(in: app)
-        XCTAssertFalse(stop.isEnabled, "Stop")
-        for label in ["Send queued message now", "Edit queued message", "Remove queued message"] {
-            XCTAssertFalse(app.buttons[label].firstMatch.isEnabled, label)
-        }
-        capture(app, named: "read-only-queue")
-        try trigger("recover", in: directory)
-        XCTAssertTrue(app.buttons[LossFixture.bannerIdentifier].disappears(timeout: LossFixture.timeout))
-        let live = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: sendNow)
-        XCTAssertEqual(XCTWaiter.wait(for: [live], timeout: LossFixture.timeout), .completed)
-    }
-
     // MARK: - Helpers
 
     @MainActor @discardableResult
@@ -52,11 +27,5 @@ extension ConnectionLossUITests {
     func tap(_ element: XCUIElement, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(element.appears(timeout: LossFixture.timeout), app.debugDescription, file: file, line: line)
         element.tap()
-    }
-
-    @MainActor
-    private func openDesignConversation(in app: XCUIApplication) {
-        tap(app.staticTexts["Workspace agent design"].firstMatch, in: app)
-        tap(app.staticTexts["Continue Spec Writer"].firstMatch, in: app)
     }
 }

@@ -29,7 +29,9 @@ available_runner() {
   ' "$response"
 }
 
-if [ -z "${RUNNER_STATUS_TOKEN:-}" ]; then
+if [ "${FORCE_HOSTED:-}" = 1 ]; then
+  echo '::notice::FORCE_HOSTED is set; using WarpBuild warp-macos-26-arm64-6x'
+elif [ -z "${RUNNER_STATUS_TOKEN:-}" ]; then
   echo '::notice::RUNNER_STATUS_TOKEN is unavailable; using WarpBuild warp-macos-26-arm64-6x'
 else
   response=$(mktemp)
