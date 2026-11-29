@@ -1,19 +1,25 @@
 import SwiftUI
+import UIKit
 
 enum KeyboardTranscriptPin {
     static let storageKey = "conversation.keepsChatInPlaceWhileTyping"
+    static let layoutLeadTime: TimeInterval = 0.5
 }
 
 struct KeepsTranscriptInPlace: ViewModifier {
     let isAvailable: Bool
-    let keyboardOverlap: CGFloat
     @AppStorage(KeyboardTranscriptPin.storageKey) private var isEnabled = false
-    @State private var slotHeight: CGFloat = 0
-    @State private var restingHeight: CGFloat?
+    @State private var keyboard = KeyboardState.hidden(RestingHeight())
 
-    private struct Probe: Equatable {
-        let slotHeight: CGFloat
-        let keyboardOverlap: CGFloat
+    private struct RestingHeight: Equatable {
+        var height: CGFloat?
+        var previous: CGFloat?
+        var changedAt: TimeInterval = 0
+    }
+
+    private enum KeyboardState: Equatable {
+        case hidden(RestingHeight)
+        case shown(pinnedHeight: CGFloat?)
     }
 
     func body(content: Content) -> some View {
@@ -21,15 +27,31 @@ struct KeepsTranscriptInPlace: ViewModifier {
             .frame(height: pinnedHeight, alignment: .top)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .clipShape(BottomEdgeClip())
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { slotHeight = $0 }
-            .onChange(of: Probe(slotHeight: slotHeight, keyboardOverlap: keyboardOverlap), initial: true) { _, probe in
-                if probe.keyboardOverlap < 1 { restingHeight = probe.slotHeight }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { old, new in
+                guard case .hidden = keyboard else { return }
+                keyboard = .hidden(RestingHeight(height: new, previous: old, changedAt: ProcessInfo.processInfo.systemUptime))
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+                guard case .hidden(let resting) = keyboard else { return }
+                keyboard = .shown(pinnedHeight: heightBeforeKeyboard(resting))
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+                keyboard = .hidden(RestingHeight())
             }
     }
 
+    private func heightBeforeKeyboard(_ resting: RestingHeight) -> CGFloat? {
+        let elapsed = ProcessInfo.processInfo.systemUptime - resting.changedAt
+        if elapsed < KeyboardTranscriptPin.layoutLeadTime,
+           let previous = resting.previous, let height = resting.height, previous > height {
+            return previous
+        }
+        return resting.height
+    }
+
     private var pinnedHeight: CGFloat? {
-        guard isEnabled, isAvailable, keyboardOverlap >= 1 else { return nil }
-        return restingHeight
+        guard isEnabled, isAvailable, case .shown(let height) = keyboard else { return nil }
+        return height
     }
 }
 

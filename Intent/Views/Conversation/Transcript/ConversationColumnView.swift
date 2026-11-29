@@ -13,7 +13,6 @@ struct ConversationColumnView: View {
     @State private var questionWizardCollapsed = false
     @State private var submittingQuestions: PendingQuestionSet?
     @State private var conversationHeight: CGFloat = 0
-    @State private var keyboardFreeHeight: CGFloat = 0
     @State private var questionInputTop: CGFloat?
     @State private var composerInputTop: CGFloat?
     @State private var accessoryRowsTop: CGFloat?
@@ -35,11 +34,6 @@ struct ConversationColumnView: View {
         .modifier(QuestionAttachmentLifecycle(viewModel: viewModel))
         .modifier(IPadTypingFocus(isFocused: $composerFocused, composerVisible: composerVisible))
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { conversationHeight = $0 }
-        .background {
-            Color.clear
-                .ignoresSafeArea(.keyboard)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { keyboardFreeHeight = $0 }
-        }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
             keyboardVisible = true
         }
@@ -139,10 +133,7 @@ struct ConversationColumnView: View {
             }
         }
         .animation(.easeInOut(duration: Layout.Loading.fadeDuration), value: viewModel.showsLoadingState)
-        .modifier(KeepsTranscriptInPlace(
-            isAvailable: presentation == .iPad,
-            keyboardOverlap: max(0, keyboardFreeHeight - conversationHeight)
-        ))
+        .modifier(KeepsTranscriptInPlace(isAvailable: presentation == .iPad))
         measuredAccessoryRows
 
         questionRegion
