@@ -6,12 +6,14 @@ struct IPadTypingFocus: ViewModifier {
     let composerVisible: Bool
     @Environment(\.iPadFocusPresentation) private var iPadFocusPresentation
     @Environment(\.isIPadPaneVisible) private var isIPadPaneVisible
+    @AppStorage(KeyboardTranscriptPin.storageKey) private var keepsChatInPlace = false
 
     func body(content: Content) -> some View {
         content
             .onChange(of: isFocused) { _, focused in
                 guard isIPadPaneVisible else { return }
                 if focused {
+                    guard !keepsChatInPlace else { return }
                     iPadFocusPresentation?.wrappedValue = .conversationEditing
                 } else if iPadFocusPresentation?.wrappedValue == .conversationEditing {
                     iPadFocusPresentation?.wrappedValue = .normal
