@@ -117,6 +117,10 @@ class KeyCommandTextView: UITextView {
                 command.wantsPriorityOverSystemBehavior = true
                 return command
             }
+        } else if isFirstResponder {
+            let escape = UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(handleEscape))
+            escape.wantsPriorityOverSystemBehavior = true
+            commands = [escape]
         }
         guard Self.returnSubmitsNow else { return commands }
         let returnCommand = UIKeyCommand(
@@ -130,6 +134,10 @@ class KeyCommandTextView: UITextView {
     @objc private func handleReturn() {
         if skillCompletion?.acceptSelection() == true { return }
         onSubmit?()
+    }
+
+    @objc private func handleEscape() {
+        resignFirstResponder()
     }
 
     @objc private func handleSkillCommand(_ command: UIKeyCommand) {
