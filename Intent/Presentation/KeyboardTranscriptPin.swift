@@ -25,7 +25,8 @@ struct KeepsTranscriptInPlace: ViewModifier {
     func body(content: Content) -> some View {
         content
             .frame(height: pinnedHeight, alignment: .top)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
+            .frame(maxWidth: .infinity)
             .clipShape(BottomEdgeClip())
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { old, new in
                 guard case .hidden = keyboard else { return }
