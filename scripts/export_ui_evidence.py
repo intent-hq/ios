@@ -76,7 +76,7 @@ CAPTURES = {
         "testSendingRestoresConversationInBothThemes": (
             "iPad prompt sent light", "iPad prompt sent dark",
         ),
-        "testBackgroundTapAndEscapeDismissFocusInBothThemes": tuple(
+        "testBackgroundTapDismissesFocusInBothThemes": tuple(
             f"iPad typing focus{state} {appearance}"
             for appearance in ("light", "dark")
             for state in ("", " dismissed")

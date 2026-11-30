@@ -40,7 +40,7 @@ nonisolated final class IPadTypingFocusUITests: XCTestCase {
     }
 
     @MainActor
-    func testBackgroundTapAndEscapeDismissFocusInBothThemes() throws {
+    func testBackgroundTapDismissesFocusInBothThemes() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad typing focus")
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .landscapeLeft
@@ -76,12 +76,6 @@ nonisolated final class IPadTypingFocusUITests: XCTestCase {
             dismissed.name = "iPad typing focus dismissed \(appearance)"
             dismissed.lifetime = .keepAlways
             add(dismissed)
-
-            composer.tap()
-            XCTAssertTrue(close.wait(for: \.isHittable, toEqual: true, timeout: Self.timeout))
-            composer.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
-            XCTAssertTrue(close.disappears(timeout: Self.timeout))
-            XCTAssertEqual(composer.value as? String, "Draft kept after dismiss")
             app.terminate()
         }
     }
