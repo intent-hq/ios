@@ -48,27 +48,22 @@ extension ConversationTranscriptView {
                 .id("thinking-indicator")
         }
 
-        if !isDemoEndWithdrawn {
-            Color.clear.frame(height: Layout.bottomAnchorHeight)
-                .padding(.bottom, Layout.bottomAnchorPadding)
-                .id("scroll-bottom")
-                .onGeometryChange(for: CGRect.self) { geometry in
-                    ConversationTrace.enabled ? geometry.frame(in: .named(Self.viewportCoordinateSpace)) : .zero
-                } action: { frame in
-                    scrollState.trace.recordEnd(frame)
-                    traceEvent("EndGeometry", "frame=\(frame)")
-                }
-                .onAppear {
-                    send(.endRealized(userIsScrolledAway: userIsScrolledAway), proxy: proxy)
-                }
-                .onDisappear {
-                    scrollState.trace.recordEnd(nil)
-                    send(.endDerealized, proxy: proxy)
-                }
-        } else {
-            Color.clear.frame(height: Layout.bottomAnchorHeight)
-                .padding(.bottom, Layout.bottomAnchorPadding)
-        }
+        Color.clear.frame(height: Layout.bottomAnchorHeight)
+            .padding(.bottom, Layout.bottomAnchorPadding)
+            .id("scroll-bottom")
+            .onGeometryChange(for: CGRect.self) { geometry in
+                ConversationTrace.enabled ? geometry.frame(in: .named(Self.viewportCoordinateSpace)) : .zero
+            } action: { frame in
+                scrollState.trace.recordEnd(frame)
+                traceEvent("EndGeometry", "frame=\(frame)")
+            }
+            .onAppear {
+                send(.endRealized(userIsScrolledAway: userIsScrolledAway), proxy: proxy)
+            }
+            .onDisappear {
+                scrollState.trace.recordEnd(nil)
+                send(.endDerealized, proxy: proxy)
+            }
     }
 
     private func transcriptMessageRow(
