@@ -28,6 +28,7 @@ struct WorkspaceCreationProposalView: View {
     }
 
     private typealias Design = Constants.Conversation.Design
+
     private static let defaultBranchTitle = "Repository default"
 
     init(proposal: ActionProposal, creation: WorkspaceCreationProposal, store: ProposalActionStore, messageId: String) {

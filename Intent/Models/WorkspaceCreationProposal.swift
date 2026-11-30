@@ -44,7 +44,7 @@ struct WorkspaceCreationProposal {
         guard let components = URLComponents(string: url), components.host?.lowercased() == "github.com" else { return nil }
         let parts = components.path.split(separator: "/").map(String.init)
         guard parts.count >= 2 else { return nil }
-        let name = parts[1].hasSuffix(".git") ? String(parts[1].dropLast(4)) : parts[1]
+        let name = parts[1].hasSuffix(".git") ? String(parts[1].dropLast(".git".count)) : parts[1]
         return name.isEmpty ? nil : "\(parts[0])/\(name)"
     }
 
