@@ -9,7 +9,6 @@ struct IPadShellView: View {
     @Environment(AppCoordinator.self) private var coordinator
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.workspaceUsesVerticalBar) private var usesVerticalBar
     @Environment(\.workspaceVerticalBarEdge) private var verticalBarEdge
     @State private var width: CGFloat?
@@ -42,10 +41,6 @@ struct IPadShellView: View {
         SidebarPresentation(isVisible: navigation.isSidebarVisible, usesOverlay: navigation.usesSidebarOverlay)
     }
     private var isFocused: Bool { navigation.focusPresentation != .normal }
-    private var focusAnimation: Animation? {
-        guard !reduceMotion else { return nil }
-        return isFocused ? IPadShellLayout.focusInAnimation : IPadShellLayout.focusOutAnimation
-    }
     private var isEditing: Bool { navigation.focusPresentation == .conversationEditing }
     private var isDetailEditing: Bool { isEditing && navigation.detail != .workspace }
     private var isDrawerVisible: Bool { navigation.usesSidebarOverlay && navigation.isSidebarVisible && !isFocused }
@@ -137,11 +132,9 @@ struct IPadShellView: View {
                     .contentShape(Rectangle())
                     .onTapGesture { coordinator.iPadNavigation.setFocusPresentation(.normal) }
                     .accessibilityHidden(true)
-                    .transition(.opacity)
                     .zIndex(2)
             }
         }
-        .animation(focusAnimation, value: navigation.focusPresentation)
         .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .ignoresSafeArea(.container, edges: .vertical)
         .overlayPreferenceValue(DuoContextualRailPreference.self, alignment: railAlignment) { rail in
