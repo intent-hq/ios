@@ -26,6 +26,11 @@ struct ProposalCardView: View {
         usesWorkspaceDesign ? AnyShapeStyle(Design.Palette.secondaryForeground(for: colorScheme, contrast: contrast)) : AnyShapeStyle(.secondary)
     }
 
+    private var cardBackground: Color {
+        if proposal.workspaceCreation != nil { return CreateWorkspaceFormStyle.background(for: colorScheme) }
+        return usesWorkspaceDesign ? Design.Palette.surface(for: colorScheme) : Theme.muted(for: colorScheme)
+    }
+
     private func font(_ style: Constants.Typography.Style, fallback: Font) -> Font {
         usesWorkspaceDesign ? style.font(legibilityWeight: legibilityWeight) : fallback
     }
@@ -50,7 +55,7 @@ struct ProposalCardView: View {
         .foregroundStyle(usesWorkspaceDesign ? AnyShapeStyle(Design.Palette.foreground(for: colorScheme)) : AnyShapeStyle(.primary))
         .padding(usesWorkspaceDesign ? Design.Transcript.bubblePadding : Layout.padding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(usesWorkspaceDesign ? Design.Palette.surface(for: colorScheme) : Theme.muted(for: colorScheme), in: .rect(cornerRadius: cornerRadius))
+        .background(cardBackground, in: .rect(cornerRadius: cornerRadius))
         .overlay {
             if usesWorkspaceDesign {
                 RoundedRectangle(cornerRadius: cornerRadius)

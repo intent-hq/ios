@@ -35,14 +35,14 @@ nonisolated final class AssistantProposalUITests: XCTestCase {
         XCTAssertTrue(apply.wait(for: \.isEnabled, toEqual: true, timeout: Self.timeout))
         XCTAssertEqual(apply.label, "Create")
         captureSwitches(in: app, name: "Workspace proposal review")
-        let branch = app.buttons["proposal.baseBranch"]
-        XCTAssertEqual(branch.value as? String, "main")
-        branch.tap()
+        let source = app.buttons["proposal.source"]
+        XCTAssertEqual(source.value as? String, "/repos/intent, main")
+        source.tap()
         let defaultBranch = app.buttons["Repository default"]
         XCTAssertTrue(defaultBranch.appears(timeout: Self.timeout))
         defaultBranch.tap()
         XCTAssertTrue(defaultBranch.disappears(timeout: Self.timeout))
-        XCTAssertEqual(branch.value as? String, "Repository default")
+        XCTAssertEqual(source.value as? String, "/repos/intent, Repository default")
         apply.tap()
         let outcome = app.staticTexts["proposal.outcome"]
         XCTAssertTrue(outcome.appears(timeout: Self.timeout))

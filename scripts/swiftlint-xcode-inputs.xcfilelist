@@ -520,8 +520,7 @@ $(SRCROOT)/Intent/Views/Conversation/Content/UnopenableLinkAlert.swift
 $(SRCROOT)/Intent/Views/Conversation/Content/VideoLightboxView.swift
 $(SRCROOT)/Intent/Views/Conversation/Content/WorkspaceCreationProposalView.swift
 $(SRCROOT)/Intent/Views/Conversation/Content/WorkspaceLinkedTextView.swift
-$(SRCROOT)/Intent/Views/Conversation/Content/WorkspaceProposalFieldRow.swift
-$(SRCROOT)/Intent/Views/Conversation/Content/WorkspaceProposalMenuChoice.swift
+$(SRCROOT)/Intent/Views/Conversation/Content/WorkspaceProposalSourceMenu.swift
 $(SRCROOT)/Intent/Views/Conversation/Content/WorkspaceTextFileView.swift
 $(SRCROOT)/Intent/Views/Conversation/ConversationConnectionStatusBlock.swift
 $(SRCROOT)/Intent/Views/Conversation/Goal/ConversationGoalPill.swift

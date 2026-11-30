@@ -9,8 +9,6 @@ struct WorkspaceCreationProposalView: View {
     @Environment(BackendSession.self) private var session
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.displayScale) private var displayScale
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var edits: WorkspaceProposalEdits
     @State private var confirmingDismiss = false
     @State private var activeCreationAction: CreationAction?
@@ -22,14 +20,11 @@ struct WorkspaceCreationProposalView: View {
 
     private enum Layout {
         static let spacing: CGFloat = 16
-        static let minimumPromptLines = 3
+        static let minimumPromptLines = 4
         static let maximumPromptLines = 10
         static let maximumRepositoryOptions = 12
     }
 
-    private typealias Design = Constants.Conversation.Design
-
-    private static let defaultBranchTitle = "Repository default"
 
     init(proposal: ActionProposal, creation: WorkspaceCreationProposal, store: ProposalActionStore, messageId: String) {
         self.proposal = proposal
@@ -96,29 +91,22 @@ struct WorkspaceCreationProposalView: View {
     }
 
     private var reviewFields: some View {
-        VStack(spacing: 0) {
-            WorkspaceProposalFieldRow(label: "Title") {
-                TextField("Name automatically", text: $edits.title, axis: .vertical)
-                    .accessibilityLabel("Workspace title")
-                    .accessibilityIdentifier("proposal.workspaceTitle")
-            }
-            fieldDivider
-            repositoryRow
-            fieldDivider
-            branchRow
-            fieldDivider
-            specialistRow
-            fieldDivider
-            TextField("What should the agent work on?", text: $edits.initialPrompt, axis: .vertical)
-                .lineLimit(Layout.minimumPromptLines...Layout.maximumPromptLines)
-                .padding(.horizontal, WorkspaceProposalFieldStyle.horizontalPadding)
-                .padding(.vertical, WorkspaceProposalFieldStyle.verticalPadding)
-                .accessibilityLabel("Instructions")
-                .accessibilityIdentifier("proposal.initialPrompt")
+        VStack(alignment: .leading, spacing: CreateWorkspaceFormStyle.rowSpacing) {
+            promptCard
+            WorkspaceProposalSourceMenu(
+                repositories: repositoryOptions,
+                branches: branchOptions,
+                selectedRepository: repositoryBinding,
+                selectedBranch: Binding(get: { edits.baseRef ?? "" }, set: { edits.baseRef = $0.isEmpty ? nil : $0 })
+            )
+            AgentOptionField("Title") { titleField }
+                .padding(.top, CreateWorkspaceFormStyle.rowSpacing)
+            agentHeading
+                .padding(.top, CreateWorkspaceFormStyle.agentSectionSpacing - CreateWorkspaceFormStyle.rowSpacing)
+                .padding(.bottom, CreateWorkspaceFormStyle.controlPadding - CreateWorkspaceFormStyle.rowSpacing * 2)
+            AgentOptionField("Specialist") { specialistPicker }
         }
-        .textFieldStyle(.plain)
-        .foregroundStyle(Design.Palette.foreground(for: colorScheme))
-        .background(Design.Palette.raisedSurface(for: colorScheme), in: .rect(cornerRadius: WorkspaceProposalFieldStyle.cornerRadius))
+        .foregroundStyle(CreateWorkspaceFormStyle.foreground(for: colorScheme))
         .disabled(store.isBusy || hasAttempt)
         .task {
             async let repositories: Void = githubStore.loadIfNeeded()
@@ -128,53 +116,66 @@ struct WorkspaceCreationProposalView: View {
         .task(id: selectedRepository) { await loadBranches() }
     }
 
-    private var fieldDivider: some View {
-        Rectangle()
-            .fill(Design.Palette.border(for: colorScheme, contrast: contrast))
-            .frame(height: 1 / displayScale)
-            .padding(.leading, WorkspaceProposalFieldStyle.horizontalPadding)
+    private var promptCard: some View {
+        TextField("", text: $edits.initialPrompt, prompt: placeholder("What should we work on?"), axis: .vertical)
+            .lineLimit(Layout.minimumPromptLines...Layout.maximumPromptLines)
+            .interFont(Constants.Typography.bodyS)
+            .textFieldStyle(.plain)
+            .padding(CreateWorkspaceFormStyle.controlPadding)
+            .background(CreateWorkspaceFormStyle.card(for: colorScheme), in: .rect(cornerRadius: CreateWorkspaceFormStyle.cornerRadius))
+            .accessibilityLabel("Instructions")
+            .accessibilityIdentifier("proposal.initialPrompt")
     }
 
-    private var repositoryRow: some View {
-        let current = edits.githubRepository ?? proposedRepository
-        return WorkspaceProposalMenuRow(
-            label: "Repository",
-            value: current,
-            options: repositoryOptions,
-            identifier: "proposal.repository"
-        ) { repository in
-            WorkspaceProposalMenuChoice(title: repository, isSelected: repository == current) {
-                guard repository != current else { return }
-                let isProposed = repository == proposedRepository
-                edits.githubRepository = isProposed ? nil : repository
-                edits.baseRef = isProposed ? creation.branch : nil
+    private var titleField: some View {
+        TextField("", text: $edits.title, prompt: placeholder("Name automatically"), axis: .vertical)
+            .interFont(Constants.Typography.bodyS)
+            .textFieldStyle(.plain)
+            .padding(.horizontal, CreateWorkspaceFormStyle.controlPadding)
+            .padding(.vertical, CreateWorkspaceFormStyle.controlVerticalPadding)
+            .frame(minHeight: CreateWorkspaceFormStyle.controlHeight)
+            .background(CreateWorkspaceFormStyle.card(for: colorScheme), in: .rect(cornerRadius: CreateWorkspaceFormStyle.cornerRadius))
+            .accessibilityLabel("Workspace title")
+            .accessibilityIdentifier("proposal.workspaceTitle")
+    }
+
+    private func placeholder(_ text: LocalizedStringKey) -> Text {
+        Text(text).foregroundStyle(CreateWorkspaceFormStyle.secondary(for: colorScheme, contrast: contrast))
+    }
+
+    private var agentHeading: some View {
+        Text("Agent")
+            .interFont(Constants.Typography.eyebrow)
+            .textCase(.uppercase)
+            .tracking(CreateWorkspaceFormStyle.agentHeadingTracking)
+            .dynamicTypeSize(.large...)
+            .foregroundStyle(CreateWorkspaceFormStyle.secondary(for: colorScheme, contrast: contrast))
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var specialistPicker: some View {
+        Menu {
+            Picker("Specialist", selection: Binding(get: { edits.specialist ?? "" }, set: { edits.specialist = $0.isEmpty ? nil : $0 })) {
+                if creation.specialist == nil { Text("None").tag("") }
+                ForEach(specialistOptions, id: \.self) { Text(specialistName($0)).tag($0) }
             }
+            .pickerStyle(.inline)
+        } label: {
+            CreateWorkspaceChoiceLabel(title: specialistName(edits.specialist))
+                .copyContextMenuPassthrough()
         }
+        .buttonStyle(IntentContentButtonStyle())
+        .accessibilityLabel("Specialist")
+        .accessibilityValue(specialistName(edits.specialist))
+        .accessibilityIdentifier("proposal.specialist")
     }
 
-    private var branchRow: some View {
-        WorkspaceProposalMenuRow(
-            label: "Branch",
-            value: edits.baseRef ?? Self.defaultBranchTitle,
-            options: branchOptions,
-            identifier: "proposal.baseBranch"
-        ) { branch in
-            WorkspaceProposalMenuChoice(title: branch ?? Self.defaultBranchTitle, isSelected: branch == edits.baseRef) {
-                edits.baseRef = branch
-            }
-        }
-    }
-
-    private var specialistRow: some View {
-        WorkspaceProposalMenuRow(
-            label: "Specialist",
-            value: specialistName(edits.specialist),
-            options: specialistOptions,
-            identifier: "proposal.specialist"
-        ) { specialist in
-            WorkspaceProposalMenuChoice(title: specialistName(specialist), isSelected: specialist == edits.specialist) {
-                edits.specialist = specialist
-            }
+    private var repositoryBinding: Binding<String> {
+        Binding(get: { edits.githubRepository ?? proposedRepository }) { repository in
+            guard repository != (edits.githubRepository ?? proposedRepository) else { return }
+            let isProposed = repository == proposedRepository
+            edits.githubRepository = isProposed ? nil : repository
+            edits.baseRef = isProposed ? creation.branch : nil
         }
     }
 
@@ -188,22 +189,21 @@ struct WorkspaceCreationProposalView: View {
         return Array((proposed + known).filter { !$0.isEmpty && seen.insert($0).inserted }.prefix(Layout.maximumRepositoryOptions))
     }
 
-    private var branchOptions: [String?] {
+    private var branchOptions: [String] {
         var seen = Set<String>()
         let loaded = selectedRepository.flatMap(Self.ownerAndName).flatMap { githubStore.branchState(owner: $0.owner, repo: $0.name).displayed?.branches } ?? []
-        let named = ([edits.baseRef, selectedRepository == creation.githubFullName ? creation.branch : nil].compactMap { $0 } + loaded)
+        return ([edits.baseRef, selectedRepository == creation.githubFullName ? creation.branch : nil].compactMap { $0 } + loaded)
             .filter { seen.insert($0).inserted }
-        return [nil] + named.map(Optional.some)
     }
 
-    private var specialistOptions: [String?] {
+    private var specialistOptions: [String] {
         var ids = CreationSelectionPolicy.workspacePickerSpecialists(optionsStore.specialists).map(\.id)
         for case let id? in [creation.specialist, edits.specialist] where !ids.contains(id) { ids.insert(id, at: 0) }
-        return creation.specialist == nil ? [nil] + ids.map(Optional.some) : ids.map(Optional.some)
+        return ids
     }
 
     private func specialistName(_ id: String?) -> String {
-        guard let id else { return "Default" }
+        guard let id else { return String(localized: "None") }
         return optionsStore.specialists.first { $0.id == id }?.name ?? id
     }
 
@@ -218,37 +218,33 @@ struct WorkspaceCreationProposalView: View {
     }
 
     private var actions: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
-        return layout {
-            if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
+        HStack {
             if !hasAttempt || activeCreationAction == .create {
-                Button("Not Now") {
+                CreateWorkspaceNavigationButton(
+                    control: .close, identifier: "proposal.dismiss", accessibilityTitle: "Not Now", passesThroughCopyMenu: true
+                ) {
                     confirmingDismiss = true
                 }
-                .buttonStyle(IntentButtonStyle(variant: .secondary, passesThroughCopyMenu: true))
                 .requiresLiveConnection()
-                .accessibilityIdentifier("proposal.dismiss")
             }
-            Button {
+            Spacer(minLength: 0)
+            CreateWorkspaceSubmitButton(
+                isCreating: activeCreationAction != nil,
+                isDisabled: !store.canCreateWorkspace || store.isBusy,
+                title: LocalizedStringKey(actionTitle),
+                identifier: "proposal.apply",
+                passesThroughCopyMenu: true
+            ) {
                 guard activeCreationAction == nil else { return }
                 activeCreationAction = hasAttempt ? .retry : .create
                 Task {
                     defer { activeCreationAction = nil }
                     await store.createWorkspace(proposal, messageId: messageId, edits: edits)
                 }
-            } label: {
-                Text(actionTitle)
-                    .opacity(activeCreationAction == nil ? 1 : 0)
-                    .overlay {
-                        if activeCreationAction != nil { ProgressView().accessibilityHidden(true) }
-                    }
             }
-            .buttonStyle(IntentButtonStyle(passesThroughCopyMenu: true))
-            .disabled(!store.canCreateWorkspace)
             .requiresLiveConnection()
-            .accessibilityLabel(activeCreationAction != nil ? "Creating workspace" : actionTitle)
-            .accessibilityIdentifier("proposal.apply")
         }
+        .padding(.top, CreateWorkspaceFormStyle.rowSpacing)
         .disabled(store.isBusy || activeCreationAction != nil)
     }
 }
