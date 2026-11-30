@@ -219,11 +219,6 @@ nonisolated struct ContentBlock: Identifiable, Codable, Equatable {
     var hasReportedMetadata: Bool { metadataWasProvided }
     var hasReportedMessageMetadata: Bool { messageMetadataWasProvided }
 
-    mutating func inheritInput(from block: Self) {
-        input = block.input
-        inputWasProvided = block.inputWasProvided
-    }
-
     var isSlimTruncated: Bool {
         inputTruncation.isTruncated || outputTruncation.isTruncated || dataTruncation.isTruncated
     }

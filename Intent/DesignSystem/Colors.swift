@@ -25,7 +25,6 @@ extension Constants.Colors {
         static let prOpen = Color(.workspaceStatusPrOpen)
         static let prMerged = Color(.workspaceStatusPrMerged)
         static let unknown = Color(.workspaceStatusUnknown)
-        static let unread = Color(.workspaceUnread)
     }
 
     enum AgentAvatar {

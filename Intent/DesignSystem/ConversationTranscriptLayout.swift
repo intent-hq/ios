@@ -25,11 +25,6 @@ extension Constants.Conversation.Transcript {
     static let suggestedPromptCornerRadius: CGFloat = 10
     static let suggestedPromptBorderOpacity: Double = 0.3
     static let suggestedPromptBorderWidth: CGFloat = 1
-    static let truncationBannerSpacing: CGFloat = 8
-    static let truncationBannerHorizontalPadding: CGFloat = 16
-    static let truncationBannerVerticalPadding: CGFloat = 12
-    static let truncationBannerBackgroundOpacity: Double = 0.5
-    static let truncationBannerCornerRadius: CGFloat = 10
 }
 
 extension Constants.Conversation.Design {
@@ -41,12 +36,6 @@ extension Constants.Conversation.Design {
         static let borderWidth: CGFloat = 1
         static let pressedOverlayOpacity: Double = 0.08
         static let disabledOpacity: Double = 0.4
-    }
-
-    enum HistoryNotice {
-        static let contentSpacing = Constants.Conversation.Design.Status.iconSpacing
-        static let horizontalPadding = Constants.Conversation.Design.Status.leadingPadding
-        static let verticalPadding: CGFloat = 12
     }
 }
 
@@ -185,7 +174,6 @@ extension Constants.Conversation.AgentWaiting {
     static let headerSpacing: CGFloat = 8
     static let horizontalPadding: CGFloat = 16
     static let headerVerticalPadding: CGFloat = 8
-    static let fallbackRowSpacing: CGFloat = 10
     static let rowVerticalPadding: CGFloat = 6
     static let agentRowSpacing: CGFloat = 8
     static let descriptionSpacing: CGFloat = 2

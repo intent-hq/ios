@@ -185,13 +185,6 @@ final class ConversationWatchedAgents {
         }
     }
 
-    func stopAgents(agentIds: [String], parentAgentId: String, workspaceId: String) async {
-        await cancelSubscriptions(agentId: parentAgentId, workspaceId: workspaceId)
-        for agentId in [parentAgentId] + agentIds {
-            do { try await commands.stop(agentId: agentId) } catch { AppLog.conversation.error("[ConversationStore] Failed to stop agent \(agentId): \(error)") }
-        }
-    }
-
     func reset() {
         invalidateReads()
         watchedAgentIds = []

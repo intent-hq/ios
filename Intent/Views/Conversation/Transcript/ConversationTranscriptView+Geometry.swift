@@ -231,10 +231,6 @@ extension ConversationTranscriptView {
         scrollMomentumProxy.isInteracting || scrollState.isUserScrollPhase
     }
 
-    private func applyLiveScrolledAwayEdge(proxy: ScrollViewProxy) {
-        applyLiveScrolledAwayEdge(isInteracting: isUserInteracting, proxy: proxy)
-    }
-
     func applyLiveScrolledAwayEdge(isInteracting: Bool, proxy: ScrollViewProxy) {
         guard let distance = scrollMomentumProxy.distanceToBottom else { return }
         applyScrolledAwayEdge(

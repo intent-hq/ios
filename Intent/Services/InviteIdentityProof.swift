@@ -22,10 +22,6 @@ nonisolated struct InviteAccount: Equatable, Sendable {
     var identity: InviteIdentity? {
         externalUserId.map { InviteIdentity(provider: provider, host: host, externalUserId: $0) }
     }
-
-    func sameAccount(as other: Self) -> Bool {
-        provider == other.provider && host == other.host && login == other.login && externalUserId == other.externalUserId
-    }
 }
 
 nonisolated enum InviteProofFailure: Error, Equatable, Sendable {

@@ -126,10 +126,6 @@ extension ConversationViewModel {
         store.sendAttempts.filter { $0.status.needsRecovery }
     }
 
-    func inspectSendAttempt(_ messageId: String) async {
-        await store.inspectSendAttempt(messageId)
-    }
-
     func queueMessage(_ content: String) async {
         let imagePayload: OutgoingImagePayload
         do {

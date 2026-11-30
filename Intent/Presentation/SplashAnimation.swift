@@ -65,8 +65,6 @@ final class SplashAnimationStore {
         self.load = load
     }
 
-    var isRetainingAnimations: Bool { current != nil }
-
     func lease() -> SplashAnimationLease? {
         if let current { return current }
         guard let animation = load() else { return nil }

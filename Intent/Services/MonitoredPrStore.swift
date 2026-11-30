@@ -93,8 +93,6 @@ enum PrMonitorFlushMode {
         await source.refetch(workspaceId: workspaceId)
     }
 
-    func handleEvent(_: String, params: Any) { source.handleEvent("", params: params) }
-
     func flush(monitorId: String, mode: PrMonitorFlushMode = .daemonDefault) async {
         guard let wsId = workspaceId else { return }
         var params: [String: Any] = [

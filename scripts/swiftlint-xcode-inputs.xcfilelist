@@ -203,7 +203,6 @@ $(SRCROOT)/Intent/Presentation/QuestionWizardPresentation.swift
 $(SRCROOT)/Intent/Presentation/RetainedIPadPane.swift
 $(SRCROOT)/Intent/Presentation/SlashBuiltInCommand.swift
 $(SRCROOT)/Intent/Presentation/SlashSkillContext.swift
-$(SRCROOT)/Intent/Presentation/SpecialistModelFetchOutcome.swift
 $(SRCROOT)/Intent/Presentation/SpecialistPickerSelection.swift
 $(SRCROOT)/Intent/Presentation/SplashAnimation.swift
 $(SRCROOT)/Intent/Presentation/SplashPlaybackState.swift
@@ -457,7 +456,6 @@ $(SRCROOT)/Intent/Views/Connection/ConnectionNetworkMessage.swift
 $(SRCROOT)/Intent/Views/Connection/ConnectionNetworkStatusView.swift
 $(SRCROOT)/Intent/Views/Connection/ConnectionPairingButtons.swift
 $(SRCROOT)/Intent/Views/Connection/ConnectionSheet.swift
-$(SRCROOT)/Intent/Views/Connection/ConnectionSheetButtonStyle.swift
 $(SRCROOT)/Intent/Views/Connection/ConnectionSheetText.swift
 $(SRCROOT)/Intent/Views/Connection/ConnectionSwitcherList.swift
 $(SRCROOT)/Intent/Views/Connection/ConnectionsView.swift

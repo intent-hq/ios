@@ -7,7 +7,6 @@ enum ConversationConstants {
 
     enum AgentWaiting {
         static let fallbackAgentIdMaximumLength = 12
-        static let activityRefreshThrottle: TimeInterval = 3
     }
 
     enum Message {
@@ -77,10 +76,6 @@ enum ConversationConstants {
         static let minimumInteractiveAlpha: CGFloat = 0.01
         static let minimumInvertibleDeterminant: CGFloat = 1e-6
     }
-
-    enum EventWake {
-        static let countLabelRange = 2..<5
-    }
 }
 
 enum AgentAvatarConstants {
@@ -124,7 +119,6 @@ enum Constants {
     }
 
     enum Connection {
-        nonisolated static let logPreviewCharacterLimit = 100
         static let reconnectBackoffExponentCap = 5
         static let reconnectBackoffMaximum: Double = 30
         nonisolated static let slowFrameLogThreshold: TimeInterval = 0.016
@@ -185,7 +179,6 @@ enum Constants {
     enum WorkspaceSearch {}
 
     enum WorkspaceDetail {
-        static let titleLineLimit = 2
     }
 
     enum ModalPicker {

@@ -8,17 +8,11 @@ enum SettingsStyle {
     static let headerGap: CGFloat = 48
     static let cardRadius: CGFloat = 20
     static let surfaceRadius: CGFloat = 44
-    static let segmentRadius: CGFloat = 16
-    static let trackInset: CGFloat = 4
-    static let segmentHeight: CGFloat = 48
     static let rowHeight: CGFloat = 56
-    static let connectionHeight: CGFloat = 96
     static let iconWidth: CGFloat = 24
     static let rowSpacing: CGFloat = 24
-    static let metadataSpacing: CGFloat = 12
     static let rowVerticalPadding: CGFloat = 16
     static let maximumContentWidth: CGFloat = 600
-    static let statusDotSize: CGFloat = 8
 
     private static let surfaceRGB: UInt32 = 0xF0F0EB
     private static let foregroundRGB: UInt32 = 0x080808

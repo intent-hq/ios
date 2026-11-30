@@ -43,15 +43,6 @@ extension ConversationViewModel {
         await store.cancelSubscriptions(agentId: agentId, workspaceId: workspaceId)
     }
 
-    func stopAllWatchedAgents() async {
-        let ids = store.watchedAgentIds
-        await store.stopWatchedAgents(
-            agentIds: ids,
-            parentAgentId: agentId,
-            workspaceId: workspaceId
-        )
-    }
-
     func sendSuggestedPrompt(_ prompt: String) async {
         do {
             try await store.sendMessage(agentId: agentId, content: prompt, workspaceId: workspaceId)
@@ -223,10 +214,4 @@ extension ConversationViewModel {
 
     typealias ImagePlacementError = ConversationAttachmentPipeline.ImagePlacementError
     typealias FilePlacementError = ConversationAttachmentPipeline.FilePlacementError
-
-    static let maxImageReferenceBytes = ConversationAttachmentPipeline.maxImageReferenceBytes
-
-    static func mimeType(for url: URL) -> String? {
-        ConversationAttachmentPipeline.mimeType(for: url)
-    }
 }
