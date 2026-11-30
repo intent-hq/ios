@@ -18,7 +18,8 @@ enum AgentActivityStyle {
     static let compactSummaryLines = 2
     static let maxRows = 3
     static let markerWidth: CGFloat = 12
-    static let cardBackground = Color.black.opacity(0.8)
+    static let cardOpacity = 0.8
+    static let cardBackground = Color.black.opacity(cardOpacity)
 
     private static let runningRGB: UInt32 = 0xDDEC61
     private static let byteMask: UInt32 = 0xFF
