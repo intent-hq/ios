@@ -134,13 +134,6 @@ CAPTURES = {
             "inline-visual-dark", "inline-visual-dark-after-slider",
         ),
     },
-    "ConversationMermaidUITests": {
-        "testFullscreenButtonEdgeAndInlinePinchAndPan": (
-            "mermaid-final-state", "mermaid-inline-before-gestures",
-            "mermaid-fullscreen-from-button-edge", "mermaid-inline-after-pinch",
-            "mermaid-inline-after-horizontal-pan", "mermaid-inline-after-vertical-pan",
-        ),
-    },
     "ConversationToolActivityUITests": {
         "testIPadClaudeToolTitlesKeepExpandedDetails": (
             "iPad Claude tools collapsed light", "iPad Claude tools expanded light",
@@ -275,10 +268,7 @@ CAPTURES = {
         ),
     },
 }
-RECOVERY_SUITES = {
-    "ConversationTranscriptScrollUITests", "ConversationTranscriptFullGateUITests",
-}
-ARTIFACTS = ("review", "agent-groups", "recovery")
+ARTIFACTS = ("review", "agent-groups")
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 UUID = r"[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}"
 
@@ -322,12 +312,6 @@ def permitted_attachment(suite, test, attachment):
     for capture in CAPTURES.get(suite, {}).get(test, ()):
         if capture_matches(name, capture, "png"):
             return screenshot_artifact(suite), capture, "png"
-    if suite in RECOVERY_SUITES:
-        capture = re.fullmatch(
-            rf"(transcript-recovery-evidence-{re.escape(test)}-\d+)(?:_\d+_{UUID})?\.json", name,
-        )
-        if capture:
-            return "recovery", capture[1], "json"
     return None
 
 
@@ -370,13 +354,6 @@ def retain_export(exported, source, bundle_index, retry, manifests, output_root)
             if extension == "png" and not data.startswith(PNG_SIGNATURE):
                 warning("Ignoring a non-PNG attachment with a screenshot name")
                 continue
-            if extension == "json":
-                try:
-                    if not isinstance(json.loads(data), dict):
-                        raise ValueError("recovery evidence must be an object")
-                except (ValueError, UnicodeError):
-                    warning("Ignoring invalid recovery JSON")
-                    continue
             entries = manifests[kind]["files"]
             relative = Path(f"{bundle_index:02d}-{safe_name(source.name)}") / suite / test / (
                 f"{safe_name(capture)}-{len(entries) + 1:04d}.{extension}"

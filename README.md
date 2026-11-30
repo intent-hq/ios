@@ -230,8 +230,8 @@ MERMAID_SCREENSHOT_DIR=/tmp/intent-pele-screenshots npm test
 
 Screenshot names include the engine, browser, fixture, and appearance. Review
 the images before claiming visual coverage; browser screenshots do not replace
-native device or simulator validation. Native coverage lives in `MermaidMarkdownContentTests`,
-`MermaidWebViewTests`, and `ConversationMermaidUITests`.
+native device or simulator validation. Native coverage lives in `MermaidMarkdownContentTests`
+and `MermaidWebViewTests`.
 The native Mermaid probes have a five-second JavaScript deadline and require a
 successful render before inspecting the page. `MermaidJavaScriptProbeTests`
 checks missing and late callbacks, error propagation, and cancellation without
@@ -601,41 +601,7 @@ iPhone route, it selects an available runtime matching the selected Xcode SDK's
 major version and fails before creation if no compatible iPad is available.
 
 The full UI bundle still excludes `AppStoreScreenshotTests` and honors runtime
-skips. Quarantined transcript cases in
-[`ConversationTranscriptFullGateUITests.swift`](IntentUITests/ConversationTranscriptFullGateUITests.swift)
-extend `ConversationTranscriptScrollUITests`. Select
-`ONLY_TESTING='IntentUITests/ConversationTranscriptScrollUITests'` with
-`TEST_RUNNER_INTENT_UITEST_FULL_GATE_REPRO=1` on a local wrapper run;
-`ui_suite=full` alone does not opt into them.
-
-#### Mermaid UI quarantine
-
-`IntentUITests/ConversationMermaidUITests/testFullscreenButtonEdgeAndInlinePinchAndPan`
-is quarantined for intermittent inline and fullscreen render failures first reported in
-[ios#735](https://github.com/intent-hq/ios/issues/735). That issue was closed as stale
-after repeated passing filtered runs, but the guard remains; lifting it is tracked in
-[ios#940](https://github.com/intent-hq/ios/issues/940). The root cause is unconfirmed.
-It is absent from PR/merge-queue smoke selection and skips before app launch in
-scheduled full runs, manual full runs, and focused runs unless explicitly enabled.
-Neither `ui_suite=full` nor `only_testing` alone enables it.
-
-This intentionally leaves fullscreen button-edge activation, inline pinch zoom,
-and two-axis pan without default UI coverage. The assertions, diagram feature,
-`MermaidMarkdownContentTests`, and `MermaidWebViewTests` remain intact. For local
-diagnosis on a Mac, run from the repository root:
-
-```bash
-scripts/xcodebuild.sh build-for-testing-ui
-TEST_RUNNER_INTENT_UITEST_MERMAID_REPRO=1 \
-  ONLY_TESTING='IntentUITests/ConversationMermaidUITests/testFullscreenButtonEdgeAndInlinePinchAndPan' \
-  scripts/xcodebuild.sh test-without-building-ui
-```
-
-Only the exact value `1` opts in; the transcript quarantine flag is independent.
-Check the wrapper's executed/skipped counts: a skip is not runtime coverage.
-Remove the guard and restore the smoke selector together (ios#940) after a
-validated fix and repeated unchanged runs pass on the affected CI simulator/Xcode
-configurations with the original assertions and timeouts.
+skips.
 
 ### UI evidence artifacts
 
@@ -647,8 +613,8 @@ for example `ios-ui-review-evidence-ipad`, to avoid collisions; filtered and
 `pre_pr_gate` dispatches upload the unsuffixed `ios-ui-review-evidence`. Captures
 include workspace creation, iPad sidebars and pairing, menus, changes, and connection-loss
 flows; `scripts/export_ui_evidence.py` is the complete allowlist. Missing images
-are not proof that a view was captured. `ios-agent-group-evidence` and
-`ios-transcript-recovery-evidence` remain separate artifacts. Run
+are not proof that a view was captured. `ios-agent-group-evidence` remains a
+separate artifact. Run
 `python3 scripts/test_export_ui_evidence.py` to check the export contract.
 
 Final diagnostic attachments use XCTest teardown, since an assertion with

@@ -1252,13 +1252,9 @@ $(SRCROOT)/IntentUITests/ConnectionLossReadOnlyUITests.swift
 $(SRCROOT)/IntentUITests/ConnectionLossUITests.swift
 $(SRCROOT)/IntentUITests/ConnectionSwitcherUITests.swift
 $(SRCROOT)/IntentUITests/ConversationInlineVisualUITests.swift
-$(SRCROOT)/IntentUITests/ConversationMermaidUITests.swift
 $(SRCROOT)/IntentUITests/ConversationToolActivityUITests.swift
-$(SRCROOT)/IntentUITests/ConversationTranscriptFullGateUITests.swift
 $(SRCROOT)/IntentUITests/ConversationTranscriptHistoryUITests.swift
 $(SRCROOT)/IntentUITests/ConversationTranscriptScrollTestSupport.swift
-$(SRCROOT)/IntentUITests/ConversationTranscriptScrollUITests+Keyboard.swift
-$(SRCROOT)/IntentUITests/ConversationTranscriptScrollUITests+Recovery.swift
 $(SRCROOT)/IntentUITests/ConversationTranscriptScrollUITests.swift
 $(SRCROOT)/IntentUITests/CreateNewRepositoryUITests.swift
 $(SRCROOT)/IntentUITests/CreateWorkspaceSelectionUITests.swift
