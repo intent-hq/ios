@@ -32,8 +32,6 @@ final class PushRelayController {
         state = RelayLinkState.load(from: defaults)
     }
 
-    var isRelayDriven: Bool { state.isRelayDriven }
-
     func deliversAlerts(for connectionId: UUID) -> Bool {
         state.link(for: connectionId) != nil
     }

@@ -5,7 +5,6 @@ struct WorkspaceListView: View {
     @Environment(AppCoordinator.self) var coordinator
     @Environment(BackendSession.self) private var session
     @Environment(\.colorScheme) var colorScheme
-    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.legibilityWeight) private var legibilityWeight
     @Environment(\.isAgentHistoryOpen) private var isAgentHistoryOpen

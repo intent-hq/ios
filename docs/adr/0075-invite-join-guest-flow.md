@@ -71,8 +71,8 @@ the forge before it answers.
 Applies to: `InviteTransport`, `InviteSocket`
 
 `InviteTransport` is one JSON-RPC call over an open `/invite` socket, abstracted
-for tests. `routeLabel` is the display label of the route that answered (a host,
-or the tunnel). `InviteSocket` is a pin-verified `/invite` WebSocket, dialed
+for tests. `InviteSocket.routeLabel` is the display label of the route that
+answered (a host, or the tunnel). `InviteSocket` is a pin-verified `/invite` WebSocket, dialed
 over the link's direct hosts (legacy links only) and its Tailcat tunnel.
 
 ### 7. The identity proof runs on the person's own Mac

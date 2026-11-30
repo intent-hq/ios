@@ -176,14 +176,6 @@ extension ConversationStore {
         )
     }
 
-    func stopWatchedAgents(agentIds: [String], parentAgentId: String, workspaceId: String) async {
-        await watchedAgentCoordinator.stopAgents(
-            agentIds: agentIds,
-            parentAgentId: parentAgentId,
-            workspaceId: workspaceId
-        )
-    }
-
     // MARK: - Cleanup
 
     func reset() {

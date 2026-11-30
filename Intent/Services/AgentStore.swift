@@ -179,19 +179,6 @@ extension SpecialistInfo {
         startObservingEvents()
     }
 
-    func fetchSpecialists() async -> [SpecialistInfo] {
-        do {
-            let result = try await connectionManager.request("specialist.list")
-            if let dict = result as? [String: Any],
-               let items = dict["specialists"] as? [[String: Any]] {
-                return items.compactMap { SpecialistInfo(wire: $0) }
-            }
-        } catch {
-            AppLog.agents.error("[AgentStore] Failed to fetch specialists: \(error)")
-        }
-        return []
-    }
-
     func fetchProviders() async -> [ProviderInfo] {
         do {
             let result = try await connectionManager.request("host.providerAuthStatus")
@@ -268,14 +255,6 @@ extension SpecialistInfo {
             return agent
         }
         return nil
-    }
-
-    func deleteAgent(agentId: String, workspaceId: String) async throws {
-        _ = try await connectionManager.request(
-            "agent.delete",
-            params: ["agentId": agentId, "workspaceId": workspaceId]
-        )
-        agents.removeAll { $0.id == agentId }
     }
 
     func setNotificationsMuted(agentId: String, workspaceId: String, muted: Bool) async throws {

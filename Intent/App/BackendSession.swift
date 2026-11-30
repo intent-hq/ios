@@ -50,10 +50,6 @@ extension SessionConnectionManaging {
     var startupState: DaemonStartupState? { nil }
     var lastConnectedPrincipal: ConnectionPrincipal? { nil }
     var reconnectStopReason: String? { nil }
-
-    func makeBrowserProxy() throws -> any BrowserProxySession {
-        throw BrowserTunnelError.unavailable
-    }
 }
 
 extension ConnectionManager: SessionConnectionManaging {}

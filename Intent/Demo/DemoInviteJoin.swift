@@ -67,7 +67,6 @@ enum DemoInviteJoin {
 
 nonisolated private struct DemoInviteTransport: InviteTransport {
     let scenario: String
-    let routeLabel = ConnectionManager.tunnelCandidateLabel
 
     func call(_ method: String, params _: [String: Any], timeout _: Duration) async throws -> Any {
         try await Task.sleep(for: DemoInviteJoin.hostDelay)

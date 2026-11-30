@@ -32,7 +32,6 @@ enum TerminalAppearance {
     static let groupInset: CGFloat = 4
     static let keyFontSize: CGFloat = 15
     static let terminalFontSize: CGFloat = 15
-    static let rowCornerRadius: CGFloat = 18
 }
 
 struct TerminalControlStyle: ButtonStyle {

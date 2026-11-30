@@ -146,8 +146,6 @@ nonisolated enum InviteFailure: Error, Equatable, Sendable {
 }
 
 nonisolated protocol InviteTransport: Sendable {
-    var routeLabel: String { get }
-
     func call(_ method: String, params: [String: Any], timeout: Duration) async throws -> Any
     func close() async
 }

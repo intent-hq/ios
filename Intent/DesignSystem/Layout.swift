@@ -50,11 +50,8 @@ extension Constants.Conversation.Attribution {
 
 extension Constants.Conversation.AgentWaiting {
     static let progressScale: CGFloat = 0.7
-    static let fallbackProgressScale: CGFloat = 0.6
     static let rowHeight: CGFloat = 44
     static let maximumListHeight: CGFloat = 132
-    static let fallbackRowHeight: CGFloat = 40
-    static let fallbackMaximumListHeight: CGFloat = 120
     static let avatarSize: CGFloat = 22
     static let badgeFontSize: CGFloat = 8
     static let badgeSize: CGFloat = 10
@@ -155,21 +152,12 @@ extension Constants.Root {
     static let sidebarMaximumWidth: CGFloat = 400
     static let screenAnimationDuration: Double = 0.3
     static let toastTopPadding: CGFloat = 8
-    static let reconnectBackdropOpacity: Double = 0.15
     static let reconnectPanelSpacing: CGFloat = 16
-    static let reconnectProgressScale: CGFloat = 1.2
     static let reconnectButtonTopPadding: CGFloat = 8
-    static let reconnectPanelPadding: CGFloat = 32
     static let reconnectPanelCornerRadius: CGFloat = 20
-    static let backButtonSpacing: CGFloat = 4
-    static let emptyStateSpacing: CGFloat = 12
-    static let emptyStateHorizontalPadding: CGFloat = 24
 }
 
 extension Constants.Connecting {
-    static let horizontalPadding: CGFloat = 20
-    static let verticalPadding: CGFloat = 12
-    static let bottomPadding: CGFloat = 24
 }
 
 extension Constants.Disconnected {
@@ -179,9 +167,6 @@ extension Constants.Disconnected {
     static let activeIndicatorOpacity: Double = 0.5
     static let indicatorAnimationDuration: Double = 1
     static let horizontalPadding: CGFloat = 32
-    static let buttonVerticalPadding: CGFloat = 14
-    static let buttonBackgroundOpacity: Double = 0.1
-    static let buttonCornerRadius: CGFloat = 12
     static let bottomPadding: CGFloat = 32
 }
 
@@ -212,8 +197,6 @@ extension Constants.AgentAvatar {
 }
 
 extension Constants.AgentRow {
-    static let rowSpacing: CGFloat = 10
-    static let avatarSize: CGFloat = 24
     static let activeDotSize: CGFloat = 6
     static let activeDotOffset: CGFloat = 2
     static let attentionIconSize: CGFloat = 9
@@ -225,12 +208,8 @@ extension Constants.AgentRow {
     static let badgeVerticalPadding: CGFloat = 2
     static let badgeBackgroundOpacity: Double = 0.15
     static let badgeCornerRadius: CGFloat = 4
-    static let verticalPadding: CGFloat = 6
-    static let nestedLeadingPadding: CGFloat = 36
     static let headerSpacing: CGFloat = 4
     static let avatarOverlap: CGFloat = -6
-    static let headerAvatarSize: CGFloat = 16
-    static let delegatedVerticalPadding: CGFloat = 4
     static let backgroundVerticalPadding: CGFloat = 8
 }
 
@@ -238,10 +217,7 @@ extension Constants.WorkspaceRow {
     static let rowSpacing: CGFloat = 12
     static let titleSpacing: CGFloat = 4
     static let metadataSpacing: CGFloat = 8
-    static let pillFontSize: CGFloat = 11
-    static let pillHorizontalPadding: CGFloat = 6
     static let pillVerticalPadding: CGFloat = 2
-    static let pillBackgroundOpacity: Double = 0.12
     static let verticalPadding: CGFloat = 6
     static let horizontalPadding: CGFloat = 4
     static let statusIconSize: CGFloat = 16
@@ -258,9 +234,6 @@ extension Constants.WorkspaceRow {
 
 extension Constants.WorkspaceList {
     static let pickerHorizontalPadding: CGFloat = 16
-    static let pickerVerticalPadding: CGFloat = 8
-    static let emptyStateSpacing: CGFloat = 12
-    static let bottomContentMargin: CGFloat = 60
     static let sidebarRowInset: CGFloat = 8
     static let sidebarSelectionCornerRadius: CGFloat = 10
     static let sidebarSectionSpacing: CGFloat = 6
@@ -270,15 +243,10 @@ extension Constants.WorkspaceList {
 
 extension Constants.WorkspaceSearch {
     static let buttonSize: CGFloat = 52
-    static let segmentHeight: CGFloat = 44
     static let segmentInset: CGFloat = 4
     static let segmentCornerRadius: CGFloat = 16
     static let contentSpacing: CGFloat = 8
-    static let horizontalPadding: CGFloat = 12
-    static let verticalPadding: CGFloat = 10
     static let cornerRadius: CGFloat = 20
-    static let borderOpacity: Double = 0.2
-    static let borderWidth: CGFloat = 0.5
     static let bottomPadding: CGFloat = 8
     static let focusAnimationDuration: Double = 0.2
 
@@ -293,10 +261,6 @@ extension Constants.WorkspaceSearch {
 }
 
 extension Constants.WorkspaceDetail {
-    static let horizontalPadding: CGFloat = 16
-    static let regularTitleTopPadding: CGFloat = 4
-    static let titleBottomPadding: CGFloat = 4
-    static let emptyStateSpacing: CGFloat = 12
     static let tabVerticalPadding: CGFloat = 8
 
     #if os(visionOS)
@@ -323,18 +287,10 @@ extension Constants.ModalPicker {
 extension Constants.CreateWorkspace {
     static let errorStateSpacing: CGFloat = 12
     static let errorStatePadding: CGFloat = 24
-    static let branchBadgeHorizontalPadding: CGFloat = 6
     static let branchBadgeVerticalPadding: CGFloat = 2
-    static let branchBadgeOpacity: Double = 0.15
-    static let branchRowVerticalPadding: CGFloat = 2
 }
 
 extension Constants.GitHubRepoPicker {
-    static let rowSpacing: CGFloat = 12
-    static let rowTextSpacing: CGFloat = 4
-    static let rowVerticalPadding: CGFloat = 4
-    static let emptyStateSpacing: CGFloat = 12
-    static let emptyStateHorizontalPadding: CGFloat = 24
 }
 
 extension Constants.RepoOwnerAvatar {
@@ -364,22 +320,14 @@ extension Constants.Pairing {
 
 extension Constants.Settings {
     static let contentSpacing: CGFloat = 20
-    static let sectionSpacing: CGFloat = 12
     static let cardPadding: CGFloat = 16
     static let cardCornerRadius: CGFloat = 12
     static let cardBorderWidth: CGFloat = 1
-    static let connectionRowSpacing: CGFloat = 12
-    static let connectionTextSpacing: CGFloat = 2
-    static let statusSpacing: CGFloat = 4
-    static let statusDotSize: CGFloat = 8
     static let contentPadding: CGFloat = 20
-    static let backButtonSpacing: CGFloat = 4
 }
 
 extension Constants.Connections {
     static let rowSpacing: CGFloat = 12
-    static let rowTextSpacing: CGFloat = 2
-    static let statusSpacing: CGFloat = 4
     static let statusDotSize: CGFloat = 8
 }
 
@@ -409,20 +357,12 @@ extension Constants.Notes.Detail {
 }
 
 extension Constants.Notes.List {
-    static let emptyStateSpacing: CGFloat = 12
-    static let horizontalPadding: CGFloat = 16
     static let expansionAnimationDuration: Double = 0.2
-    static let indentationWidth: CGFloat = 24
-    static let rowSpacing: CGFloat = 6
     static let disclosureSize: CGFloat = 28
     static let contentSpacing: CGFloat = 4
-    static let titleSpacing: CGFloat = 2
     static let tagHorizontalPadding: CGFloat = 6
     static let tagVerticalPadding: CGFloat = 2
     static let tagCornerRadius: CGFloat = 4
-    static let rootVerticalPadding: CGFloat = 10
-    static let nestedVerticalPadding: CGFloat = 9
-    static let horizontalRowPadding: CGFloat = 4
 }
 
 extension Constants.Notes.Metadata {

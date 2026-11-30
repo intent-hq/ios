@@ -144,7 +144,6 @@ private struct WorkspaceBrowserRow: View {
 
 enum BrowserAppearance {
     static let rowSpacing: CGFloat = 12
-    static let rowPadding: CGFloat = 12
     static let labelSpacing: CGFloat = 4
     static let controlSize: CGFloat = 44
     static let cornerRadius: CGFloat = 18

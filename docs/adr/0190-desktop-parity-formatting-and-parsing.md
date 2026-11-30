@@ -5,8 +5,7 @@
 - Applies to: `DurationFormat` (`Intent/Utils/DurationFormat.swift`),
   `ISO8601DateFormatter` lenient parsing (`Intent/Utils/ISO8601+Lenient.swift`),
   `TaskStats`, `LinkedTaskLine`, `TaskContentParser` (`Intent/Utils/TaskStats.swift`),
-  `workspaceActivityDisplayTime(_:)`, `isWorkspaceActivityMoreRecent(_:than:)`
-  (`Intent/Utils/WorkspaceActivityTime.swift`)
+  `workspaceActivityDisplayTime(_:)` (`Intent/Utils/WorkspaceActivityTime.swift`)
 
 ## Context
 
@@ -76,11 +75,9 @@ source is normalized to "x".
 
 ### 6. Workspace activity order mirrors the desktop sidebar
 
-Applies to: `workspaceActivityDisplayTime(_:)`, `isWorkspaceActivityMoreRecent(_:than:)`
+Applies to: `workspaceActivityDisplayTime(_:)`
 
 This mirrors cloudlands-fe's `workspace-activity-time.ts`. The activity time a
 workspace sorts by is the first parseable of `lastActivity`, `createdAt`,
 `updatedAt` (seconds since 1970), or 0 when none parses, so unstamped workspaces
-sort last, exactly as in the desktop sidebar. `isWorkspaceActivityMoreRecent` is
-the `sorted(by:)` predicate, most recent first: the FE's
-`compareWorkspaceActivityDisplayTimeDesc`.
+sort last, exactly as in the desktop sidebar.

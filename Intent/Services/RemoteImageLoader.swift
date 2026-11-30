@@ -66,10 +66,6 @@ final class RemoteImageLoader {
         }
     }
 
-    func forgetFailure(for url: URL) {
-        failedKeys.remove(url.absoluteString)
-    }
-
     nonisolated static func shouldNegativelyCache(_ error: any Error) -> Bool {
         if error is CancellationError { return false }
         if let urlError = error as? URLError, urlError.isTransientConnectivityError {
