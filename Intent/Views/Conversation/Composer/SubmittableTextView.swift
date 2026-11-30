@@ -117,10 +117,6 @@ class KeyCommandTextView: UITextView {
                 command.wantsPriorityOverSystemBehavior = true
                 return command
             }
-        } else {
-            let escape = UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(handleEscape))
-            escape.wantsPriorityOverSystemBehavior = true
-            commands = [escape]
         }
         guard Self.returnSubmitsNow else { return commands }
         let returnCommand = UIKeyCommand(
@@ -134,10 +130,6 @@ class KeyCommandTextView: UITextView {
     @objc private func handleReturn() {
         if skillCompletion?.acceptSelection() == true { return }
         onSubmit?()
-    }
-
-    @objc private func handleEscape() {
-        resignFirstResponder()
     }
 
     @objc private func handleSkillCommand(_ command: UIKeyCommand) {
@@ -156,6 +148,14 @@ class KeyCommandTextView: UITextView {
                 isShiftHeld = true
             }
         }
+        if isEscape(presses) {
+            if skillCompletion?.context != nil {
+                skillCompletion?.dismiss()
+            } else {
+                resignFirstResponder()
+            }
+            return
+        }
         super.pressesBegan(presses, with: event)
     }
 
@@ -165,7 +165,12 @@ class KeyCommandTextView: UITextView {
                 isShiftHeld = false
             }
         }
+        if isEscape(presses) { return }
         super.pressesEnded(presses, with: event)
+    }
+
+    private func isEscape(_ presses: Set<UIPress>) -> Bool {
+        presses.count == 1 && presses.first?.key?.keyCode == .keyboardEscape && presses.first?.key?.modifierFlags.isEmpty == true
     }
 
     override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
