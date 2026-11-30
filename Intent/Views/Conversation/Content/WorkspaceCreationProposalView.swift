@@ -91,6 +91,7 @@ struct WorkspaceCreationProposalView: View {
 
     private var reviewFields: some View {
         VStack(alignment: .leading, spacing: CreateWorkspaceFormStyle.rowSpacing) {
+            titleField
             promptCard
             WorkspaceProposalSourceMenu(
                 repositories: repositoryOptions,
@@ -98,8 +99,6 @@ struct WorkspaceCreationProposalView: View {
                 selectedRepository: repositoryBinding,
                 selectedBranch: Binding(get: { edits.baseRef ?? "" }, set: { edits.baseRef = $0.isEmpty ? nil : $0 })
             )
-            AgentOptionField("Title") { titleField }
-                .padding(.top, CreateWorkspaceFormStyle.rowSpacing)
             agentHeading
                 .padding(.top, CreateWorkspaceFormStyle.agentSectionSpacing - CreateWorkspaceFormStyle.rowSpacing)
                 .padding(.bottom, CreateWorkspaceFormStyle.controlPadding - CreateWorkspaceFormStyle.rowSpacing * 2)
@@ -127,7 +126,7 @@ struct WorkspaceCreationProposalView: View {
     }
 
     private var titleField: some View {
-        TextField("", text: $edits.title, prompt: placeholder("Name automatically"), axis: .vertical)
+        TextField("", text: $edits.title, prompt: placeholder("Workspace title"))
             .interFont(Constants.Typography.bodyS)
             .textFieldStyle(.plain)
             .padding(.horizontal, CreateWorkspaceFormStyle.controlPadding)
