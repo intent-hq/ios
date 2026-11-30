@@ -130,7 +130,9 @@ struct IPadShellView: View {
                 Color.black.opacity(IPadShellLayout.focusShadeOpacity)
                     .ignoresSafeArea()
                     .contentShape(Rectangle())
-                    .onTapGesture { coordinator.iPadNavigation.setFocusPresentation(.normal) }
+                    .onTapGesture {
+                        if isEditing { coordinator.iPadNavigation.setFocusPresentation(.normal) }
+                    }
                     .accessibilityHidden(true)
                     .zIndex(2)
             }
