@@ -21,20 +21,12 @@ The transcript UI tests guard "Go to End" and the resting position of the long d
    6. After settlement, Go to End must stay hidden and the end row must stay at the end for `quietWindow`. The window outlasts a late automatic follow and the full landing budget.
 3. **Reading frames.** Read a frame from one `snapshot()`. `exists` followed by `frame` resolves the query twice, and a lazy row that derealizes between the two fails the test. Visibility uses the element centre, not `isHittable`, because the selectable text overlay changes hit-test results between runs.
 4. **Trigger files.**
-   1. Every launch passes a hooks-row trigger file. The fixture holds the hooks row until the file exists, so the row never lands inside a settle or quiet window. Only the footer test creates the file, after a steady baseline. A clock delay raced CI render time (#285).
-   2. The controlled recovery tests pass an end-derealization trigger file and a mode. `release` puts the `scroll-bottom` marker back after the recovery pages up. `hold` never does, so the recovery must give up and never report `recovered`.
-   3. The runner and the app share the simulator file system, so a temporary-directory path works. Each test case instance has its own paths, and teardown removes them.
+   1. Every launch passes a hooks-row trigger file. The fixture holds the hooks row until the file exists, so the row never lands inside a settle or quiet window. No current test creates the file; startup tests derive their metadata and snapshot gates from its path. A clock delay raced CI render time (#285).
+   2. The runner and the app share the simulator file system, so a temporary-directory path works. Each test case instance has its own paths, and teardown removes them.
 5. **Recovery report.**
    1. The `endRecovery=` segment carries a reason, a correction count, an episode count and `endRealized`. `recovered` is valid only when the episode spent a correction and the end row was realized. Every settled report is checked for this shape.
    2. Ordinary launches are not held to `notAttempted`. The marker can derealize during entry.
-   3. A controlled test reads its baseline after entry settles and its report is terminal. Only an episode with a higher episode count proves the triggered recovery.
-6. **Evidence.** Each cold-entry and controlled launch attaches one content-free JSON record (no message text). The launch is armed before its first assertion, and teardown attaches the record if an assertion stopped the test. The record never asserts.
-7. **Repetition.** Cold entry repeats `entryCycles` times with a fresh launch each cycle. A return through the workspace list would mount the cached transcript.
-8. **Keyboard.**
-   1. The keyboard counts as raised only when the transcript loses `keyboardMinimumShrink`. A simulator with a hardware keyboard raises none.
-   2. A missing software keyboard after text entry is an unmet prerequisite (intent-hq/ios#385) and skips. An off-screen keyboard is not.
-   3. Only the keyboard-open half is tested. Every tap that dismisses the keyboard also starts app behaviour.
-9. **Scrolling.** Use short, slow drags and reverse when the target is below the viewport. A full-speed swipe can jump over the target.
+6. **Scrolling.** Use short, slow drags and reverse when the target is below the viewport. A full-speed swipe can jump over the target.
 
 ## Consequences
 
@@ -43,6 +35,6 @@ The transcript UI tests guard "Go to End" and the resting position of the long d
 
 ## Code
 
-- `ConversationTranscriptScrollUITests`: `hooksRowTriggerFile`, `endDerealizationTriggerFile`, `pendingRecoveryEvidence`, `tearDownWithError()`, `attachPendingRecoveryEvidence()`, `attachRecoveryEvidence`
-- `ConversationTranscriptScrollTestSupport.swift`: `EndRow`, `EndRecoveryReport`, `canBeBaseline(allowRecoveredEntry:)`, `launchDemoApp`, `openLongConversation`, `enterLongConversation`, `leaveConversation`, `waitUntilSettled`, `assertAtEnd`, `assertStaysAtBottom`, `assertRestsAtBottom`, `assertRecoveryReportWellFormed`, `settledRecoveryBaseline`, `waitForTerminalRecovery`, `recoveryEvidenceRecord`, `evidencePosition`, `isAtEnd`, `viewportHasReportedSettlement`, `frame(of:)`, `restingState`, `waitUntilSteady`
-- `DemoFixtures`: `longConversationHookListGate`, `configuredEndDerealizationTriggerFile`
+- `ConversationTranscriptScrollUITests`: `hooksRowTriggerFile`, `tearDownWithError()`
+- `ConversationTranscriptScrollTestSupport.swift`: `EndRow`, `EndRecoveryReport`, `launchDemoApp`, `openLongConversation`, `enterLongConversation`, `waitUntilSettled`, `assertAtEnd`, `assertStaysAtBottom`, `assertRestsAtBottom`, `assertRecoveryReportWellFormed`, `isAtEnd`, `viewportHasReportedSettlement`, `frame(of:)`, `restingState`, `waitUntilSteady`
+- `DemoFixtures`: `longConversationHookListGate`

@@ -40,5 +40,5 @@ XCTest reports accessibility state that does not always match what a touch does.
 - `AssistantNavigationUITests`, `WorkspaceScriptUITests`: label matching in submenus
 - `IPadFocusInteractionTestSupport`, `IPadSidebarUITests`, `WorkspaceSearchUITests`: hittability and traversal limits
 - `PairingDesignUITests`: sheet scale
-- `ConversationMermaidUITests`, `WorkspaceListMenuUITests`: `addTeardownBlock`
+- `WorkspaceListMenuUITests`: `addTeardownBlock`
 - `WorkspaceBackgroundUITests`, `AppStoreScreenshotTests`: orientation

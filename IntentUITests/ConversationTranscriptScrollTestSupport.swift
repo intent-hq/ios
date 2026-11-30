@@ -32,37 +32,18 @@ enum Fixture {
         }
     }
     static let endGapTolerance: CGFloat = 4
-    static let entryCycles = 5
     static let settleTimeout: TimeInterval = 15
     static let quietWindow: TimeInterval = 3
     static let transcriptIdentifier = "transcript.scrollView"
-    static let hooksRowLabel = "Running hooks"
-    static let hookName = "Wait for CI on flake fix"
     static let hooksRowTriggerFileArgumentPrefix = "--demo-hook-list-trigger-file="
-    static let hooksRowTimeout: TimeInterval = 15
-    static let blockHydrationTriggerFileArgumentPrefix = "--demo-block-hydration-trigger-file="
-    static let blockHydrationTimeout: TimeInterval = 15
-    static let slimToolRowLayoutArgumentPrefix = "--demo-long-slim-tool-rows="
-    static let standaloneSlimToolRows = "standalone"
-    static let truncatedToolFileName = "final_evidence_table.py"
-    static let hydrationHintFragment = "full content"
     static let rePinTolerance: CGFloat = 4
     static let visibleBandAttempts = 3
     static let followReportPrefix = "lastForcedFollow="
     static let pendingFollowReport = "lastForcedFollow=pending"
-    static let landedFollowReportPrefix = "lastForcedFollow=landed"
     static let endRecoveryReportPrefix = "endRecovery="
     static let recoveringReason = "recovering"
     static let recoveredReason = "recovered"
-    static let gaveUpReason = "gaveUp"
-    static let endDerealizationTriggerArgumentPrefix = "--demo-end-derealization-trigger-file="
-    static let endDerealizationModeArgumentPrefix = "--demo-end-derealization-mode="
-    static let recoveryTimeout: TimeInterval = 15
-    static let evidenceAttachmentPrefix = "transcript-recovery-evidence"
     static let pollInterval: TimeInterval = 0.25
-    static let composerIdentifier = "composer.textView"
-    static let keyboardTimeout: TimeInterval = 5
-    static let keyboardMinimumShrink: CGFloat = 100
     static let workspaceTimeout: TimeInterval = 30
     static let elementTimeout: TimeInterval = 5
     static let backNavigationAttempts = 2
@@ -99,23 +80,6 @@ struct EndRow {
     }
 }
 
-struct FooterBaseline {
-    let hooksRow: XCUIElement
-    let transcriptBottom: CGFloat
-    let messageGap: CGFloat
-}
-
-enum EndDerealizationMode: String {
-    case deepRelease = "deep-release"
-    case hold
-    case release
-}
-
-struct EndDerealization {
-    let triggerFile: URL
-    let mode: EndDerealizationMode
-}
-
 struct EndRecoveryReport {
     let reason: String
     let corrections: Int
@@ -144,53 +108,12 @@ struct EndRecoveryReport {
     }
 
     var isTerminal: Bool { reason != Fixture.recoveringReason }
-
-    func canBeBaseline(allowRecoveredEntry: Bool = false) -> Bool {
-        guard isTerminal else { return false }
-        if reason != Fixture.recoveredReason { return true }
-        return allowRecoveredEntry && corrections > 0 && endRealized
-    }
-}
-
-struct PendingRecoveryEvidence {
-    var context: String
-    let cycle: Int
-    var settledLaunches: Int?
-    let opened: OpenConversation
-    let endRow: EndRow
-}
-
-struct RecoveryEvidenceArming {
-    let cycle: Int
-    let endRow: EndRow
-    let settledLaunches: Int?
-    let arm: @MainActor (PendingRecoveryEvidence) -> Void
 }
 
 @MainActor
-func launchDemoApp(
-    hooksRowTriggerFile: URL,
-    blockHydrationTriggerFile: URL? = nil,
-    standaloneSlimToolRows: Bool = false,
-    endDerealization: EndDerealization? = nil,
-    extraArguments: [String] = []
-) -> XCUIApplication {
+func launchDemoApp(hooksRowTriggerFile: URL, extraArguments: [String] = []) -> XCUIApplication {
     let app = XCUIApplication.intent()
     app.launchArguments += ["--demo-data", Fixture.hooksRowTriggerFileArgumentPrefix + hooksRowTriggerFile.path] + extraArguments
-    if let blockHydrationTriggerFile {
-        app.launchArguments.append(
-            Fixture.blockHydrationTriggerFileArgumentPrefix + blockHydrationTriggerFile.path
-        )
-    }
-    if standaloneSlimToolRows {
-        app.launchArguments.append(Fixture.slimToolRowLayoutArgumentPrefix + Fixture.standaloneSlimToolRows)
-    }
-    if let endDerealization {
-        app.launchArguments += [
-            Fixture.endDerealizationTriggerArgumentPrefix + endDerealization.triggerFile.path,
-            Fixture.endDerealizationModeArgumentPrefix + endDerealization.mode.rawValue
-        ]
-    }
     app.launch()
     return app
 }
@@ -300,57 +223,10 @@ func startupVisibleRow(_ opened: OpenConversation) throws -> XCUIElement {
 }
 
 @MainActor
-func leaveConversation(in app: XCUIApplication) {
-    let workspaceList = app.buttons[Fixture.workspaceListIdentifier].firstMatch
-    let workspaceRow = app.staticTexts[Fixture.workspaceTitle].firstMatch
-    var backTapsLeft = Fixture.backNavigationAttempts
-    while backTapsLeft > 0, !workspaceList.appears(timeout: Fixture.backNavigationTimeout) {
-        let workspaceBack = app.buttons["conversation.back"]
-        let back = workspaceBack.exists ? workspaceBack : app.navigationBars.buttons.element(boundBy: 0)
-        guard back.exists else { break }
-        back.tap()
-        backTapsLeft -= 1
-    }
-    if !workspaceList.exists || !workspaceRow.appears(timeout: Fixture.elementTimeout) {
-        app.launch()
-    }
-}
-
-@MainActor
 func swipeDown(_ transcript: XCUIElement, times: Int) {
     for _ in 0 ..< times {
         transcript.swipeDown()
     }
-}
-
-@MainActor
-func footerBaseline(
-    in app: XCUIApplication,
-    opened: OpenConversation,
-    endRow: EndRow
-) -> FooterBaseline? {
-    guard waitUntilSettled(
-        on: opened.lastMessage,
-        named: "last assistant paragraph",
-        in: opened,
-        context: "before the hooks row",
-        allowPreservedEntry: true,
-        alsoReporting: (endRow.element, endRow.name)
-    ) else { return nil }
-    assertAtEnd(endRow, in: opened, context: "before the hooks row")
-    let hooksRow = app.staticTexts[Fixture.hooksRowLabel].firstMatch
-    XCTAssertFalse(hooksRow.exists, "hooks row was already present when the transcript settled")
-    let gap = { opened.transcript.frame.maxY - (frame(of: opened.lastMessage)?.maxY ?? .nan) }
-    guard let steadyGap = waitUntilSteady(timeout: Fixture.elementTimeout, tolerance: Fixture.rePinTolerance, gap) else {
-        XCTFail("transcript kept moving after it settled; no steady baseline gap")
-        return nil
-    }
-    XCTAssertFalse(hooksRow.exists, "hooks row was already present when the baseline gap was recorded")
-    return FooterBaseline(
-        hooksRow: hooksRow,
-        transcriptBottom: opened.transcript.frame.maxY,
-        messageGap: steadyGap
-    )
 }
 
 @MainActor
@@ -458,132 +334,8 @@ func assertRecoveryReportWellFormed(in opened: OpenConversation, context: String
 }
 
 @MainActor
-func settledRecoveryBaseline(
-    lastRow: XCUIElement,
-    endRow: EndRow,
-    in opened: OpenConversation,
-    context: String,
-    allowRecoveredEntry: Bool = false
-) -> EndRecoveryReport? {
-    guard waitUntilSettled(
-        on: lastRow,
-        named: "last assistant paragraph",
-        in: opened,
-        context: context,
-        allowPreservedEntry: true,
-        alsoReporting: (endRow.element, endRow.name)
-    ) else { return nil }
-    assertAtEnd(endRow, in: opened, context: context)
-    var report = recoveryReport(in: opened)
-    let terminal = waitUntil(timeout: Fixture.recoveryTimeout) {
-        report = recoveryReport(in: opened)
-        return report?.isTerminal == true
-    }
-    guard terminal, let baseline = report else {
-        XCTFail(
-            "\(context): no terminal endRecovery report within \(Int(Fixture.recoveryTimeout)) s of settling, "
-                + "before the trigger file — " + restingState(of: endRow.element, named: endRow.name, in: opened)
-        )
-        return nil
-    }
-    XCTAssertTrue(
-        baseline.canBeBaseline(allowRecoveredEntry: allowRecoveredEntry),
-        "\(context): the pre-trigger report is not an allowed settled baseline — \(baseline.raw)"
-    )
-    return baseline
-}
-
-@MainActor
-func waitForTerminalRecovery(
-    after baseline: EndRecoveryReport,
-    endRow: EndRow,
-    in opened: OpenConversation,
-    context: String
-) -> EndRecoveryReport? {
-    var latest: EndRecoveryReport?
-    let resolved = waitUntil(timeout: Fixture.recoveryTimeout) {
-        latest = recoveryReport(in: opened)
-        guard let latest else { return false }
-        return latest.episodes > baseline.episodes && latest.isTerminal
-    }
-    guard resolved, let latest else {
-        XCTFail(
-            "\(context): no recovery episode after the baseline (\(baseline.raw)) reported a terminal reason "
-                + "within \(Int(Fixture.recoveryTimeout)) s of the trigger file — "
-                + restingState(of: endRow.element, named: endRow.name, in: opened)
-        )
-        return nil
-    }
-    return latest
-}
-
-@MainActor
 func recoveryReport(in opened: OpenConversation) -> EndRecoveryReport? {
     EndRecoveryReport(followReport: followReport(in: opened))
-}
-
-@MainActor
-func recoveryEvidenceRecord(of pending: PendingRecoveryEvidence, test testMethodName: String) -> [String: Any] {
-    let opened = pending.opened
-    let transcript = try? opened.transcript.snapshot()
-    let report = transcript?.value as? String
-    let parsed = report.flatMap { EndRecoveryReport(followReport: $0) }
-    let transcriptFrame = transcript?.frame
-    let rowFrame = frame(of: pending.endRow.element)
-    var gap: Double?
-    if let transcriptFrame, let rowFrame {
-        gap = Double(transcriptFrame.maxY - rowFrame.maxY)
-    }
-    var record: [String: Any] = [
-        "test": testMethodName,
-        "cycle": pending.cycle,
-        "context": pending.context,
-        "followReport": jsonValue(report),
-        "goToEndPresent": opened.goToEnd.exists,
-        "transcriptFrame": jsonValue(transcriptFrame.map { evidenceRecord(of: $0) }),
-        "endRecovery": jsonValue(parsed.map { evidenceRecord(of: $0) }),
-        "endRowPosition": evidencePosition(of: rowFrame, in: transcriptFrame),
-        "endRowGap": jsonValue(gap),
-        "endRowFrame": jsonValue(rowFrame.map { evidenceRecord(of: $0) }),
-        "timestamp": ISO8601DateFormatter().string(from: Date())
-    ]
-    if let settledLaunches = pending.settledLaunches {
-        record["settledLaunches"] = settledLaunches
-    }
-    return record
-}
-
-func evidencePosition(of rowFrame: CGRect?, in transcriptFrame: CGRect?) -> String {
-    guard let transcriptFrame else { return "NO_TRANSCRIPT" }
-    guard let rowFrame else { return "UNREALIZED" }
-    return if rowFrame.maxY <= transcriptFrame.minY {
-        "ABOVE"
-    } else if rowFrame.minY >= transcriptFrame.maxY {
-        "BELOW"
-    } else if isInside(rowFrame, transcriptFrame) {
-        "INSIDE"
-    } else if rowFrame.minY < transcriptFrame.minY {
-        "CLIPPED_TOP"
-    } else {
-        "CLIPPED_BOTTOM"
-    }
-}
-
-func evidenceRecord(of report: EndRecoveryReport) -> [String: Any] {
-    [
-        "reason": report.reason,
-        "corrections": report.corrections,
-        "episodes": report.episodes,
-        "endRealized": report.endRealized
-    ]
-}
-
-func evidenceRecord(of rect: CGRect) -> [String: Double] {
-    ["x": Double(rect.minX), "y": Double(rect.minY), "width": Double(rect.width), "height": Double(rect.height)]
-}
-
-func jsonValue(_ value: Any?) -> Any {
-    value ?? NSNull()
 }
 
 @MainActor

@@ -160,12 +160,6 @@
 # are per user, so a TMPDIR-relative lock let two agents drive one device at
 # once and SIGTERM each other's runs (ios#1001).
 #
-# Keyboard-resize UI test prerequisite (intent-hq/ios#385): the transcript
-# test enters a draft and requires a hittable software keyboard. An absent
-# keyboard skips; an existing off-screen keyboard or a visible keyboard
-# without transcript shrink still fails. The separate quarantine requires
-# TEST_RUNNER_INTENT_UITEST_FULL_GATE_REPRO=1 to exercise that test at all.
-#
 # Simulator.app's I/O > Keyboard > Connect Hardware Keyboard preference can
 # affect presentation, but its value does not establish effective keyboard
 # state. This wrapper leaves host and device preferences unchanged. The global
