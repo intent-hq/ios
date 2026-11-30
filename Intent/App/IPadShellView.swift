@@ -42,6 +42,10 @@ struct IPadShellView: View {
         SidebarPresentation(isVisible: navigation.isSidebarVisible, usesOverlay: navigation.usesSidebarOverlay)
     }
     private var isFocused: Bool { navigation.focusPresentation != .normal }
+    private var focusAnimation: Animation? {
+        guard !reduceMotion else { return nil }
+        return isFocused ? IPadShellLayout.focusInAnimation : IPadShellLayout.focusOutAnimation
+    }
     private var isEditing: Bool { navigation.focusPresentation == .conversationEditing }
     private var isDetailEditing: Bool { isEditing && navigation.detail != .workspace }
     private var isDrawerVisible: Bool { navigation.usesSidebarOverlay && navigation.isSidebarVisible && !isFocused }
@@ -137,7 +141,7 @@ struct IPadShellView: View {
                     .zIndex(2)
             }
         }
-        .animation(reduceMotion ? nil : IPadShellLayout.focusAnimation, value: navigation.focusPresentation)
+        .animation(focusAnimation, value: navigation.focusPresentation)
         .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .ignoresSafeArea(.container, edges: .vertical)
         .overlayPreferenceValue(DuoContextualRailPreference.self, alignment: railAlignment) { rail in
