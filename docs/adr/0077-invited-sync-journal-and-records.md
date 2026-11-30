@@ -20,12 +20,14 @@ A record holds the raw JSON object, so fields that this app does not know
 survive a rewrite. When the parser rejects a record, the original bytes are
 frozen and not rewritten.
 
-### 2. `stringSet` returns nil for an invalid field
+### 2. `validStringSet` rejects an invalid field and accepts an empty set
 
-Applies to: `InvitedSyncRecord.stringSet(_:)`
+Applies to: `InvitedSyncRecord.validStringSet(_:where:)`
 
-The optional result tells an invalid field apart from a valid empty alias set.
-This is why the function returns an optional collection.
+A missing field, a non-string element, an empty string, or an unsorted list is
+invalid. A valid empty alias set is accepted. The function returns a Bool and
+checks each element with the caller's predicate, so the parser never has to
+tell "invalid" from "empty" through an optional collection.
 
 ### 3. The journal is a token-free removal memory and outbox
 

@@ -324,7 +324,7 @@ extension ConversationCommands {
         guard read.revision == queueRevision else { return }
         guard !paged || read.mutations.isEmpty else { return }
         guard let response = result as? [String: Any],
-              let decoded = Self.decodeQueueSnapshot(response["queue"], source: "agent.getQueue")
+              case .messages(let decoded) = Self.decodeQueueSnapshot(response["queue"], source: "agent.getQueue")
         else {
             AppLog.conversation.error(
                 "[ConversationStore] agent.getQueue returned a malformed envelope; keeping the "

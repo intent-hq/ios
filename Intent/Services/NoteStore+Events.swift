@@ -29,9 +29,15 @@ extension NoteStore {
         return nil
     }
 
-    // swiftlint:disable:next discouraged_optional_collection
-    nonisolated static func event(from params: Any) -> [String: Any]? {
-        guard let dictionary = params as? [String: Any] else { return nil }
-        return dictionary["event"] as? [String: Any] ?? dictionary
+    nonisolated struct EventEnvelope {
+        let fields: [String: Any]
+
+        init?(params: Any) {
+            guard let dictionary = params as? [String: Any] else { return nil }
+            fields = dictionary["event"] as? [String: Any] ?? dictionary
+        }
+
+        var type: String? { fields["type"] as? String }
+        var workspaceId: String? { fields["workspaceId"] as? String }
     }
 }
