@@ -63,7 +63,9 @@ nonisolated final class IPadTypingFocusUITests: XCTestCase {
             focused.name = "iPad typing focus \(appearance)"
             focused.lifetime = .keepAlways
             add(focused)
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.5)).tap()
+            composer.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+                .withOffset(CGVector(dx: -composer.frame.minX / 2, dy: 0))
+                .tap()
             XCTAssertTrue(close.disappears(timeout: Self.timeout))
             XCTAssertEqual(composer.value as? String, "Draft kept after dismiss")
             let dismissed = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
