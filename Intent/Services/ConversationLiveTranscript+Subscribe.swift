@@ -7,6 +7,7 @@ extension ConversationLiveTranscript {
         case requesting
         case receiving
         case retrying(attempt: Int)
+        case failed
     }
 
     var loadingStage: LoadingStage {
@@ -17,7 +18,7 @@ extension ConversationLiveTranscript {
 
     func retryNow() async {
         guard agentId != nil, !Task.isCancelled else { return }
-        cancelSnapshotRecovery()
+        resetBackoff()
         registrationGeneration &+= 1
         guard connectionManager.connectionState == .connected else {
             prepareForReconnect()
@@ -32,7 +33,7 @@ extension ConversationLiveTranscript {
         bind(agentId: agentId, workspaceId: workspaceId)
         let generation = openRegistration()
         subscriptionAttempt += 1
-        subscriptionLoadingStage = .requesting
+        subscriptionLoadingStage = subscriptionAttempt > 1 ? .retrying(attempt: subscriptionAttempt) : .requesting
         snapshotPending = true
         if messages.isEmpty {
             isLoading = true
@@ -249,6 +250,10 @@ extension ConversationLiveTranscript {
     }
 
     private func scheduleRetry(generation: Int) {
+        guard subscriptionAttempt < maxSubscriptionAttempts else {
+            failSubscription(generation: generation)
+            return
+        }
         subscriptionLoadingStage = .retrying(attempt: subscriptionAttempt + 1)
         retryTask?.cancel()
         let delay = nextRetryDelay ?? initialRetryDelay
@@ -262,6 +267,17 @@ extension ConversationLiveTranscript {
             retryTask = nil
             await subscribe(agentId: agentId, workspaceId: workspaceId)
         }
+    }
+
+    private func failSubscription(generation: Int) {
+        retryTask?.cancel()
+        retryTask = nil
+        traceEvent("ChatSubscribeFailed", "requestRegistration=\(generation) attempts=\(subscriptionAttempt)")
+        AppLog.conversation.error(
+            "[ConversationStore] chat.subscribe gave up after \(subscriptionAttempt) attempts"
+        )
+        subscriptionLoadingStage = .failed
+        resumeSnapshotWaiters()
     }
 
     func cancelSnapshotRecovery() {
