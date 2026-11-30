@@ -19,7 +19,9 @@ nonisolated final class IPadTypingFocusUITests: XCTestCase {
             let agent = app.buttons["workspace.agent.demo-agent-implementor"]
             XCTAssertTrue(agent.appears(timeout: Self.timeout))
             agent.tap()
-            let composer = try app.textViews.matching(identifier: "composer.textView").singleHittableElement()
+            let composers = app.textViews.matching(identifier: "composer.textView")
+            XCTAssertTrue(composers.firstMatch.wait(for: \.isHittable, toEqual: true, timeout: Self.timeout))
+            let composer = try composers.singleHittableElement()
             composer.tap()
             composer.typeText("Check the iPad chat transition")
             let close = app.buttons["ipad.focus.close"]
@@ -53,7 +55,9 @@ nonisolated final class IPadTypingFocusUITests: XCTestCase {
             let agent = app.buttons["workspace.agent.demo-agent-implementor"]
             XCTAssertTrue(agent.appears(timeout: Self.timeout))
             agent.tap()
-            let composer = try app.textViews.matching(identifier: "composer.textView").singleHittableElement()
+            let composers = app.textViews.matching(identifier: "composer.textView")
+            XCTAssertTrue(composers.firstMatch.wait(for: \.isHittable, toEqual: true, timeout: Self.timeout))
+            let composer = try composers.singleHittableElement()
             let close = app.buttons["ipad.focus.close"]
 
             composer.tap()

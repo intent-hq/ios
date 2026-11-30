@@ -117,7 +117,7 @@ class KeyCommandTextView: UITextView {
                 command.wantsPriorityOverSystemBehavior = true
                 return command
             }
-        } else if isFirstResponder {
+        } else {
             let escape = UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(handleEscape))
             escape.wantsPriorityOverSystemBehavior = true
             commands = [escape]
