@@ -121,10 +121,9 @@ func launchDemoApp(hooksRowTriggerFile: URL, extraArguments: [String] = []) -> X
 @MainActor
 func openLongConversation(
     in app: XCUIApplication,
-    context: String = "after opening",
-    evidence: RecoveryEvidenceArming? = nil
+    context: String = "after opening"
 ) -> OpenConversation {
-    let opened = enterLongConversation(in: app, context: context, evidence: evidence)
+    let opened = enterLongConversation(in: app, context: context)
     XCTAssertTrue(
         opened.lastMessage.appears(timeout: Fixture.settleTimeout),
         "\(context): last transcript message never appeared — "
@@ -137,7 +136,6 @@ func openLongConversation(
 func enterLongConversation(
     in app: XCUIApplication,
     context: String,
-    evidence: RecoveryEvidenceArming? = nil,
     waitForTranscript: Bool = true
 ) -> OpenConversation {
     let opened = OpenConversation(
@@ -145,18 +143,6 @@ func enterLongConversation(
         goToEnd: app.buttons[Fixture.goToEndIdentifier].firstMatch,
         transcript: app.scrollViews[Fixture.transcriptIdentifier].firstMatch
     )
-    if let evidence {
-        evidence.arm(
-            PendingRecoveryEvidence(
-                context: context,
-                cycle: evidence.cycle,
-                settledLaunches: evidence.settledLaunches,
-                opened: opened,
-                endRow: evidence.endRow
-            )
-        )
-    }
-
     let workspaceRow = app.staticTexts[Fixture.workspaceTitle].firstMatch
     if !workspaceRow.appears(timeout: Fixture.workspaceTimeout) {
         app.navigationBars.buttons.element(boundBy: 0).tap()
