@@ -60,6 +60,11 @@ drawn when the last agent finished (its summary under the workspace headline).
 The expanded Dynamic Island shows the headline on the leading edge and rows
 below.
 
+The lock screen card always draws dark: a fixed `cardBackground` tint and a dark
+color scheme. With the system default background, the dimmed Always-On lock
+screen could render light text on a light card, which showed as a blank white
+rectangle. A fixed dark card also keeps the lime `running` color readable.
+
 ### 5. The app drives the activity until a machine links to the relay
 
 Applies to: `AgentLiveActivityController`, `AgentLiveActivityController.setRelayDriven(_:)`,
