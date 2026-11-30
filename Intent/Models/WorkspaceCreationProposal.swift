@@ -1,8 +1,11 @@
 import Foundation
 
-struct WorkspaceProposalEdits {
+struct WorkspaceProposalEdits: Equatable {
     var title: String
     var initialPrompt: String
+    var githubRepository: String?
+    var baseRef: String?
+    var specialist: String?
 }
 
 struct WorkspaceCreationProposal {
@@ -27,7 +30,23 @@ struct WorkspaceCreationProposal {
     var repository: String { githubURL ?? repositoryPath ?? "" }
     var branch: String? { params["baseRef"] as? String }
     var specialist: String? { initialAgent["specialist"] as? String ?? preview["specialist"]?.stringValue ?? params["specialist"] as? String }
-    var edits: WorkspaceProposalEdits { WorkspaceProposalEdits(title: title, initialPrompt: initialPrompt) }
+    var edits: WorkspaceProposalEdits {
+        WorkspaceProposalEdits(title: title, initialPrompt: initialPrompt, baseRef: branch, specialist: specialist)
+    }
+    var githubFullName: String? {
+        if let name = githubURL.flatMap(Self.githubFullName(from:)) { return name }
+        guard let owner = params["repositoryOwner"] as? String, let name = params["repositoryName"] as? String,
+              !owner.isEmpty, !name.isEmpty else { return nil }
+        return "\(owner)/\(name)"
+    }
+
+    static func githubFullName(from url: String) -> String? {
+        guard let components = URLComponents(string: url), components.host?.lowercased() == "github.com" else { return nil }
+        let parts = components.path.split(separator: "/").map(String.init)
+        guard parts.count >= 2 else { return nil }
+        let name = parts[1].hasSuffix(".git") ? String(parts[1].dropLast(4)) : parts[1]
+        return name.isEmpty ? nil : "\(parts[0])/\(name)"
+    }
 
     private var initialAgent: [String: Any] { params["initialAgent"] as? [String: Any] ?? [:] }
     private var repositoryPath: String? {
@@ -49,10 +68,21 @@ struct WorkspaceCreationProposal {
         result["repositoryPath"] = githubURL?.isEmpty == false && (clonePath ?? "").isEmpty ? nil : repositoryPath
         if result["isNewRepo"] == nil, !isSibling { result["isNewRepo"] = preview["isNewRepo"]?.value }
         if result["scope"] == nil, !isSibling { result["scope"] = preview["scope"]?.stringValue }
+        if let repository = edits.githubRepository, repository != githubFullName {
+            for key in ["repositoryPath", "clonePath", "repositoryOwner", "repositoryName", "isNewRepo", "prNumber"] {
+                result[key] = nil
+            }
+            result["githubUrl"] = "https://github.com/\(repository)"
+        }
+        result["baseRef"] = edits.baseRef
         let key = (params["idempotencyKey"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
         result["idempotencyKey"] = key?.isEmpty == false ? params["idempotencyKey"] : fallbackKey
         var agent = initialAgent
         agent.removeValue(forKey: "agentId")
+        let specialist = edits.specialist ?? self.specialist
+        if specialist != self.specialist {
+            for key in ["name", "provider", "model", "reasoningEffort"] { agent[key] = nil }
+        }
         agent["prompt"] = prompt.isEmpty ? nil : prompt
         agent["specialist"] = specialist
         agent["name"] = agent["name"] as? String ?? "Agent"

@@ -39,7 +39,7 @@ struct ProposalCardView: View {
         VStack(alignment: .leading, spacing: Layout.spacing) {
             Text(proposal.preview.title)
                 .font(font(Constants.Typography.bodySEmphasized, fallback: .headline))
-            if let summary = proposal.preview.summary { Text(summary).foregroundStyle(secondaryForeground) }
+            if proposal.workspaceCreation == nil, let summary = proposal.preview.summary { Text(summary).foregroundStyle(secondaryForeground) }
             if let store {
                 proposalContent(store)
             } else {

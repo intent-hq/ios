@@ -16,7 +16,8 @@ struct CopyContextMenuPassthroughPolicyTests {
         "Content/PDFLightboxView.swift": (1, "Full-screen lightbox presented from a row."),
         "Content/PDFLinkPreviewView.swift": (2, "Full-screen preview presented from a row."),
         "Content/TextLinkPreviewView.swift": (1, "Full-screen preview presented from a row."),
-        "Content/VideoLightboxView.swift": (1, "Full-screen lightbox presented from a row.")
+        "Content/VideoLightboxView.swift": (1, "Full-screen lightbox presented from a row."),
+        "Content/WorkspaceProposalMenuChoice.swift": (1, "Proposal field choices render only inside menus.")
     ]
 
     private func scansByFile() throws -> [String: CopyContextMenuButtonScanner.Scan] {

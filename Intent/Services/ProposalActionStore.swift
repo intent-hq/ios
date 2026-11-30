@@ -58,9 +58,13 @@ final class ProposalActionStore {
 
     func submittedEdits(_ proposal: ActionProposal, messageId: String) -> WorkspaceProposalEdits? {
         guard let request = creationRequests[receiptKey(proposal, messageId: messageId)] else { return nil }
+        let agent = request["initialAgent"] as? [String: Any]
         return WorkspaceProposalEdits(
             title: request["title"] as? String ?? "",
-            initialPrompt: (request["initialAgent"] as? [String: Any])?["prompt"] as? String ?? ""
+            initialPrompt: agent?["prompt"] as? String ?? "",
+            githubRepository: (request["githubUrl"] as? String).flatMap(WorkspaceCreationProposal.githubFullName(from:)),
+            baseRef: request["baseRef"] as? String,
+            specialist: agent?["specialist"] as? String
         )
     }
 
