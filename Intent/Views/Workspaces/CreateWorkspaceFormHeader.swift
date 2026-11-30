@@ -18,6 +18,7 @@ struct CreateWorkspaceNavigationButton: View {
         Button(action: onAction) {
             Image(control == .back ? .arrowLeft : .close)
                 .resizable()
+                .accessibilityHidden(true)
                 .scaledToFit()
                 .frame(width: iconSize, height: iconSize)
                 .padding(CreateWorkspaceFormStyle.controlVerticalPadding)

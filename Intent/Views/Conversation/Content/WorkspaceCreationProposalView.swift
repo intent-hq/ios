@@ -25,7 +25,6 @@ struct WorkspaceCreationProposalView: View {
         static let maximumRepositoryOptions = 12
     }
 
-
     init(proposal: ActionProposal, creation: WorkspaceCreationProposal, store: ProposalActionStore, messageId: String) {
         self.proposal = proposal
         self.creation = creation
@@ -171,12 +170,12 @@ struct WorkspaceCreationProposalView: View {
     }
 
     private var repositoryBinding: Binding<String> {
-        Binding(get: { edits.githubRepository ?? proposedRepository }) { repository in
+        Binding(get: { edits.githubRepository ?? proposedRepository }, set: { repository in
             guard repository != (edits.githubRepository ?? proposedRepository) else { return }
             let isProposed = repository == proposedRepository
             edits.githubRepository = isProposed ? nil : repository
             edits.baseRef = isProposed ? creation.branch : nil
-        }
+        })
     }
 
     private var proposedRepository: String { creation.githubFullName ?? creation.repository }
