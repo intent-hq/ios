@@ -4,6 +4,11 @@ import Testing
 
 @MainActor
 struct ConversationSubscribeFailureTests {
+    enum RecoveryTrigger: CaseIterable {
+        case sequenceGap
+        case reconnect
+    }
+
     private static let timedOut = NSError(
         domain: "WebSocket", code: -2, userInfo: [NSLocalizedDescriptionKey: "Request timed out"]
     )
@@ -86,6 +91,45 @@ struct ConversationSubscribeFailureTests {
         #expect(!live.isLoading)
         #expect(live.loadingStage == .idle)
         #expect(fake.paramsForMethod("chat.subscribe").count == 5)
+        live.reset()
+    }
+
+    @Test(arguments: RecoveryTrigger.allCases)
+    func loadedTranscriptKeepsRecoveringPastTheAttemptBound(trigger: RecoveryTrigger) async throws {
+        let (fake, live) = neverAckingTranscript()
+        live.maxRetryDelay = .milliseconds(20)
+        fake.pendingMethods = []
+        fake.responseMap["chat.unsubscribe"] = [String: Any]()
+        fake.stubChatSnapshot(subscriptionId: "sub-1", messages: [row("msg-1")])
+        await live.subscribe(agentId: "agent")
+        #expect(live.messages.map(\.id) == ["msg-1"])
+        fake.pendingMethods = ["chat.subscribe"]
+
+        switch trigger {
+        case .sequenceGap:
+            let emptyDelta = SubscriptionPush.DeltaPayload(added: [], updated: [], removedIds: [])
+            fake.deliverSubscriptionPush(SubscriptionPush(
+                subscriptionId: "sub-1", kind: .delta, seq: 5, snapshot: nil, delta: emptyDelta
+            ))
+        case .reconnect:
+            live.prepareForReconnect()
+            Task { await live.subscribe(agentId: "agent") }
+        }
+        let firstRecoveryRequest = 2
+        let lastTimedOutRequest = firstRecoveryRequest + live.maxSubscriptionAttempts
+        try await timeOutRequests(fake, firstRecoveryRequest...lastTimedOutRequest)
+
+        try await fake.waitForRequests("chat.subscribe", count: lastTimedOutRequest + 1)
+        try await fake.waitForPendingRequests("chat.subscribe")
+        #expect(live.subscriptionLoadingStage != .failed)
+        #expect(live.loadingStage == .idle, "the retained transcript stays on screen while recovery continues")
+        #expect(live.messages.map(\.id) == ["msg-1"])
+
+        fake.stubChatSnapshot(subscriptionId: "sub-2", messages: [row("msg-1"), row("msg-2")])
+        fake.resolvePending("chat.subscribe", with: ["subscriptionId": "sub-2"])
+        try await waitUntil("the recovered registration's snapshot") { live.messages.map(\.id) == ["msg-1", "msg-2"] }
+        #expect(live.chatLive)
+        #expect(live.retryTask == nil)
         live.reset()
     }
 

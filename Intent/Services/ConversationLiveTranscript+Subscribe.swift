@@ -16,6 +16,8 @@ extension ConversationLiveTranscript {
         return subscriptionLoadingStage
     }
 
+    private var loadFailureIsReachable: Bool { isLoading && messages.isEmpty }
+
     func retryNow() async {
         guard agentId != nil, !Task.isCancelled else { return }
         resetBackoff()
@@ -250,7 +252,7 @@ extension ConversationLiveTranscript {
     }
 
     private func scheduleRetry(generation: Int) {
-        guard subscriptionAttempt < maxSubscriptionAttempts else {
+        guard !loadFailureIsReachable || subscriptionAttempt < maxSubscriptionAttempts else {
             failSubscription(generation: generation)
             return
         }
