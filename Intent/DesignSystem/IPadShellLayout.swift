@@ -6,6 +6,7 @@ struct IPadShellLayout: Equatable {
     static let focusContentInset: CGFloat = 32
     static let focusBlurRadius: CGFloat = 6
     static let focusShadeOpacity = 0.45
+    static let focusAnimation: Animation = .smooth(duration: 0.35)
     static let railWidth: CGFloat = 48
     static let iconSize: CGFloat = 24
     static let railSpacing: CGFloat = 8

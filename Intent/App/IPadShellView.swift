@@ -9,6 +9,7 @@ struct IPadShellView: View {
     @Environment(AppCoordinator.self) private var coordinator
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.workspaceUsesVerticalBar) private var usesVerticalBar
     @Environment(\.workspaceVerticalBarEdge) private var verticalBarEdge
     @State private var width: CGFloat?
@@ -132,9 +133,11 @@ struct IPadShellView: View {
                     .contentShape(Rectangle())
                     .onTapGesture { coordinator.iPadNavigation.setFocusPresentation(.normal) }
                     .accessibilityHidden(true)
+                    .transition(.opacity)
                     .zIndex(2)
             }
         }
+        .animation(reduceMotion ? nil : IPadShellLayout.focusAnimation, value: navigation.focusPresentation)
         .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .ignoresSafeArea(.container, edges: .vertical)
         .overlayPreferenceValue(DuoContextualRailPreference.self, alignment: railAlignment) { rail in
