@@ -204,7 +204,7 @@ struct FloatingComposerPolicyTests {
         #expect(!column.contains("launcherClearance"))
         #expect(!column.contains("bottomClearance"))
         #expect(column.contains("accessoryRowsTop: accessoryRowsLauncherTop"))
-        #expect(transcript.components(separatedBy: ".padding(.bottom, Layout.bottomAnchorPadding)").count - 1 == 2)
+        #expect(transcript.components(separatedBy: ".padding(.bottom, Layout.bottomAnchorPadding)").count - 1 == 1)
         #expect(!transcript.contains("bottomClearance"))
     }
 
