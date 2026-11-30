@@ -190,15 +190,6 @@ Applies to: `lastForcedFollowOutcome`, `lastForcedFollowCorrections`, `lastUnrea
   transcript. `unrealizedEndRecoveryCorrections` counts the corrections of the
   in-flight (or last) episode, published as each one is issued so a
   cancellation records them.
-- `demoEndDerealization` exists only in Debug, for
-  `--demo-end-derealization-trigger-file`. While it is set, the end row is
-  withdrawn from the lazy stack, so its real `onDisappear` armed the recovery.
-  It keeps the live offset at withdrawal, which the restore is judged against
-  (`DemoFixtures.shouldRestoreDerealizedEnd`). It is never set outside
-  `--demo-data`. `demoEndDerealizationTriggered` is set once the trigger has
-  fired, so a re-run of the poll does not withdraw the row again.
-- `demoRecoveryResize` is a content-free receipt for the opt-in
-  footer/recovery overlap control.
 
 ## Consequences
 

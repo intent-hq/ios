@@ -11,25 +11,6 @@ extension DemoFixtures {
 
     static let truncatedOutputPreviewLength = 160
 
-    enum LongConversationSlimToolRowLayout: String, CaseIterable {
-        case leading
-        case standalone
-    }
-
-    static let longConversationSlimToolRowLayout = slimToolRowLayout(from: LaunchOptions.current.arguments)
-    static let slimToolRowLayoutArgumentPrefix = "--demo-long-slim-tool-rows="
-
-    static func slimToolRowLayout(from arguments: [String]) -> LongConversationSlimToolRowLayout {
-        arguments
-            .filter { $0.hasPrefix(slimToolRowLayoutArgumentPrefix) }
-            .compactMap { argument in
-                LongConversationSlimToolRowLayout(
-                    rawValue: String(argument.dropFirst(slimToolRowLayoutArgumentPrefix.count))
-                )
-            }
-            .last ?? .leading
-    }
-
     // swiftlint:disable discouraged_optional_collection
     static func longConversationFullBlock(id blockId: String?) -> [String: Any]? {
         guard let call = longConversationTruncatedToolCalls.first(where: { "\($0.id)-result" == blockId }) else {

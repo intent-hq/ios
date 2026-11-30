@@ -271,12 +271,6 @@ extension DemoFixtures {
     ]
 
     static var longConversationMessages: [[String: Any]] {
-        longConversationMessages(slimToolRows: longConversationSlimToolRowLayout)
-    }
-
-    static func longConversationMessages(
-        slimToolRows layout: LongConversationSlimToolRowLayout
-    ) -> [[String: Any]] {
         var rows: [LongConversationRow] = []
         for (index, exchange) in longConversationExchanges.enumerated() {
             rows.append(LongConversationRow(role: "user", contentBlocks: [textBlock(exchange.user)]))
@@ -286,18 +280,10 @@ extension DemoFixtures {
             } else {
                 [[String: Any]]()
             }
-            switch layout {
-            case .leading:
-                rows.append(LongConversationRow(
-                    role: "assistant",
-                    contentBlocks: truncatedBlocks + [textBlock(exchange.assistant)]
-                ))
-            case .standalone:
-                if !truncatedBlocks.isEmpty {
-                    rows.append(LongConversationRow(role: "assistant", contentBlocks: truncatedBlocks))
-                }
-                rows.append(LongConversationRow(role: "assistant", contentBlocks: [textBlock(exchange.assistant)]))
-            }
+            rows.append(LongConversationRow(
+                role: "assistant",
+                contentBlocks: truncatedBlocks + [textBlock(exchange.assistant)]
+            ))
             if index < longConversationExchanges.count - 1 {
                 rows += longConversationRound(index)
             }

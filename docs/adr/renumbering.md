@@ -220,7 +220,7 @@ Issues and pull requests written before this date cite the old numbers. Use this
 | 1403 | [0202](0202-demo-connection-loss-scenarios.md) | Connection-loss scenarios drive the real publisher from trigger files |
 | 1404 | [0203](0203-demo-fixture-responses-and-gates.md) | Demo fixture responses mirror the daemon and wait on response gates |
 | 1405 | [0204](0204-demo-long-conversation-fixture.md) | The long conversation fixture exercises scrolling, delegation, and hydration |
-| 1406 | [0205](0205-demo-controlled-end-derealization.md) | Controlled end derealization is trigger-driven and restored on evidence |
+| 1406 | 0205 (removed with the demo hook) | Controlled end derealization is trigger-driven and restored on evidence |
 | 1407 | [0206](0206-demo-inline-media-fixtures.md) | Inline media fixtures are opt-in and self-contained |
 | 1408 | [0207](0207-demo-design-scenarios.md) | Design scenarios are data-only fixtures behind an in-memory daemon |
 | 1409 | [0208](0208-demo-workspace-tool-fixtures.md) | Workspace tool fixtures stay opt-in and test-friendly |

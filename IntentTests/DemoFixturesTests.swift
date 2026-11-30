@@ -572,124 +572,20 @@ extension DemoFixturesTests {
         ) == nil)
     }
 
-    // MARK: - Controlled end derealization (intent-hq/ios#338)
-
-    @Test func endDerealizationTriggerFileComesFromTheLaunchArgumentOnly() {
-        #expect(DemoFixtures.endDerealizationTriggerFile(from: ["--demo-data"]) == nil)
-        #expect(DemoFixtures.endDerealizationTriggerFile(from: ["--demo-end-derealization-trigger-file="]) == nil)
-        #expect(DemoFixtures.endDerealizationTriggerFile(
-            from: ["--demo-hook-list-trigger-file=/tmp/hooks.trigger"]
-        ) == nil)
-        #expect(DemoFixtures.endDerealizationTriggerFile(
-            from: ["--demo-data", "--demo-end-derealization-trigger-file=/tmp/a.trigger"]
-        )
-            == URL(fileURLWithPath: "/tmp/a.trigger"))
-        #expect(DemoFixtures.endDerealizationTriggerFile(from: [
-            "--demo-end-derealization-trigger-file=/tmp/a.trigger",
-            "--demo-end-derealization-trigger-file=",
-            "--demo-end-derealization-trigger-file=/tmp/b.trigger"
-        ]) == URL(fileURLWithPath: "/tmp/b.trigger"))
-        #expect(DemoFixtures.configuredEndDerealizationTriggerFile == nil)
-    }
-
-    @Test func endDerealizationModeDefaultsToReleaseAndTakesTheLastWellFormedValue() {
-        #expect(DemoFixtures.endDerealizationMode(from: ["--demo-data"]) == .release)
-        #expect(DemoFixtures.endDerealizationMode(from: ["--demo-end-derealization-mode=hold"]) == .hold)
-        #expect(DemoFixtures.endDerealizationMode(from: ["--demo-end-derealization-mode=release"]) == .release)
-        #expect(DemoFixtures.endDerealizationMode(from: ["--demo-end-derealization-mode=Hold"]) == .release)
-        #expect(DemoFixtures.endDerealizationMode(from: ["--demo-end-derealization-mode="]) == .release)
-        #expect(DemoFixtures.endDerealizationMode(from: [
-            "--demo-end-derealization-mode=hold",
-            "--demo-end-derealization-mode=bogus",
-            "--demo-end-derealization-mode=release"
-        ]) == .release)
-        #expect(DemoFixtures.endDerealizationMode(from: [
-            "--demo-end-derealization-mode=release",
-            "--demo-end-derealization-mode=hold"
-        ]) == .hold)
-        #expect(DemoFixtures.configuredEndDerealizationMode == .release)
-    }
-
-    @Test func derealizedEndIsRestoredOnlyOnMeasuredMovement() {
-        func restore(_ mode: DemoFixtures.EndDerealizationMode, offset: CGFloat, interacting: Bool = false) -> Bool {
-            DemoFixtures.shouldRestoreDerealizedEnd(
-                mode: mode,
-                withdrawnOffsetY: 1000,
-                contentOffsetY: offset,
-                containerHeight: 600,
-                isInteracting: interacting
-            )
-        }
-        #expect(!restore(.release, offset: 1000))
-        #expect(!restore(.release, offset: 990))
-        #expect(!restore(.release, offset: 701))
-        #expect(restore(.release, offset: 700))
-        #expect(restore(.release, offset: 400))
-        #expect(!restore(.release, offset: 1400))
-
-        #expect(!restore(.hold, offset: 1000))
-        #expect(!restore(.hold, offset: 400))
-        #expect(!restore(.hold, offset: 1400))
-
-        #expect(!restore(.deepRelease, offset: 400))
-        #expect(!restore(.deepRelease, offset: -200))
-        #expect(restore(.deepRelease, offset: -500))
-
-        #expect(!restore(.release, offset: 1000, interacting: true))
-        #expect(!restore(.hold, offset: 1000.5, interacting: true))
-        #expect(restore(.release, offset: 999, interacting: true))
-        #expect(restore(.hold, offset: 1001, interacting: true))
-        #expect(restore(.hold, offset: 400, interacting: true))
-    }
-
     // MARK: - Slim-truncated tool rows near the end of the long conversation
 
-    @Test func blockHydrationGateComesFromTheLaunchArguments() {
-        #expect(DemoFixtures.blockHydrationGate(from: ["--demo-data"])
-            == .delay(DemoFixtures.defaultBlockHydrationDelay))
-        #expect(DemoFixtures.blockHydrationGate(from: ["--demo-data", "--demo-block-hydration-delay-ms=9000"])
-            == .delay(.milliseconds(9000)))
-        #expect(DemoFixtures.blockHydrationGate(from: ["--demo-block-hydration-delay-ms=0"]) == .delay(.zero))
-        #expect(DemoFixtures.blockHydrationGate(from: ["--demo-block-hydration-delay-ms=abc"])
-            == .delay(DemoFixtures.defaultBlockHydrationDelay))
-        #expect(DemoFixtures.blockHydrationGate(from: ["--demo-block-hydration-trigger-file=/tmp/a.trigger"])
-            == .triggerFile(URL(fileURLWithPath: "/tmp/a.trigger")))
-        #expect(DemoFixtures.blockHydrationGate(from: [
-            "--demo-block-hydration-delay-ms=9000",
-            "--demo-block-hydration-trigger-file=/tmp/a.trigger",
-            "--demo-block-hydration-trigger-file="
-        ]) == .triggerFile(URL(fileURLWithPath: "/tmp/a.trigger")))
-        #expect(DemoFixtures.blockHydrationGate(from: ["--demo-hook-list-trigger-file=/tmp/a.trigger"])
-            == .delay(DemoFixtures.defaultBlockHydrationDelay))
-        #expect(DemoFixtures.hookListGate(from: ["--demo-block-hydration-trigger-file=/tmp/a.trigger"])
-            == .delay(DemoFixtures.defaultHookListDelay))
-    }
-
-    @Test func slimToolRowLayoutComesFromTheLaunchArguments() {
-        #expect(DemoFixtures.slimToolRowLayout(from: ["--demo-data"]) == .leading)
-        #expect(DemoFixtures.slimToolRowLayout(from: ["--demo-data", "--demo-long-slim-tool-rows=standalone"])
-            == .standalone)
-        #expect(DemoFixtures.slimToolRowLayout(from: ["--demo-long-slim-tool-rows=leading"]) == .leading)
-        #expect(DemoFixtures.slimToolRowLayout(from: [
-            "--demo-long-slim-tool-rows=standalone",
-            "--demo-long-slim-tool-rows=sideways",
-            "--demo-long-slim-tool-rows="
-        ]) == .standalone)
-        #expect(DemoFixtures.slimToolRowLayout(from: ["--demo-long-slim-tool-rows=sideways"]) == .leading)
+    @Test func longConversationSubscriptionServesTheFixtureTranscript() {
         let push = DemoFixtures.subscriptionPush(
             for: "chat.subscribe", params: ["agentId": DemoFixtures.longConversationAgentId]
         )
         let items = push?.snapshot
-        let expected = DemoFixtures.longConversationMessages(slimToolRows: DemoFixtures.longConversationSlimToolRowLayout)
+        let expected = DemoFixtures.longConversationMessages
         #expect(items?.compactMap { $0["id"] as? String } == expected.compactMap { $0["id"] as? String })
         #expect(items?.count == expected.count)
     }
 
-    @Test(arguments: DemoFixtures.LongConversationSlimToolRowLayout.allCases)
-    func lastAssistantMessagesCarrySlimTruncatedToolRowsThatHydrateInFull(
-        layout: DemoFixtures.LongConversationSlimToolRowLayout
-    ) throws {
-        let items = DemoFixtures.longConversationMessages(slimToolRows: layout)
+    @Test func lastAssistantMessagesCarrySlimTruncatedToolRowsThatHydrateInFull() throws {
+        let items = DemoFixtures.longConversationMessages
         let messages = items.compactMap { ConversationMessage.parseMessage($0) }
         #expect(messages.count == items.count)
         #expect(Set(items.compactMap { $0["id"] as? String }).count == items.count)
@@ -702,28 +598,14 @@ extension DemoFixturesTests {
         #expect(truncatedIndices.count == calls.count)
         let last = try #require(messages.last)
         #expect(last.role == .assistant)
-        switch layout {
-        case .leading:
-            #expect(truncatedIndices.last == messages.count - 1)
-        case .standalone:
-            #expect(truncatedIndices.last == messages.count - 2)
-            #expect(last.contentBlocks.allSatisfy { $0.type == .text })
-        }
+        #expect(truncatedIndices.last == messages.count - 1)
 
         for (call, index) in zip(calls, truncatedIndices.reversed()) {
             let message = messages[index]
             let blocks = message.contentBlocks
             #expect(message.role == .assistant)
-            switch layout {
-            case .leading:
-                #expect(blocks.first?.id == call.id)
-                #expect(blocks.last?.type == .text)
-            case .standalone:
-                #expect(blocks.allSatisfy { $0.type == .toolUse || $0.type == .toolResult })
-                let following = messages[index + 1]
-                #expect(following.role == .assistant)
-                #expect(following.contentBlocks.contains { $0.type == .text })
-            }
+            #expect(blocks.first?.id == call.id)
+            #expect(blocks.last?.type == .text)
             let toolUse = try #require(blocks.first { $0.id == call.id })
             #expect(toolUse.type == .toolUse)
             #expect(!toolUse.inputTruncation.isTruncated)

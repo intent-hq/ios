@@ -192,13 +192,6 @@ final class ConversationTranscriptScrollState {
     var unrealizedEndRecoveryEpisodes = 0
     var unrealizedEndRecoveryCorrections = 0
 
-    #if DEBUG
-    var demoEndDerealization: DemoEndDerealization?
-    @ObservationIgnored var demoEndDerealizationTriggered = false
-    #endif
-
-    @ObservationIgnored var demoRecoveryResize: DemoRecoveryResize?
-
     func preservePresentedViewport(distanceToBottom: CGFloat?) {
         guard !hasInitiallyScrolled else { return }
         initialScrollGeneration += 1
@@ -285,11 +278,4 @@ final class ConversationTranscriptScrollState {
         isScrollingToBottom = false
         goToEndRequested = false
     }
-
-    #if DEBUG
-    struct DemoEndDerealization: Equatable {
-        let mode: DemoFixtures.EndDerealizationMode
-        let withdrawnOffsetY: CGFloat
-    }
-    #endif
 }

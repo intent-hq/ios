@@ -329,7 +329,6 @@ What callers and future changes must respect. Omit when the decisions say it all
 | [0202](0202-demo-connection-loss-scenarios.md) | Connection-loss scenarios drive the real publisher from trigger files |
 | [0203](0203-demo-fixture-responses-and-gates.md) | Demo fixture responses mirror the daemon and wait on response gates |
 | [0204](0204-demo-long-conversation-fixture.md) | The long conversation fixture exercises scrolling, delegation, and hydration |
-| [0205](0205-demo-controlled-end-derealization.md) | Controlled end derealization is trigger-driven and restored on evidence |
 | [0206](0206-demo-inline-media-fixtures.md) | Inline media fixtures are opt-in and self-contained |
 | [0207](0207-demo-design-scenarios.md) | Design scenarios are data-only fixtures behind an in-memory daemon |
 | [0208](0208-demo-workspace-tool-fixtures.md) | Workspace tool fixtures stay opt-in and test-friendly |

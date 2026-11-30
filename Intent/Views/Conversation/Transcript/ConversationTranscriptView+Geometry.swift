@@ -77,7 +77,6 @@ extension ConversationTranscriptView {
         proxy: ScrollViewProxy
     ) -> Bool {
         guard lifecycle.isVisible else { return false }
-        recordDemoRecoveryResize(from: oldContainerHeight, to: newContainerHeight)
         if oldContainerHeight != newContainerHeight {
             logScrollGeometry("container-height \(oldContainerHeight)->\(newContainerHeight)")
         }
