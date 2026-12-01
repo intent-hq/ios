@@ -29,12 +29,12 @@ struct AgentLiveActivityWidget: Widget {
                 AgentActivityExpandedRows(state: state)
             }
         } compactLeading: {
-            AgentActivityMark(tint: AgentActivityStyle.running)
+            AgentActivityMark()
                 .frame(width: AgentActivityStyle.markSize, height: AgentActivityStyle.markSize)
         } compactTrailing: {
             AgentActivityCompactCount(state: state)
         } minimal: {
-            AgentActivityMark(tint: AgentActivityStyle.running)
+            AgentActivityMark()
                 .frame(width: AgentActivityStyle.minimalMarkSize, height: AgentActivityStyle.minimalMarkSize)
         }
         .widgetURL(state.firstLinkURL)

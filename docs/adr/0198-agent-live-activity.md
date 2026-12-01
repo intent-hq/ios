@@ -60,12 +60,13 @@ drawn when the last agent finished (its summary under the workspace headline).
 The expanded Dynamic Island shows the headline on the leading edge and rows
 below.
 
-The Lock Screen card is always dark: `card` is the background tint,
-`cardForeground` is the text color, and the view pins the dark color scheme.
+The Lock Screen card matches the Dynamic Island: `card` is a black background
+tint, `cardForeground` is the text color, the logo mark uses `running` in every
+presentation, and the view pins the dark color scheme.
 With no tint the system draws a glass card whose brightness follows the
 wallpaper, the Liquid Glass setting and the idle display, so the text was faint
 in light theme and close to invisible on an idle device. A fixed card keeps the
-`running` accent readable everywhere and matches the Dynamic Island. A stale
+`running` accent readable everywhere. A stale
 card is not dimmed; the "Updated" time is its only stale signal, because a card
 is usually stale exactly when the device is idle.
 

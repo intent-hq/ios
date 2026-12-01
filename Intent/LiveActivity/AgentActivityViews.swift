@@ -19,13 +19,12 @@ enum AgentActivityStyle {
     static let markerWidth: CGFloat = 12
 
     private static let runningRGB: UInt32 = 0xDDEC61
-    private static let cardRGB: UInt32 = 0x161616
     private static let byteMask: UInt32 = 0xFF
     private static let redShift: UInt32 = 16
     private static let greenShift: UInt32 = 8
 
     static let running = color(runningRGB)
-    static let card = color(cardRGB)
+    static let card = Color.black
     static let cardForeground = Color.white
 
     private static func color(_ rgb: UInt32) -> Color {
@@ -90,14 +89,12 @@ extension AgentActivityAttributes.ContentState {
 }
 
 struct AgentActivityMark: View {
-    var tint: Color?
-
     var body: some View {
         Image(.intentDandelion)
             .renderingMode(.template)
             .resizable()
             .scaledToFit()
-            .foregroundStyle(tint ?? .primary)
+            .foregroundStyle(AgentActivityStyle.running)
             .accessibilityHidden(true)
     }
 }
@@ -237,7 +234,7 @@ struct AgentActivityExpandedHeadline: View {
 
     var body: some View {
         HStack(spacing: AgentActivityStyle.compactRowSpacing) {
-            AgentActivityMark(tint: AgentActivityStyle.running)
+            AgentActivityMark()
                 .frame(width: AgentActivityStyle.markSize, height: AgentActivityStyle.markSize)
             Text(state.headline)
                 .font(.subheadline.weight(.semibold))
