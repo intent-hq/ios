@@ -308,14 +308,13 @@ extension PushRelayController {
         name: String,
         operation: @MainActor () async -> T
     ) async -> T {
-        let task = BackgroundTaskManager(
-            beginTask: { expirationHandler in
-                UIApplication.shared.beginBackgroundTask(
-                    withName: name,
-                    expirationHandler: expirationHandler
-                )
-            }
-        )
+        let beginTask: BackgroundTaskManager.BeginTask = { expirationHandler in
+            UIApplication.shared.beginBackgroundTask(
+                withName: name,
+                expirationHandler: expirationHandler
+            )
+        }
+        let task = BackgroundTaskManager(beginTask: beginTask)
         task.beginIfNeeded()
         defer { task.endIfNeeded() }
         return await operation()
