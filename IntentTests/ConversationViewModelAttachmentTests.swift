@@ -139,7 +139,10 @@ extension ConversationViewModelTests {
             userInfo: [NSLocalizedDescriptionKey: "registry full"]
         )
 
-        await viewModel.sendMessage("with image", images: [try #require(UIImage(systemName: "star"))])
+        let first = try #require(UIImage(systemName: "star"))
+        let second = try #require(UIImage(systemName: "circle"))
+
+        await viewModel.sendMessage("with image", images: [first, second])
 
         #expect(
             fake.requestLog.allSatisfy { $0.method != "agent.sendMessage" },
@@ -147,7 +150,9 @@ extension ConversationViewModelTests {
         )
         #expect(viewModel.imagePlacementError != nil)
         #expect(viewModel.messageText == "with image", "draft text restored")
-        #expect(viewModel.pendingImages.count == 1, "captured images restored")
+        #expect(viewModel.pendingImages.count == 2, "captured images restored")
+        #expect(viewModel.pendingImages.first === first)
+        #expect(viewModel.pendingImages.last === second)
     }
 
     @Test(arguments: [(false, false), (false, true), (true, false), (true, true)], [false, true])
@@ -203,7 +208,7 @@ extension ConversationViewModelTests {
 
         let noRequests = fake.requestLog.isEmpty
         #expect(noRequests, "no RPC at all for an aggregate-oversized send")
-        #expect(viewModel.imagePlacementError?.contains("too large") == true)
+        #expect(viewModel.imagePlacementError?.contains("too large to send together") == true)
         #expect(viewModel.messageText == "big batch")
         #expect(viewModel.pendingImages.count == 32, "the whole selection survives rejection")
         #expect(viewModel.pendingImages.allSatisfy { $0 === image })
@@ -434,6 +439,7 @@ extension ConversationViewModelTests {
         viewModel.addImage(img2)
         viewModel.removeImage(at: 0)
         #expect(viewModel.pendingImages.count == 1)
+        #expect(viewModel.pendingImages.first === img2)
     }
 
     @Test func removeImageOutOfBoundsIsSafe() throws {

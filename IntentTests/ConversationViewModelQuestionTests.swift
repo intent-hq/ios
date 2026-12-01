@@ -89,18 +89,32 @@ extension ConversationViewModelTests {
         return (viewModel, fake)
     }
 
-    @Test func initRoutesInjectedUploadServiceIntoAttachmentPipeline() {
-        let service = AttachmentUploadService(connection: FakeConnectionManager())
+    @Test func initRoutesInjectedUploadServiceIntoAttachmentPipeline() async throws {
+        let chat = FakeConnectionManager()
+        let uploads = FakeConnectionManager()
+        let attachmentSize = 3
+        uploads.responseMap["file.placeAttachment"] = [
+            "attachmentId": "att-1",
+            "fileName": "image.jpg",
+            "path": ".intent/attachments/att-1/image.jpg",
+            "size": attachmentSize,
+            "mimeType": "image/jpeg"
+        ] as [String: Any]
         let viewModel = ConversationViewModel(
             agentId: "test-agent",
             workspaceId: "test-ws",
             agentName: "Test",
-            connection: ConnectionManager.shared,
-            uploadService: service,
-            optionsStore: CreationOptionsStore()
+            connection: chat,
+            uploadService: AttachmentUploadService(connection: uploads),
+            optionsStore: CreationOptionsStore(connectionManager: chat)
         )
-        #expect(viewModel.uploadService === service)
-        #expect(viewModel.questionAttachments(for: "a1").uploadService === service)
+        let image = try #require(UIImage(systemName: "star"))
+
+        _ = try await viewModel.attachmentPipeline.buildImageBlocks(from: [image], workspaceId: "test-ws")
+        _ = try await viewModel.questionAttachments(for: "a1").buildImageBlocks(from: [image], workspaceId: "test-ws")
+
+        #expect(uploads.paramsForMethod("file.placeAttachment").count == 2)
+        #expect(!chat.didCallMethod("file.placeAttachment"))
     }
 
     func firstAnswer(_ viewModel: ConversationViewModel) throws -> [QuestionAnswer] {

@@ -370,12 +370,17 @@ struct TranscriptRowHeightCacheTests {
         #expect(cache.height(for: message, hydratingBlockIds: []) == nil)
     }
 
-    @Test func streamingRowsAreNeverCached() {
+    @Test func streamingRowsAreNeverCached() async throws {
         let cache = ConversationTranscriptRowHeightCache(settleDelay: .milliseconds(1))
-        let message = assistantMessage(text: "Growing", streamingState: .streaming)
-        cache.record(height: 100, for: message, hydratingBlockIds: [])
+        let settled = assistantMessage(text: "Growing")
+        cache.record(height: 100, for: settled, hydratingBlockIds: [])
+        try await waitUntil("settled height is cached") {
+            cache.height(for: settled, hydratingBlockIds: []) == 100
+        }
 
-        #expect(cache.height(for: message, hydratingBlockIds: []) == nil)
+        let streaming = assistantMessage(text: "Growing", streamingState: .streaming)
+        #expect(!cache.record(height: 120, for: streaming, hydratingBlockIds: []))
+        #expect(cache.height(for: settled, hydratingBlockIds: []) == nil, "a streaming measurement drops the cached height")
     }
 
     @Test func matchingSettledHeightCancelsObsoletePendingMeasurement() async throws {

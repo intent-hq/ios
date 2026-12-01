@@ -147,21 +147,22 @@ struct WorkspaceStoreWaitingTests {
         #expect(store.workspaces[0].waiting == false)
     }
 
-    @Test func waitingChangedEventLeavesOtherWorkspacesUntouched() {
+    @Test(arguments: [true, false])
+    func waitingChangedEventLeavesOtherWorkspacesUntouched(incoming: Bool) {
         let store = WorkspaceStore(forTesting: true)
         store.workspaces = [
-            makeWorkspace(id: "ws-1"),
-            makeWorkspace(id: "ws-2", waiting: true)
+            makeWorkspace(id: "ws-1", waiting: !incoming),
+            makeWorkspace(id: "ws-2", waiting: !incoming)
         ]
         store.handleEvent("event", params: [
             "event": [
                 "type": "workspace:waiting-changed",
                 "workspaceId": "ws-1",
-                "data": ["workspaceId": "ws-1", "waiting": true] as [String: Any]
+                "data": ["workspaceId": "ws-1", "waiting": incoming] as [String: Any]
             ] as [String: Any]
         ] as [String: Any])
-        #expect(store.workspaces[0].waiting == true)
-        #expect(store.workspaces[1].waiting == true)
+        #expect(store.workspaces[0].waiting == incoming)
+        #expect(store.workspaces[1].waiting == !incoming)
     }
 
     @Test func waitingChangedEventFallsBackToEnvelopeWorkspaceId() {

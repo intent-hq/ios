@@ -16,8 +16,11 @@ struct TailcatKitSmokeTests {
     @Test func invalidPortIsRejected() throws {
         let client = try #require(TailcatkitNewClient("tc-not-a-real-token"))
         defer { try? client.close() }
-        #expect(throws: (any Error).self) {
-            try client.dial(0, timeoutMs: 1000)
+        do {
+            _ = try client.dial(0, timeoutMs: 1000)
+            Issue.record("Expected dial to reject port 0")
+        } catch {
+            #expect(error.localizedDescription.contains("invalid port 0"))
         }
     }
 
