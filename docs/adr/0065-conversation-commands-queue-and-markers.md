@@ -92,14 +92,14 @@ the meantime. Final release or reset invalidates the generation.
 
 ### 9. Queue snapshot decoding
 
-Applies to: `ConversationCommands.decodeQueueSnapshot(_:source:)`, `describeDecodingFailure(_:)`
+Applies to: `ConversationCommands.decodeQueueSnapshot(_:source:)`, `ConversationCommands.DecodedQueue`, `describeDecodingFailure(_:)`
 
 One decoder serves `getQueue` and `queue:updated` (PROTOCOL §5.5). A non-array
-returns nil. Invalid elements are dropped, and valid rows keep their order and
-ids. Logs hold only array positions and error shapes (decoding case and path,
-or the error type), never content or metadata. The optional collection return
-is deliberate: nil preserves the current queue for malformed input, and an
-empty array clears it.
+returns `.malformed`. Invalid elements are dropped, and valid rows keep their
+order and ids. Logs hold only array positions and error shapes (decoding case
+and path, or the error type), never content or metadata. The two cases are
+deliberate: `.malformed` preserves the current queue, and `.messages([])`
+clears it.
 
 ### 10. Send now carries only ids and keeps a re-queued entry
 

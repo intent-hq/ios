@@ -117,7 +117,7 @@ Applies to: `NoteContentPages`
    Cuts fall on Unicode scalar boundaries, not grapheme boundaries, so a cut
    can land inside a multi-scalar emoji; the join restores it.
 2. `readWholeNote` returns the reply in its original shape (`{ note }` or a
-   bare note, which `unwrap` accepts) with the whole `content` and no cut
+   bare note, which `NoteReply` accepts) with the whole `content` and no cut
    markers. If the note changes between pages (`rev`), the read restarts. If
    the pages cannot be joined into exactly `contentBytes`, or a later page
    keeps failing, the first (still cut) reply is returned so callers show it as
@@ -127,7 +127,7 @@ Applies to: `NoteContentPages`
    read's content. The result is whole only when the join is exactly
    `contentBytes`.
 4. `readPage` reads one continuation page with the shared retry policy and
-   returns nil when it keeps failing.
+   returns nil when it keeps failing or the reply is not a note object.
 
 ### 8. PagedSnapshotFiller keeps the previous list while filling
 

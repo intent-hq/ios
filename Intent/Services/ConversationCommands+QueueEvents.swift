@@ -101,9 +101,13 @@ extension ConversationCommands {
 
     struct QueueReadSuperseded: Error {}
 
-    // swiftlint:disable:next discouraged_optional_collection
-    static func decodeQueueSnapshot(_ queue: Any?, source: String) -> [QueuedMessage]? {
-        guard let items = queue as? [Any] else { return nil }
+    enum DecodedQueue {
+        case malformed
+        case messages([QueuedMessage])
+    }
+
+    static func decodeQueueSnapshot(_ queue: Any?, source: String) -> DecodedQueue {
+        guard let items = queue as? [Any] else { return .malformed }
         let decoder = JSONDecoder()
         var messages: [QueuedMessage] = []
         messages.reserveCapacity(items.count)
@@ -127,7 +131,7 @@ extension ConversationCommands {
                 )
             }
         }
-        return messages
+        return .messages(messages)
     }
 
     private static func describeDecodingFailure(_ error: Error) -> String {

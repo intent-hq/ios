@@ -268,5 +268,6 @@ Applies to: `SyncedBackendPublisher`, `SyncedKeychainWriting`
     concurrent writers and keep edits that landed during preparation.
     `sameRows` compares only account and bytes; keychain row order and
     modification-date attributes are not part of the payload.
-11. `readRows` returns nil for an unknown registry and an empty array for a
-    successful empty read.
+11. `readRows` returns `RegistryRows.unknown` for an unknown registry (no
+    access group, or a keychain failure) and `.rows([])` for a successful
+    empty read.
