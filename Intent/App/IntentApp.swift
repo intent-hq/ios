@@ -186,6 +186,7 @@ struct BackendWindowRoot: View {
     @Environment(\.supportsMultipleWindows) private var supportsMultipleWindows
     @Environment(\.openWindow) private var openWindow
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorScheme) private var colorScheme
 
     init(backendID: Binding<BackendID?>, networkAvailability: NetworkAvailability = .shared) {
         _backendID = backendID
@@ -264,10 +265,22 @@ struct BackendWindowRoot: View {
             windowSession.release()
             closeRemovedWindow()
         }
+        .onChange(of: themePreference) { _, _ in
+            liveActivityAppearanceChanged()
+        }
+        .onChange(of: colorScheme) { _, _ in
+            liveActivityAppearanceChanged()
+        }
         .onDisappear {
             windowSession.stopNetworkObservation()
             windowSession.release()
         }
+    }
+
+    private func liveActivityAppearanceChanged() {
+        #if os(iOS)
+        AgentLiveActivityController.shared.appearanceChanged()
+        #endif
     }
 
     private func bindCurrentBackend() {

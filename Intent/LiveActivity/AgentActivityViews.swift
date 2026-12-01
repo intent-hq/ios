@@ -20,21 +20,35 @@ enum AgentActivityStyle {
 
     private static let runningRGB: UInt32 = 0xDDEC61
     private static let runningOnLightRGB: UInt32 = 0x5F6B00
+    private static let lightCardRGB: UInt32 = 0xF5F5F5
     private static let byteMask: UInt32 = 0xFF
     private static let redShift: UInt32 = 16
     private static let greenShift: UInt32 = 8
 
     static let running = color(runningRGB)
-    static let runningOnLight = color(runningOnLightRGB)
 
-    static func running(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? running : runningOnLight
+    static func card(for appearance: AgentActivityAppearance?) -> AgentActivityCard {
+        switch appearance {
+        case .light:
+            AgentActivityCard(
+                background: color(lightCardRGB), foreground: .black, accent: color(runningOnLightRGB), scheme: .light
+            )
+        case .dark, nil:
+            AgentActivityCard(background: .black, foreground: .white, accent: running, scheme: .dark)
+        }
     }
 
     private static func color(_ rgb: UInt32) -> Color {
         let channel = { (shift: UInt32) in Double((rgb >> shift) & byteMask) / Double(byteMask) }
         return Color(red: channel(redShift), green: channel(greenShift), blue: channel(0))
     }
+}
+
+struct AgentActivityCard {
+    let background: Color
+    let foreground: Color
+    let accent: Color
+    let scheme: ColorScheme
 }
 
 extension EnvironmentValues {
@@ -112,9 +126,9 @@ struct AgentActivityMark: View {
 struct AgentActivityLockScreenView: View {
     let state: AgentActivityAttributes.ContentState
     let isStale: Bool
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
+        let card = AgentActivityStyle.card(for: state.appearance)
         VStack(alignment: .leading, spacing: AgentActivityStyle.sectionSpacing) {
             HStack(spacing: AgentActivityStyle.headerSpacing) {
                 AgentActivityMark()
@@ -139,7 +153,9 @@ struct AgentActivityLockScreenView: View {
             }
         }
         .padding(AgentActivityStyle.contentPadding)
-        .environment(\.agentActivityAccent, AgentActivityStyle.running(for: colorScheme))
+        .foregroundStyle(card.foreground)
+        .environment(\.agentActivityAccent, card.accent)
+        .environment(\.colorScheme, card.scheme)
     }
 }
 

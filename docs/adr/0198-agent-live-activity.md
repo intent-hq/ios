@@ -60,17 +60,30 @@ drawn when the last agent finished (its summary under the workspace headline).
 The expanded Dynamic Island shows the headline on the leading edge and rows
 below.
 
-The Lock Screen card is the system card with system text colors, as the Human
-Interface Guidelines recommend: it is light in the light appearance and dark in
-the dark appearance, and it sets no background tint. The accent is the
-`agentActivityAccent` environment value. Its default is `running`, so the
-Dynamic Island, which is always black, stays lime. The Lock Screen view sets it
-to `running(for:)`, which returns `runningOnLight` in the light appearance,
-because lime on a light card is 1.3:1. A fixed black card was tried and dropped
-because it ignores the appearance. A stale card is not dimmed; the "Updated"
-time is its only stale signal, because a card is usually stale exactly when the
-device is idle, and dimming it made the text faint in light theme and close to
-invisible on an idle device.
+The Lock Screen card sets every color itself and takes none from the system.
+`AgentActivityStyle.card(for:)` returns an `AgentActivityCard` (background tint,
+text color, accent, color scheme) for the `appearance` in the content state:
+a light card with black text and an olive accent, or a black card with white
+text and the `running` lime. The view applies the text color, pins the color
+scheme, and passes the accent through the `agentActivityAccent` environment
+value, whose default is `running` so the Dynamic Island, which is always black,
+stays lime.
+
+The system card was tried and dropped. On iOS 27 an idle device draws Live
+Activity content with dark-appearance colors while the system card stays light
+on a light wallpaper, so `.primary` text turned white on a light card and could
+not be read. The color scheme the widget receives is therefore not usable, and
+the app has to say which card to draw.
+
+`appearance` is optional. The app sets it on every publish from the theme
+preference, or from the window scene's interface style when the preference is
+"system", and publishes again when either changes. Content from the push relay
+has no `appearance` and draws the black card, which is readable everywhere. The
+card changes at the next update, not at the moment the device appearance
+changes while the app is in the background.
+
+A stale card is not dimmed; the "Updated" time is its only stale signal, because
+a card is usually stale exactly when the device is idle.
 
 ### 5. The app drives the activity until a machine links to the relay
 

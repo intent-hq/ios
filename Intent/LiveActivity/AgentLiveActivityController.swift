@@ -7,6 +7,7 @@ import UIKit
 final class AgentLiveActivityController {
     static let shared = AgentLiveActivityController()
     static let enabledKey = "liveActivitiesEnabled"
+    static let themePreferenceKey = "appThemePreference"
 
     private static let publishDelay: Duration = .seconds(1)
     private static let staleAfter: TimeInterval = 1800
@@ -73,8 +74,22 @@ final class AgentLiveActivityController {
         }
     }
 
+    func appearanceChanged() {
+        schedulePublish()
+    }
+
     private var isEnabled: Bool {
         UserDefaults.standard.object(forKey: Self.enabledKey) as? Bool ?? true
+    }
+
+    private static var appearance: AgentActivityAppearance {
+        switch UserDefaults.standard.string(forKey: themePreferenceKey) {
+        case "light": return .light
+        case "dark": return .dark
+        default:
+            let scene = UIApplication.shared.connectedScenes.lazy.compactMap { $0 as? UIWindowScene }.first
+            return (scene?.traitCollection ?? .current).userInterfaceStyle == .dark ? .dark : .light
+        }
     }
 
     func detach(_ backendID: BackendID) {
@@ -112,7 +127,9 @@ final class AgentLiveActivityController {
                 store.workspaces.map { AgentActivityContent.Entry(connectionId: backendID.connectionID, workspace: $0) }
             }
         let result = AgentActivityContent.make(from: entries, now: .now)
-        let content = ActivityContent(state: Self.demoState(result.state), staleDate: .now.addingTimeInterval(Self.staleAfter))
+        var state = Self.demoState(result.state)
+        state.appearance = Self.appearance
+        let content = ActivityContent(state: state, staleDate: .now.addingTimeInterval(Self.staleAfter))
 
         let activityState = activityID.flatMap(Self.state(id:))
         if activityState == .dismissed {

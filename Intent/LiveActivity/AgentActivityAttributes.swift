@@ -35,6 +35,15 @@ nonisolated enum AgentActivityNoticeKind: String, Codable, Hashable, Sendable {
     }
 }
 
+nonisolated enum AgentActivityAppearance: String, Codable, Hashable, Sendable {
+    case dark
+    case light
+
+    init(from decoder: any Decoder) throws {
+        self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .dark
+    }
+}
+
 nonisolated struct AgentActivityLink: Equatable, Sendable {
     static let host = "agent"
 
@@ -90,6 +99,7 @@ nonisolated struct AgentActivityAttributes: ActivityAttributes, Sendable {
         var runningCount: Int
         var updatedAt: Double
         var finished: AgentActivityRow?
+        var appearance: AgentActivityAppearance?
 
         var updatedDate: Date { Date(timeIntervalSince1970: updatedAt) }
     }
