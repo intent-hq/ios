@@ -82,8 +82,11 @@ extension ConversationTranscriptView {
         case .none:
             break
         }
-        let appendedUserMessage = newCount > oldCount && oldIDs.last != newIDs.last
-            && viewModel.filteredMessages.last?.role == .user
+        let appendedUserMessage = ConversationTranscriptScrollPolicy.appendClaimsViewport(
+            from: oldIDs,
+            to: newIDs,
+            last: viewModel.filteredMessages.last
+        )
         if appendedUserMessage {
             claimViewportForExplicitFollow(proxy: proxy)
             scrollState.userIsScrolledAway = false
