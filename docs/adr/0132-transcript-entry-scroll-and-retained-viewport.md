@@ -63,6 +63,18 @@ Applies to: `performInitialScroll(proxy:generation:)`
 3. The divider probe runs before `hasInitiallyScrolled` flips, because
    `dividerProbeDelay` is shorter than `initialScrollSettleDelay`. So no
    automatic follow can be queued ahead of this decision.
+4. One `scrollTo` is not enough for a row far from the realized rows. SwiftUI
+   places the target from estimated row heights, and the rows then take their
+   true heights. The divider can stay outside the viewport (ios#677: 139.5
+   points below it, with `positioned=true`). So the settle deadline does not
+   end the entry by time alone. `settleInitialScroll(proxy:generation:retriesRemaining:)`
+   checks `pendingEntryDivider` at each deadline. A measurement of the divider
+   inside the viewport clears it. If it is still set, the transcript repeats
+   the scroll, now against realized rows, and waits one more
+   `initialScrollSettleDelay`. `initialScrollSettleRetryLimit` bounds the
+   repeats, so an entry that can never place its divider still becomes
+   `.positioned`. A gesture clears `pendingEntryDivider`, so no repeat can move
+   the viewport under the user's finger.
 
 ### 6. Short transcripts stay bottom-aligned
 

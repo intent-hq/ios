@@ -2,6 +2,11 @@ import CoreGraphics
 import Foundation
 
 enum ConversationTranscriptScrollPolicy {
+    enum EntrySettleStep: Equatable {
+        case finish
+        case retry
+    }
+
     enum InitialScrollStep: Equatable {
         case perform
         case preserveViewport
@@ -60,6 +65,10 @@ enum ConversationTranscriptScrollPolicy {
         if alreadyPerformed { return .skip }
         if scrollViewResolved || scrollViewWaitElapsed { return entryMetadataReady ? .perform : .preserveViewport }
         return .waitForScrollView
+    }
+
+    static func entrySettleStep(dividerPending: Bool, retriesRemaining: Int) -> EntrySettleStep {
+        dividerPending && retriesRemaining > 0 ? .retry : .finish
     }
 
     static func preservedEntryDistanceToBottom(

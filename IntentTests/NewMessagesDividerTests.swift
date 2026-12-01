@@ -609,6 +609,26 @@ extension ConversationTranscriptScrollPolicyTests {
             entryMetadataReady: false
         ) == .preserveViewport)
     }
+
+    @Test func entryRepeatsTheScrollWhileTheDividerIsUnplacedUpToTheLimit() {
+        typealias Policy = ConversationTranscriptScrollPolicy
+        let limit = Constants.Conversation.Transcript.initialScrollSettleRetryLimit
+        #expect(limit > 0)
+        #expect(Policy.entrySettleStep(dividerPending: true, retriesRemaining: limit) == .retry)
+        #expect(Policy.entrySettleStep(dividerPending: true, retriesRemaining: 1) == .retry)
+        #expect(Policy.entrySettleStep(dividerPending: true, retriesRemaining: 0) == .finish)
+        #expect(Policy.entrySettleStep(dividerPending: false, retriesRemaining: limit) == .finish)
+    }
+
+    @Test func aGestureDuringTheEntrySettleEndsTheRetries() {
+        let state = ConversationTranscriptScrollState()
+        state.pendingEntryDivider = "row-25"
+        state.observeViewportGesture(isInteracting: true)
+        #expect(ConversationTranscriptScrollPolicy.entrySettleStep(
+            dividerPending: state.pendingEntryDivider != nil,
+            retriesRemaining: Constants.Conversation.Transcript.initialScrollSettleRetryLimit
+        ) == .finish)
+    }
 }
 
 extension ConversationTranscriptScrollPolicyTests {
