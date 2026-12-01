@@ -4,20 +4,6 @@ import Synchronization
 import Testing
 
 extension AppCoordinatorTests {
-    @Test func legacyDisconnectedExitUsesNonDestructiveHomeAction() throws {
-        let source = try String(
-            contentsOf: TestSourceInputs.url(for: "Intent/Views/Connection/DisconnectedView.swift"),
-            encoding: .utf8
-        )
-        #expect(source.contains("Button(action: coordinator.onReturnToSavedMachines)"))
-        #expect(source.contains("Text(\"Back to Home\")"))
-        #expect(source.contains(".accessibilityIdentifier(\"disconnected.home\")"))
-        #expect(source.contains("Return to your saved machines without removing this connection."))
-        #expect(!source.contains("onLogOff"))
-        #expect(!source.contains(".disconnect("))
-        #expect(!source.contains("Log Off"))
-    }
-
     @Test(arguments: [nil, .automaticConnection, .manualLogOff] as [ConnectionFailureRetryPolicy?])
     @MainActor func returnHomeKeepsSavedConnectionsAndCredentials(failurePolicy: ConnectionFailureRetryPolicy?) {
         let stored = persistence.upsertConnection(Self.makeConnection(port: 4242))

@@ -38,10 +38,12 @@ Some repository rules cannot be left to SwiftLint alone, because a lint rule can
 8. **Shared lexer.** `SwiftSourceLexer.blankingLiterals(_:)` replaces comment, string (interpolations included) and regex literal bytes with spaces and keeps newlines, so offsets and line numbers survive. It reports `isReliable == false` when a literal or comment never closes. Bracket-pairing scans such as `CopyContextMenuButtonScanner` run on the blanked code.
 9. **State flag budget.** `StateFlagBudgetPolicyTests` counts stored Bool flags and optional `Task` handles per app type, including nested types and types declared in extensions. Several flags that move together usually form an implicit state machine that belongs in an enum. The baseline only goes down.
 10. **Shape isolation (ios#291).** `Shape` conformers are `nonisolated`: SDK 27 declares `Shape` and `path(in:)` nonisolated, so an implicitly main-actor conformer no longer compiles. `ShapeIsolationTests` is itself nonisolated and pins each shape's geometry, so the isolation change cannot alter rendering. Xcode 26 accepts both forms, so the suite is a geometry pin, not a toolchain guard.
+11. **Scope.** Source scanning is for repository-wide rules and for security or privacy boundaries: the suites in this ADR, the diagnostic schema scan in `DiagnosticCoverageTests`, the link allowlist scan in `ExternalLinkTests`, and the modal coverage count in `FloatingComposerPolicyTests`. A test must not assert that one feature's source contains an exact line of code. Such a test fails on a rename and passes when the behavior is wrong. Tests of that kind were deleted on 2026-11-30, including `WorkspaceControlGazeTests` and `DiagnosticExportEntryPointTests`.
 
 ## Consequences
 
 - A policy test that reads a token from a comment breaks when the comment is deleted; the token must live in code or a string.
+- visionOS-only view wiring (gaze hover, glass, ornaments) has no unit test, because the iOS test host cannot run those branches. The visionOS build compiles it. A decision that needs a test moves into a pure type, for example `FloatingComposerPolicy`.
 
 ## Code
 

@@ -196,34 +196,7 @@ struct FloatingComposerPolicyTests {
         #expect(top == nil)
     }
 
-    @Test func transcriptKeepsNoLauncherPaddingUnderTheLastRow() throws {
-        let launcher = try Self.source("Intent/Views/Workspaces/WorkspaceActionLauncher.swift")
-        let column = try Self.source("Intent/Views/Conversation/Transcript/ConversationColumnView.swift")
-        let transcript = try Self.source("Intent/Views/Conversation/Transcript/ConversationTranscriptView+Presentation.swift")
-        #expect(!launcher.contains("LauncherClearance"))
-        #expect(!column.contains("launcherClearance"))
-        #expect(!column.contains("bottomClearance"))
-        #expect(column.contains("accessoryRowsTop: accessoryRowsLauncherTop"))
-        #expect(transcript.components(separatedBy: ".padding(.bottom, Layout.bottomAnchorPadding)").count - 1 == 1)
-        #expect(!transcript.contains("bottomClearance"))
-    }
-
-    // MARK: - Source wiring (visionOS branches cannot run in the iOS test host)
-
-    @Test func visionOSColumnHostsOneComposerInAGlassOrnament() throws {
-        let column = try Self.source("Intent/Views/Conversation/Transcript/ConversationColumnView.swift")
-        let ornament = try Self.source("Intent/Views/Conversation/Composer/FloatingComposerOrnament.swift")
-        #expect(column.components(separatedBy: "MessageInputView(").count - 1 == 2)
-        #expect(column.contains("if composerHost == .inline, !viewModel.showsLoadingState"))
-        #expect(column.contains(".modifier(FloatingComposerOrnament("))
-        #expect(ornament.contains(".ornament("))
-        #expect(ornament.contains(".glassBackgroundEffect(in: shape)"))
-        #expect(ornament.contains("FloatingComposerPolicy.presentation("))
-        #expect(ornament.contains("coverage?.isForemost(depth: layerDepth)"))
-        #expect(ornament.contains("FloatingComposerPolicy.cancelsPhotoImport(from: old, to: new)"))
-        #expect(column.contains("onWithdraw: viewModel.cancelPhotoImport"))
-        #expect(ornament.contains("FloatingComposerPolicy.width(forColumnWidth: columnWidth)"))
-    }
+    // MARK: - Modal coverage rule
 
     @Test(arguments: [
         "Intent/App/RootView.swift",

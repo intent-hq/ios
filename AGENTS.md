@@ -24,6 +24,13 @@
 - `python3 scripts/comment_budget.py check` ratchets per-file comment lines against [scripts/comment-budget.json](scripts/comment-budget.json); new files start at zero. Run `update` after deleting comments; it only lowers the baseline.
 - Burn down a slice with the [/delete-comment skill](.claude/skills/delete-comment/SKILL.md).
 
+## Test value
+
+- Add a test only if a real regression makes it fail: wrong behavior, or a broken protocol, storage, security or repository rule. A test that fails only when code is renamed, moved or reformatted is not a test.
+- Do not assert on the source text of one feature (`source.contains("…")`). Source scanning is only for repository-wide rules and security or privacy boundaries ([ADR 0214](docs/adr/0214-source-policy-tests.md)).
+- For a visionOS-only branch that the iOS test host cannot run, put the decision in a pure type that a test can call; `scripts/xcodebuild.sh build-visionos` covers the wiring.
+- One contract has one owning test at the strongest boundary. Extend its cases; do not restate it at another layer.
+
 ## Platform guards
 
 - Keep visionOS as a destination of the single `Intent` target; every visionOS branch must preserve existing iOS behavior.

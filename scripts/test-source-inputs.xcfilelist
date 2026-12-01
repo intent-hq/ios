@@ -1201,7 +1201,6 @@ $(SRCROOT)/IntentTests/DemoInlineImageFixtureTests.swift
 $(SRCROOT)/IntentTests/DemoScriptMonitorFixturesTests.swift
 $(SRCROOT)/IntentTests/DiagnosticConcurrencyTests.swift
 $(SRCROOT)/IntentTests/DiagnosticCoverageTests.swift
-$(SRCROOT)/IntentTests/DiagnosticExportEntryPointTests.swift
 $(SRCROOT)/IntentTests/DiagnosticExportModelTests.swift
 $(SRCROOT)/IntentTests/DiagnosticExportTests.swift
 $(SRCROOT)/IntentTests/DiagnosticPrivacyTests.swift
@@ -1463,7 +1462,6 @@ $(SRCROOT)/IntentTests/WorkspaceChangesRootRaceTests.swift
 $(SRCROOT)/IntentTests/WorkspaceChangesRootTests.swift
 $(SRCROOT)/IntentTests/WorkspaceChangesStoreRefreshTests.swift
 $(SRCROOT)/IntentTests/WorkspaceChangesStoreTests.swift
-$(SRCROOT)/IntentTests/WorkspaceControlGazeTests.swift
 $(SRCROOT)/IntentTests/WorkspaceCreationDraftTests.swift
 $(SRCROOT)/IntentTests/WorkspaceCreationImagesTests.swift
 $(SRCROOT)/IntentTests/WorkspaceCreationProposalTests.swift
