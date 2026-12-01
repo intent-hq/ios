@@ -104,35 +104,42 @@ struct LiveActivityReconcilerTests {
     @Test func tokenSyncDoesNotSendSpuriousEndedOnColdLaunch() {
         var sync = LiveActivityTokenSync()
         #expect(sync.nextReport == nil)
-        #expect(!sync.reportEnded())
+        let endedChanged = sync.reportEnded()
+        #expect(!endedChanged)
         #expect(sync.nextReport == nil)
     }
 
     @Test func tokenSyncKeepsFailedUploadPendingAndSupportsForcedResend() {
         var sync = LiveActivityTokenSync()
-        #expect(sync.reportToken("tok-1"))
+        let firstQueued = sync.reportToken("tok-1")
+        #expect(firstQueued)
         #expect(sync.nextReport == .token("tok-1"))
         #expect(sync.nextReport?.payload == "tok-1")
 
         #expect(sync.nextReport == .token("tok-1"))
         sync.markAcknowledged(.token("tok-1"))
         #expect(sync.nextReport == nil)
-        #expect(!sync.reportToken("tok-1"))
+        let duplicateQueued = sync.reportToken("tok-1")
+        #expect(!duplicateQueued)
 
-        #expect(sync.reportToken("tok-1", force: true))
+        let forcedQueued = sync.reportToken("tok-1", force: true)
+        #expect(forcedQueued)
         #expect(sync.nextReport == .token("tok-1"))
     }
 
     @Test func tokenSyncOrdersNewTokenAfterEndedAndSupersedesPendingEnded() {
         var sync = LiveActivityTokenSync()
-        #expect(sync.reportToken("tok-1"))
+        let firstQueued = sync.reportToken("tok-1")
+        #expect(firstQueued)
         sync.markAcknowledged(.token("tok-1"))
 
-        #expect(sync.reportEnded())
+        let endedQueued = sync.reportEnded()
+        #expect(endedQueued)
         #expect(sync.nextReport == .ended)
         #expect(sync.nextReport?.payload == nil)
 
-        #expect(sync.reportToken("tok-2"))
+        let replacementQueued = sync.reportToken("tok-2")
+        #expect(replacementQueued)
         #expect(sync.nextReport == .token("tok-2"))
 
         sync.markAcknowledged(.ended)
@@ -144,9 +151,11 @@ struct LiveActivityReconcilerTests {
 
     @Test func tokenSyncResetDropsPendingReportsWhenLeavingRelayMode() {
         var sync = LiveActivityTokenSync()
-        #expect(sync.reportToken("tok-1"))
+        let queued = sync.reportToken("tok-1")
+        #expect(queued)
         sync.reset()
         #expect(sync.nextReport == nil)
-        #expect(!sync.reportEnded())
+        let endedAfterReset = sync.reportEnded()
+        #expect(!endedAfterReset)
     }
 }
