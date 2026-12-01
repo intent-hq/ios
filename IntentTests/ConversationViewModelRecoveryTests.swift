@@ -184,6 +184,52 @@ extension ConversationViewModelTests {
         #expect(viewModel.isPendingQuestionRecoveryLoading == false)
     }
 
+    @Test func recoveredMarkedSetWinsOverQuestionBearingTail() {
+        let viewModel = makeVM()
+        viewModel.store.messages = [
+            textMessage(role: .user, text: "hi", id: "u1"),
+            questionMessage(id: "a-other")
+        ]
+        viewModel.store.pendingQuestionsMessageId = "a1"
+
+        #expect(viewModel.pendingQuestions == nil, "the tail set never stands in for the marked one")
+        #expect(viewModel.isPendingQuestionRecoveryLoading)
+
+        viewModel.store.pendingQuestionRecovery = PendingQuestionRecovery(
+            messageId: "a1",
+            status: .found,
+            message: questionMessage(id: "a1")
+        )
+        #expect(viewModel.pendingQuestions?.messageId == "a1")
+        #expect(viewModel.isPendingQuestionRecoveryLoading == false)
+    }
+
+    @Test func recoveredCopyThatCannotRenderStaysFailClosed() {
+        let cannotRender = [
+            ConversationMessage(
+                id: "a1",
+                role: .assistant,
+                contentBlocks: [questionResourceBlock()],
+                streamingState: .streaming
+            ),
+            ConversationMessage(id: "a1", role: .user, contentBlocks: [questionResourceBlock()]),
+            textMessage(role: .assistant, text: "no questions here", id: "a1")
+        ]
+        for recovered in cannotRender {
+            let viewModel = makeVM()
+            viewModel.store.messages = offPageTranscript()
+            viewModel.store.pendingQuestionsMessageId = "a1"
+            viewModel.store.pendingQuestionRecovery = PendingQuestionRecovery(
+                messageId: "a1",
+                status: .found,
+                message: recovered
+            )
+
+            #expect(viewModel.pendingQuestions == nil)
+            #expect(viewModel.isPendingQuestionRecoveryLoading, "the composer stays withheld")
+        }
+    }
+
     @Test func recoveryLoadingFalseWithoutMarker() {
         let viewModel = makeVM()
         viewModel.store.messages = offPageTranscript()

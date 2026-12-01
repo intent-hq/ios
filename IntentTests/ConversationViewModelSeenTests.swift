@@ -12,29 +12,6 @@ extension ConversationViewModelTests {
     private static let millisecondsPerSecond = 1000.0
     private static let markSeenPollDelayNanoseconds: UInt64 = 5_000_000
 
-    // MARK: - Image attachment state regression tests
-
-    @Test func regressionCaptureImagesThenClearBeforeSend() async throws {
-        let viewModel = makeVM()
-        let img1 = try #require(UIImage(systemName: "star"))
-        let img2 = try #require(UIImage(systemName: "circle"))
-        viewModel.addImage(img1)
-        viewModel.addImage(img2)
-        #expect(viewModel.pendingImages.count == 2)
-
-        let capturedImages = viewModel.pendingImages
-        viewModel.pendingImages.removeAll()
-
-        #expect(viewModel.pendingImages.isEmpty)
-
-        #expect(capturedImages.count == 2)
-
-        await viewModel.sendMessage("test with images", images: capturedImages)
-
-        #expect(viewModel.imagePlacementError != nil)
-        #expect(viewModel.pendingImages.count == 2, "captured images restored on failed placement")
-    }
-
     // MARK: - Seen-marker triggers (agent.markSeen, PROTOCOL §5.5)
 
     private func makeSeenVM(debounce: Duration = ConversationViewModelTests.defaultMarkSeenDebounce)

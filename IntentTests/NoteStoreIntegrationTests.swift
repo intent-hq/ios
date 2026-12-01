@@ -187,14 +187,18 @@ struct NoteStoreIntegrationTests {
         #expect(store.notes.count == 1)
 
         fake.clearRequestLog()
+        store.startObservingEvents(workspaceId: "ws-1")
+        var noteChanges = 0
+        store.onNoteChanged = { noteChanges += 1 }
 
-        fake.deliverEvent(method: "note.updated", params: [
+        fake.deliverEvent(method: "events.event", params: [
             "event": [
                 "type": "note:updated",
                 "workspaceId": "ws-1",
                 "noteId": "note-1"
             ]
         ])
+        try await waitUntil("the legacy event to reach the store") { noteChanges == 1 }
 
         try await expectNever("note.list refetch while live") {
             fake.didCallMethod("note.list")
