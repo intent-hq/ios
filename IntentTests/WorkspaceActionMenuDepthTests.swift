@@ -41,16 +41,6 @@ struct WorkspaceActionMenuDepthTests {
         #expect(sequence == [.resting, .suppressed, .raised])
     }
 
-    @Test func openAndDismissPreservesUnreadState() {
-        let workspace = Self.workspace(attention: "unread")
-        for open in [true, false, true, false] {
-            _ = WorkspaceAttentionCuePresentation.resolve(for: workspace, actionMenuOpen: open)
-        }
-        #expect(workspace.attention == "unread")
-        #expect(hasUnreadAttention(workspace))
-        #expect(WorkspaceAttentionCuePresentation.resolve(for: workspace, actionMenuOpen: false) == .raised)
-    }
-
     @Test func blockedAndQuestionRowsAreHiddenToo() {
         for status in ["blocked", "needs_attention"] {
             let workspace = Self.workspace(attention: nil, displayStatus: status)

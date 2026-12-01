@@ -164,7 +164,7 @@ extension SuggestedPromptsTests {
     @Test func infoStringedLineInsideFenceDoesNotCloseFence() {
         let text = """
         ~~~
-        ```swift
+        ~~~swift
         <!-- suggested-prompts
         Quoted example
         -->

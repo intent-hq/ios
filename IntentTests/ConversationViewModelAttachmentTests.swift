@@ -434,6 +434,7 @@ extension ConversationViewModelTests {
         viewModel.addImage(img2)
         viewModel.removeImage(at: 0)
         #expect(viewModel.pendingImages.count == 1)
+        #expect(viewModel.pendingImages.first === img2)
     }
 
     @Test func removeImageOutOfBoundsIsSafe() throws {

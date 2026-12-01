@@ -445,9 +445,10 @@ extension WorkspaceListViewModelTests {
     @Test func evictionKeepsRecentClaims() {
         let registry = WindowSoundClaimRegistry(capacity: 2)
         let old = UUID()
+        let recent = [UUID(), UUID()]
         #expect(registry.claim(old))
-        #expect(registry.claim(UUID()))
-        #expect(registry.claim(UUID()))
-        #expect(registry.claim(old))
+        #expect(recent.allSatisfy { registry.claim($0) })
+        #expect(recent.allSatisfy { !registry.claim($0) }, "Recent claims survive the eviction")
+        #expect(registry.claim(old), "The oldest claim is evicted")
     }
 }

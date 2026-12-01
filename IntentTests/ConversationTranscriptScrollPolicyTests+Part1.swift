@@ -316,7 +316,8 @@ extension ConversationTranscriptScrollPolicyTests {
 
     @Test func streamingDeltaHonorsFollowGates() {
         #expect(!streamingDelta(hasInitiallyScrolled: false))
-        #expect(!streamingDelta(userIsScrolledAway: true, distanceToBottom: 400))
+        #expect(streamingDelta(distanceToBottom: 40))
+        #expect(!streamingDelta(userIsScrolledAway: true, distanceToBottom: 40))
     }
 
     @Test func streamingDeltaStaysInsideAtBottomBand() {
