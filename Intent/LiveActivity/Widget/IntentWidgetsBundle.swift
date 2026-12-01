@@ -13,8 +13,7 @@ struct AgentLiveActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: AgentActivityAttributes.self) { context in
             AgentActivityLockScreenView(state: context.state, isStale: context.isStale)
-                .activityBackgroundTint(AgentActivityStyle.card)
-                .activitySystemActionForegroundColor(AgentActivityStyle.cardForeground)
+                .activitySystemActionForegroundColor(.primary)
         } dynamicIsland: { context in
             Self.dynamicIsland(for: context.state)
         }

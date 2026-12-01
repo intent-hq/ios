@@ -60,15 +60,17 @@ drawn when the last agent finished (its summary under the workspace headline).
 The expanded Dynamic Island shows the headline on the leading edge and rows
 below.
 
-The Lock Screen card matches the Dynamic Island: `card` is a black background
-tint, `cardForeground` is the text color, the logo mark uses `running` in every
-presentation, and the view pins the dark color scheme.
-With no tint the system draws a glass card whose brightness follows the
-wallpaper, the Liquid Glass setting and the idle display, so the text was faint
-in light theme and close to invisible on an idle device. A fixed card keeps the
-`running` accent readable everywhere. A stale
-card is not dimmed; the "Updated" time is its only stale signal, because a card
-is usually stale exactly when the device is idle.
+The Lock Screen card is the system card with system text colors, as the Human
+Interface Guidelines recommend: it is light in the light appearance and dark in
+the dark appearance, and it sets no background tint. The accent is the
+`agentActivityAccent` environment value. Its default is `running`, so the
+Dynamic Island, which is always black, stays lime. The Lock Screen view sets it
+to `running(for:)`, which returns `runningOnLight` in the light appearance,
+because lime on a light card is 1.3:1. A fixed black card was tried and dropped
+because it ignores the appearance. A stale card is not dimmed; the "Updated"
+time is its only stale signal, because a card is usually stale exactly when the
+device is idle, and dimming it made the text faint in light theme and close to
+invisible on an idle device.
 
 ### 5. The app drives the activity until a machine links to the relay
 
