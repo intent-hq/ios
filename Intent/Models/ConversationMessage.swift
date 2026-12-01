@@ -220,13 +220,25 @@ nonisolated struct QueuedMessage: Identifiable, Codable {
     var hasReportedMessageMetadata: Bool { messageMetadataWasProvided }
 
     var isUserMessage: Bool {
-        let metadata = messageMetadata
+        MessageAuthorship.isFromPerson(messageMetadata)
+    }
+}
+
+nonisolated enum MessageAuthorship {
+    static func isFromPerson(_ metadata: [String: AnyCodable]) -> Bool {
         if metadata["type"]?.stringValue == "question_answers" { return true }
         if metadata["type"]?.stringValue != nil { return false }
         if let fromAgentId = metadata["fromAgentId"]?.stringValue,
            !fromAgentId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return false }
         if metadata["source"]?.stringValue == "system" { return false }
         return true
+    }
+}
+
+nonisolated extension ConversationMessage {
+    var isFromPerson: Bool {
+        guard role == .user, MessageAuthorship.isFromPerson(metadata) else { return false }
+        return contentBlocks.allSatisfy { $0.type != .text || MessageAuthorship.isFromPerson($0.messageMetadata) }
     }
 }
 

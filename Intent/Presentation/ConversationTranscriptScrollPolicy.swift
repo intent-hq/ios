@@ -39,6 +39,10 @@ enum ConversationTranscriptScrollPolicy {
         !oldIDs.isEmpty && newIDs.count > oldIDs.count && newIDs.suffix(oldIDs.count).elementsEqual(oldIDs)
     }
 
+    static func appendClaimsViewport(from oldIDs: [String], to newIDs: [String], last: ConversationMessage?) -> Bool {
+        newIDs.count > oldIDs.count && oldIDs.last != newIDs.last && last?.isFromPerson == true
+    }
+
     private static let historyPrefetchScreenCount: CGFloat = 3
 
     static func isNearHistoryTop(contentOffsetY: CGFloat, topInset: CGFloat, viewportHeight: CGFloat) -> Bool {

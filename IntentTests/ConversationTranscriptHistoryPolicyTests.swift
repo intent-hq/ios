@@ -57,6 +57,60 @@ struct ConversationTranscriptHistoryPolicyTests {
         #expect(!ConversationTranscriptScrollPolicy.isNearHistoryTop(contentOffsetY: 0, topInset: .nan, viewportHeight: 600))
     }
 
+    @Test(arguments: [
+        ["type": "hook_wake", "hookId": "hook-1", "hookName": "Wait for CI"],
+        ["type": "script_monitor_wake", "source": "system"],
+        ["type": "pr_monitor_wake", "repo": "intent-hq/ios"],
+        ["type": "event_notification"],
+        ["type": "agent_message", "fromAgentId": "agent-2"],
+        ["type": "chief_message", "fromAgentId": "agent-3"],
+        ["fromAgentId": "agent-2"],
+        ["source": "system"]
+    ])
+    func automatedUserRowsDoNotClaimTheViewportWhenAppended(metadata: [String: String]) {
+        let fields = metadata.mapValues { AnyCodable($0) }
+        #expect(!appendClaimsViewport(last: userMessage(metadata: fields)))
+        #expect(!appendClaimsViewport(last: userMessage(blockMetadata: fields)))
+    }
+
+    @Test func messagesFromThePersonClaimTheViewportWhenAppended() {
+        #expect(appendClaimsViewport(last: userMessage()))
+        #expect(appendClaimsViewport(last: userMessage(metadata: ["userAppMessageId": AnyCodable("uam-1")])))
+        #expect(appendClaimsViewport(last: userMessage(metadata: [
+            "type": AnyCodable("question_answers"),
+            "answeredQuestionsMessageId": AnyCodable("qm-1")
+        ])))
+    }
+
+    @Test func onlyANewTailRowFromThePersonClaimsTheViewport() {
+        let old = ["assistant", "user"]
+        #expect(!appendClaimsViewport(last: ConversationMessage(id: "reply", role: .assistant), from: old, to: old + ["reply"]))
+        #expect(!appendClaimsViewport(last: userMessage(), from: old, to: ["earlier"] + old))
+        #expect(!appendClaimsViewport(last: userMessage(), from: old, to: ["assistant", "sent"]))
+        #expect(!appendClaimsViewport(last: userMessage(), from: old, to: ["assistant"]))
+        #expect(!appendClaimsViewport(last: nil, from: old, to: old + ["sent"]))
+    }
+
+    private func appendClaimsViewport(
+        last: ConversationMessage?,
+        from oldIDs: [String] = ["assistant"],
+        to newIDs: [String] = ["assistant", "sent"]
+    ) -> Bool {
+        ConversationTranscriptScrollPolicy.appendClaimsViewport(from: oldIDs, to: newIDs, last: last)
+    }
+
+    private func userMessage(
+        metadata: [String: AnyCodable] = [:],
+        blockMetadata: [String: AnyCodable] = [:]
+    ) -> ConversationMessage {
+        ConversationMessage(
+            id: "sent",
+            role: .user,
+            contentBlocks: [ContentBlock(type: .text, text: "Run it again", messageMetadata: blockMetadata)],
+            metadata: metadata
+        )
+    }
+
     private func shouldLoad(
         isNearTop: Bool = true,
         hasInitiallyScrolled: Bool = true,
