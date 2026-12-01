@@ -13,23 +13,46 @@ enum AgentActivityStyle {
     static let dotBaselineOffset: CGFloat = 1
     static let contentPadding: CGFloat = 16
     static let islandInset: CGFloat = 4
-    static let staleOpacity = 0.6
     static let summaryLines = 3
     static let compactSummaryLines = 2
     static let maxRows = 3
     static let markerWidth: CGFloat = 12
 
     private static let runningRGB: UInt32 = 0xDDEC61
+    private static let runningOnLightRGB: UInt32 = 0x5F6B00
+    private static let lightCardRGB: UInt32 = 0xF5F5F5
     private static let byteMask: UInt32 = 0xFF
     private static let redShift: UInt32 = 16
     private static let greenShift: UInt32 = 8
 
     static let running = color(runningRGB)
 
+    static func card(for appearance: AgentActivityAppearance?) -> AgentActivityCard {
+        switch appearance {
+        case .light:
+            AgentActivityCard(
+                background: color(lightCardRGB), foreground: .black, accent: color(runningOnLightRGB), scheme: .light
+            )
+        case .dark, nil:
+            AgentActivityCard(background: .black, foreground: .white, accent: running, scheme: .dark)
+        }
+    }
+
     private static func color(_ rgb: UInt32) -> Color {
         let channel = { (shift: UInt32) in Double((rgb >> shift) & byteMask) / Double(byteMask) }
         return Color(red: channel(redShift), green: channel(greenShift), blue: channel(0))
     }
+}
+
+struct AgentActivityCard {
+    let background: Color
+    let foreground: Color
+    let accent: Color
+    let scheme: ColorScheme
+}
+
+extension EnvironmentValues {
+    @Entry var agentActivityAccent: Color = AgentActivityStyle.running
 }
 
 extension AgentActivityNoticeKind {
@@ -88,14 +111,14 @@ extension AgentActivityAttributes.ContentState {
 }
 
 struct AgentActivityMark: View {
-    var tint: Color?
+    @Environment(\.agentActivityAccent) private var accent
 
     var body: some View {
         Image(.intentDandelion)
             .renderingMode(.template)
             .resizable()
             .scaledToFit()
-            .foregroundStyle(tint ?? .primary)
+            .foregroundStyle(accent)
             .accessibilityHidden(true)
     }
 }
@@ -105,6 +128,7 @@ struct AgentActivityLockScreenView: View {
     let isStale: Bool
 
     var body: some View {
+        let card = AgentActivityStyle.card(for: state.appearance)
         VStack(alignment: .leading, spacing: AgentActivityStyle.sectionSpacing) {
             HStack(spacing: AgentActivityStyle.headerSpacing) {
                 AgentActivityMark()
@@ -129,7 +153,9 @@ struct AgentActivityLockScreenView: View {
             }
         }
         .padding(AgentActivityStyle.contentPadding)
-        .opacity(isStale ? AgentActivityStyle.staleOpacity : 1)
+        .foregroundStyle(card.foreground)
+        .environment(\.agentActivityAccent, card.accent)
+        .environment(\.colorScheme, card.scheme)
     }
 }
 
@@ -137,6 +163,7 @@ struct AgentActivityRowView: View {
     let row: AgentActivityRow
     let showsDetail: Bool
     var style: AgentActivityRowStyle = .running
+    @Environment(\.agentActivityAccent) private var accent
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: AgentActivityStyle.rowSpacing) {
@@ -146,7 +173,7 @@ struct AgentActivityRowView: View {
                         .accessibilityHidden(row.noticeKind != .finished)
                 } else {
                     Circle()
-                        .fill(AgentActivityStyle.running)
+                        .fill(accent)
                         .frame(width: AgentActivityStyle.dotSize, height: AgentActivityStyle.dotSize)
                         .alignmentGuide(.firstTextBaseline) { $0[.bottom] - AgentActivityStyle.dotBaselineOffset }
                 }
@@ -193,11 +220,12 @@ struct AgentActivityRowView: View {
 
 struct AgentActivityNoticeMark: View {
     var kind: AgentActivityNoticeKind = .finished
+    @Environment(\.agentActivityAccent) private var accent
 
     var body: some View {
         Image(systemName: kind.symbol)
             .font(.caption.weight(.bold))
-            .foregroundStyle(AgentActivityStyle.running)
+            .foregroundStyle(accent)
             .accessibilityLabel(kind.label)
     }
 }
@@ -234,7 +262,7 @@ struct AgentActivityExpandedHeadline: View {
 
     var body: some View {
         HStack(spacing: AgentActivityStyle.compactRowSpacing) {
-            AgentActivityMark(tint: AgentActivityStyle.running)
+            AgentActivityMark()
                 .frame(width: AgentActivityStyle.markSize, height: AgentActivityStyle.markSize)
             Text(state.headline)
                 .font(.subheadline.weight(.semibold))
