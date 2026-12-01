@@ -13,18 +13,20 @@ enum AgentActivityStyle {
     static let dotBaselineOffset: CGFloat = 1
     static let contentPadding: CGFloat = 16
     static let islandInset: CGFloat = 4
-    static let staleOpacity = 0.6
     static let summaryLines = 3
     static let compactSummaryLines = 2
     static let maxRows = 3
     static let markerWidth: CGFloat = 12
 
     private static let runningRGB: UInt32 = 0xDDEC61
+    private static let cardRGB: UInt32 = 0x161616
     private static let byteMask: UInt32 = 0xFF
     private static let redShift: UInt32 = 16
     private static let greenShift: UInt32 = 8
 
     static let running = color(runningRGB)
+    static let card = color(cardRGB)
+    static let cardForeground = Color.white
 
     private static func color(_ rgb: UInt32) -> Color {
         let channel = { (shift: UInt32) in Double((rgb >> shift) & byteMask) / Double(byteMask) }
@@ -129,7 +131,8 @@ struct AgentActivityLockScreenView: View {
             }
         }
         .padding(AgentActivityStyle.contentPadding)
-        .opacity(isStale ? AgentActivityStyle.staleOpacity : 1)
+        .foregroundStyle(AgentActivityStyle.cardForeground)
+        .environment(\.colorScheme, .dark)
     }
 }
 
