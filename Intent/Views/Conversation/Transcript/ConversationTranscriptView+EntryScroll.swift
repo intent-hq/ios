@@ -176,10 +176,30 @@ extension ConversationTranscriptView {
         case .perform:
             scrollState.entryScroll = .settling
             performInitialScroll(proxy: proxy, generation: generation)
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + Constants.Conversation.Transcript.initialScrollSettleDelay
-            ) {
-                guard generation == scrollState.initialScrollGeneration else { return }
+            settleInitialScroll(
+                proxy: proxy,
+                generation: generation,
+                retriesRemaining: Constants.Conversation.Transcript.initialScrollSettleRetryLimit
+            )
+        }
+    }
+
+    private func settleInitialScroll(proxy: ScrollViewProxy, generation: Int, retriesRemaining: Int) {
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + Constants.Conversation.Transcript.initialScrollSettleDelay
+        ) {
+            guard generation == scrollState.initialScrollGeneration else { return }
+            let pendingDivider = scrollState.pendingEntryDivider
+            let step = ConversationTranscriptScrollPolicy.entrySettleStep(
+                dividerPending: pendingDivider != nil && pendingDivider == viewModel.newMessagesDividerAnchorId,
+                retriesRemaining: retriesRemaining
+            )
+            traceEvent("EntrySettle", "step=\(step) retriesRemaining=\(retriesRemaining)")
+            switch step {
+            case .retry:
+                performInitialScroll(proxy: proxy, generation: generation)
+                settleInitialScroll(proxy: proxy, generation: generation, retriesRemaining: retriesRemaining - 1)
+            case .finish:
                 scrollState.pendingEntryDivider = nil
                 scrollState.entryScroll = .positioned
             }

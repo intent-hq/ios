@@ -53,6 +53,7 @@ enum ConversationConstants {
         static let initialScrollDelay: Double = 0.1
         static let initialScrollHostingTimeout: Double = 1.0
         static let initialScrollSettleDelay: Double = 0.2
+        static let initialScrollSettleRetryLimit = 3
         static let dividerProbeDelay: Double = 0.15
         static let scrollDebounceMilliseconds = 100
         static let rowHeightSettleMilliseconds = 120
