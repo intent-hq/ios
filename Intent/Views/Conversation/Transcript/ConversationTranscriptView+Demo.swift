@@ -2,27 +2,28 @@ import SwiftUI
 
 extension ConversationTranscriptView {
     var transcriptDemoReport: String {
+        let report = scrollState.followReport
         var follow = ConversationTranscriptScrollPolicy.forcedFollowLandingSummary(
-            outcome: scrollState.lastForcedFollowOutcome,
-            corrections: scrollState.lastForcedFollowCorrections,
+            outcome: report.lastForcedFollowOutcome,
+            corrections: report.lastForcedFollowCorrections,
             endRecovery: unrealizedEndRecoveryDemoReport.summary
         )
-        if scrollState.lastForcedFollowOutcome == nil { follow += " " + unrealizedEndRecoveryDemoReport.summary }
+        if report.lastForcedFollowOutcome == nil { follow += " " + unrealizedEndRecoveryDemoReport.summary }
         let entry = scrollState.entryViewportPreserved ? "preserved" : (hasInitiallyScrolled ? "positioned" : "pending")
         return follow + " entry=\(entry) metadataReady=\(viewModel.isEntryScrollReady)"
-            + " forcedRequested=\(scrollState.hasRequestedForcedFollow) followActive=\(isFollowing)"
-            + " forcedRequests=\(scrollState.forcedFollowRequestCount)"
+            + " forcedRequested=\(report.hasRequestedForcedFollow) followActive=\(isFollowing)"
+            + " forcedRequests=\(report.forcedFollowRequestCount)"
             + " phase=\(isUserInteracting ? "gesture" : "idle")"
             + " workspace=\(viewModel.store.workspaceId ?? "pending")"
             + " historyCount=\(viewModel.filteredMessages.count) historyLoading=\(viewModel.isLoadingOlderMessages) olderAvailable=\(viewModel.hasOlderMessages)"
     }
 
     var unrealizedEndRecoveryDemoReport: ConversationTranscriptScrollPolicy.UnrealizedEndRecoveryReport {
-        scrollState.lastUnrealizedEndRecoveryReport
+        scrollState.followReport.lastUnrealizedEndRecoveryReport
             ?? ConversationTranscriptScrollPolicy.unrealizedEndRecoveryReport(
                 outcome: nil,
-                corrections: scrollState.unrealizedEndRecoveryCorrections,
-                episodes: scrollState.unrealizedEndRecoveryEpisodes,
+                corrections: scrollState.followReport.unrealizedEndRecoveryCorrections,
+                episodes: scrollState.followReport.unrealizedEndRecoveryEpisodes,
                 endRealized: lifecycle.isEndRealized,
                 cancelled: false
             )

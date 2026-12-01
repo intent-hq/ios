@@ -187,7 +187,7 @@ private extension ConversationTranscriptView {
             )
         } action: { _, isNearTop in
             guard lifecycle.isVisible else { return }
-            scrollState.isNearHistoryTop = isNearTop
+            scrollState.historyPaging.isNearTop = isNearTop
             loadOlderMessagesIfNeeded(proxy: proxy)
         }
         .onChange(of: dynamicTypeSize) { _, _ in
@@ -225,7 +225,7 @@ private extension ConversationTranscriptView {
             if newPhase.isUserDriven {
                 takeOverPendingFollowIfGesture(isInteracting: true, proxy: proxy)
                 if hasInitiallyScrolled {
-                    scrollState.hasScrolledForHistory = true
+                    scrollState.historyPaging.hasUserScrolled = true
                     loadOlderMessagesIfNeeded(proxy: proxy)
                 }
             } else {
@@ -264,18 +264,13 @@ private extension ConversationTranscriptView {
         .onDisappear {
             traceSnapshot("disappear")
             send(.viewDisappeared, proxy: proxy)
-            scrollState.olderMessagesTask?.cancel()
-            scrollState.olderMessagesTask = nil
-            scrollState.hasScrolledForHistory = false
-            scrollState.isNearHistoryTop = false
+            scrollState.historyPaging.reset()
             scrollState.suspendViewport()
             scrollState.suspendEntryScroll()
             scrollState.isScrollingToBottom = false
             scrollState.isUserScrollPhase = false
             scrollState.goToEndRequested = false
-            cancelPastEndRePin()
-            cancelDeferredContainerRePin()
-            cancelBottomBandRePin()
+            scrollState.cancelSettleChecks()
             scrollState.trace.stop()
         }
     }

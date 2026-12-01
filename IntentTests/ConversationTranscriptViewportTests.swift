@@ -210,7 +210,7 @@ extension ConversationTranscriptScrollPolicyTests {
         applyViewportEvent(.followFinished(token, .executed(nil)), to: state)
         #expect(!state.isFollowing)
         #expect(changes() == 1, "the demo report must update even when no forced-follow flag changes")
-        #expect(!state.hasRequestedForcedFollow && state.lastForcedFollowOutcome == nil)
+        #expect(!state.followReport.hasRequestedForcedFollow && state.followReport.lastForcedFollowOutcome == nil)
     }
 
     @Test @MainActor func recoveryTerminalKeepsTheActualFollowActiveUntilItsOwnCompletion() throws {
@@ -475,7 +475,7 @@ extension ConversationTranscriptScrollPolicyTests {
         #expect(!state.entryViewportPreserved)
         state.preservePresentedViewport(distanceToBottom: 0)
         #expect(state.entryViewportPreserved && state.hasInitiallyScrolled)
-        #expect(state.lastForcedFollowOutcome == nil && !state.hasRequestedForcedFollow)
+        #expect(state.followReport.lastForcedFollowOutcome == nil && !state.followReport.hasRequestedForcedFollow)
         state.rearmAfterTranscriptEmptied()
         #expect(!state.entryViewportPreserved)
     }
