@@ -735,7 +735,7 @@ directives (`// swiftlint:`, `// periphery:`, `// fixture-protocol-version:`) an
 ### Contributor rules
 
 **Conventional commits** are required (`feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `ci`, `perf`); PR titles are validated in CI.
-See [AGENTS.md](AGENTS.md) for layout, state-modeling and platform-guard policies, source-input
+See [AGENTS.md](AGENTS.md) for layout, state-modeling, test-value and platform-guard policies, source-input
 packaging, focused validation, and issue-reporting requirements. Keep this README
 and those instructions aligned when changing build scripts, dependencies, or CI.
 
