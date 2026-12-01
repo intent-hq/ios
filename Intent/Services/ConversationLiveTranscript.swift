@@ -68,6 +68,7 @@ final class ConversationLiveTranscript {
     @ObservationIgnored var snapshotTimeout = ConversationLiveTranscript.defaultSnapshotTimeout
     @ObservationIgnored var initialRetryDelay = ConversationLiveTranscript.defaultInitialRetryDelay
     @ObservationIgnored var maxRetryDelay = ConversationLiveTranscript.defaultMaxRetryDelay
+    @ObservationIgnored var maxSubscriptionAttempts = ConversationLiveTranscript.defaultMaxSubscriptionAttempts
     @ObservationIgnored var nextRetryDelay: Duration?
     @ObservationIgnored var snapshotTimeoutTask: Task<Void, Never>?
     @ObservationIgnored var retryTask: Task<Void, Never>?
@@ -110,6 +111,7 @@ final class ConversationLiveTranscript {
     static let defaultSnapshotTimeout: Duration = .seconds(defaultSnapshotTimeoutSeconds)
     static let defaultInitialRetryDelay: Duration = .seconds(defaultInitialRetryDelaySeconds)
     static let defaultMaxRetryDelay: Duration = .seconds(defaultMaxRetryDelaySeconds)
+    static let defaultMaxSubscriptionAttempts = 4
 
     init(connectionManager: ConnectionManagerRouting) {
         self.connectionManager = connectionManager
