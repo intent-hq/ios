@@ -100,6 +100,7 @@ check_input_parity() {
 
   if ! actual_sources="$(find "$repo_root/Intent" "$repo_root/IntentTests" "$repo_root/IntentUITests" \
     \( -path "$repo_root/Intent/Resources" -o -path "$repo_root/Intent/Assets.xcassets" \
+      -o -path "$repo_root/Intent/LiveActivity/Widget/Widget.xcassets" \
       -o -path "$repo_root/IntentTests/Fixtures" \) -prune -o \
     -type f -name '*.swift' -print | LC_ALL=C sort)"; then
     warning "SwiftLint diagnostics could not enumerate configured Swift sources; update the sandbox inputs"

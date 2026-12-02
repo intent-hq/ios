@@ -99,7 +99,10 @@ Applies to: `View.pullRequestLinkRouting(inIPadDetail:)`, `EnvironmentValues.ope
 Links to pull requests that a workspace tracks open in the pull request page:
 pushed on the stack, or in the iPad main pane. Other links keep their handler.
 `openPullRequest` opens a pull request page the way tracked links do. It is
-nil outside link routing.
+nil outside link routing. Its value is an `OpenPullRequestAction` that stores
+what it needs (the iPad flag, the coordinator and the pushed-item binding), not
+a closure: SwiftUI cannot compare closures, so a closure in the environment
+invalidates every reader on each update.
 
 ### 11. The iPad rail matches the iPhone page
 
