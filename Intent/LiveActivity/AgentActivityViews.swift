@@ -166,6 +166,7 @@ struct AgentActivityRowView: View {
     @Environment(\.agentActivityAccent) private var accent
 
     var body: some View {
+        let dotBaselineOffset = AgentActivityStyle.dotBaselineOffset
         HStack(alignment: .firstTextBaseline, spacing: AgentActivityStyle.rowSpacing) {
             Group {
                 if style != .running {
@@ -175,7 +176,7 @@ struct AgentActivityRowView: View {
                     Circle()
                         .fill(accent)
                         .frame(width: AgentActivityStyle.dotSize, height: AgentActivityStyle.dotSize)
-                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - AgentActivityStyle.dotBaselineOffset }
+                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - dotBaselineOffset }
                 }
             }
             .frame(width: AgentActivityStyle.markerWidth)
