@@ -149,12 +149,50 @@ final class ConversationTranscriptScrollState {
     var isFollowing: Bool { lifecycleOwnsViewport || isScrollingToBottom }
     @ObservationIgnored var followTasks: [Lifecycle.FollowToken: Task<Void, Never>] = [:]
     @ObservationIgnored var recoveryTasks: [Lifecycle.RecoveryToken: Task<Void, Never>] = [:]
-    @ObservationIgnored var pastEndRePinTask: Task<Void, Never>?
-    @ObservationIgnored var containerRePinTask: Task<Void, Never>?
-    @ObservationIgnored var bottomBandRePinTask: Task<Void, Never>?
-    @ObservationIgnored var olderMessagesTask: Task<Void, Never>?
-    @ObservationIgnored var isNearHistoryTop = false
-    @ObservationIgnored var hasScrolledForHistory = false
+
+    enum SettleCheck: Hashable {
+        case pastEnd
+        case container
+        case bottomBand
+    }
+
+    struct HistoryPaging {
+        var isNearTop = false
+        var hasUserScrolled = false
+        var request: Task<Void, Never>?
+
+        mutating func reset() {
+            request?.cancel()
+            self = Self()
+        }
+    }
+
+    struct FollowReport {
+        var lastForcedFollowOutcome: ConversationTranscriptScrollPolicy.FollowLandingTerminal?
+        var forcedFollowRequestCount = 0
+        var lastForcedFollowCorrections = 0
+        var lastUnrealizedEndRecoveryReport: ConversationTranscriptScrollPolicy.UnrealizedEndRecoveryReport?
+        var unrealizedEndRecoveryEpisodes = 0
+        var unrealizedEndRecoveryCorrections = 0
+
+        var hasRequestedForcedFollow: Bool { forcedFollowRequestCount > 0 }
+
+        mutating func beginForcedFollow() {
+            forcedFollowRequestCount += 1
+            lastForcedFollowOutcome = nil
+            lastForcedFollowCorrections = 0
+        }
+
+        mutating func beginUnrealizedEndRecovery() {
+            unrealizedEndRecoveryEpisodes += 1
+            unrealizedEndRecoveryCorrections = 0
+            lastUnrealizedEndRecoveryReport = nil
+        }
+    }
+
+    @ObservationIgnored var settleChecks: [SettleCheck: Task<Void, Never>] = [:]
+    @ObservationIgnored var historyPaging = HistoryPaging()
+    var followReport = FollowReport()
     var userIsScrolledAway = false
     var isUserScrollPhase = false
     @ObservationIgnored var forcedFollowTakenOverByGesture = false
@@ -184,13 +222,11 @@ final class ConversationTranscriptScrollState {
     var isScrollingToBottom = false
     @ObservationIgnored var goToEndRequested = false
     var lastFollowToBottomAt: TimeInterval?
-    var lastForcedFollowOutcome: ConversationTranscriptScrollPolicy.FollowLandingTerminal?
-    var forcedFollowRequestCount = 0
-    var hasRequestedForcedFollow: Bool { forcedFollowRequestCount > 0 }
-    var lastForcedFollowCorrections = 0
-    var lastUnrealizedEndRecoveryReport: ConversationTranscriptScrollPolicy.UnrealizedEndRecoveryReport?
-    var unrealizedEndRecoveryEpisodes = 0
-    var unrealizedEndRecoveryCorrections = 0
+
+    func cancelSettleChecks() {
+        settleChecks.values.forEach { $0.cancel() }
+        settleChecks.removeAll()
+    }
 
     func preservePresentedViewport(distanceToBottom: CGFloat?) {
         guard !hasInitiallyScrolled else { return }

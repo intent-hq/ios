@@ -66,9 +66,7 @@ extension ConversationTranscriptView {
         case .preserveViewport:
             return
         case .rearmEntryScroll:
-            cancelPastEndRePin()
-            cancelDeferredContainerRePin()
-            cancelBottomBandRePin()
+            scrollState.cancelSettleChecks()
             cancelPendingFollowOnTakeover(proxy: proxy)
             scrollState.rearmAfterTranscriptEmptied()
             return
