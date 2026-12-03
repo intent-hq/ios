@@ -10,6 +10,7 @@ struct WorkspaceChange: Identifiable, Equatable, Sendable {
     let isBinary: Bool
     let agentName: String?
     var hasLineStats = true
+    var branchBase: WorkspaceBranchBase?
 
     static func parse(_ dictionary: [String: Any]) -> Self? {
         guard let id = dictionary["id"] as? String, !id.isEmpty,
@@ -56,10 +57,47 @@ struct WorkspaceChange: Identifiable, Equatable, Sendable {
         )
     }
 
+    static func parseNumstat(_ dictionary: [String: Any], base: WorkspaceBranchBase) -> Self? {
+        guard let path = dictionary["filePath"] as? String, !path.isEmpty,
+              let additions = dictionary["additions"] as? Int, additions >= 0,
+              let deletions = dictionary["deletions"] as? Int, deletions >= 0 else { return nil }
+        return Self(
+            id: "branch:\(path)",
+            path: path,
+            stage: "branch",
+            status: "modified",
+            additions: additions,
+            deletions: deletions,
+            isBinary: false,
+            agentName: nil,
+            branchBase: base
+        )
+    }
+
     private static let statusNames = [
         "M": "modified", "A": "added", "D": "deleted", "R": "renamed",
         "C": "copied", "?": "untracked", "!": "ignored"
     ]
+}
+
+struct WorkspaceBranchBase: Hashable, Sendable {
+    let baseRef: String?
+    let baseCommitSha: String?
+
+    init?(baseRef: String?, baseCommitSha: String?) {
+        let ref = baseRef.flatMap { $0.isEmpty ? nil : $0 }
+        let sha = baseCommitSha.flatMap { $0.isEmpty ? nil : $0 }
+        guard ref != nil || sha != nil else { return nil }
+        self.baseRef = ref
+        self.baseCommitSha = sha
+    }
+
+    var params: [String: Any] {
+        var params: [String: Any] = [:]
+        if let baseRef { params["baseRef"] = baseRef }
+        if let baseCommitSha { params["baseCommitSha"] = baseCommitSha }
+        return params
+    }
 }
 
 struct WorkspaceCommit: Identifiable, Equatable, Sendable {

@@ -62,7 +62,7 @@ struct IPadWorkspaceDetailView: View {
     private func changeTitle(_ destination: WorkspaceChangeDestination) -> String {
         switch destination.content {
         case .commit: "Commit Changes"
-        case let .file(file): file.stage == "staged" ? "Staged Changes" : "Unstaged Changes"
+        case let .file(file): file.diffTitle
         }
     }
 
@@ -77,7 +77,13 @@ struct IPadWorkspaceDetailView: View {
         case let .commit(commit):
             WorkspaceCommitDiffView(loader: loader, commit: commit)
         case let .file(file):
-            WorkspaceFileDiffView(loader: loader, path: file.path, staged: file.stage == "staged", isBinary: file.isBinary)
+            WorkspaceFileDiffView(
+                loader: loader,
+                path: file.path,
+                staged: file.stage == "staged",
+                isBinary: file.isBinary,
+                branchBase: file.branchBase
+            )
         }
     }
 

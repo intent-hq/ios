@@ -6,6 +6,7 @@ import Observation
 @Observable final class WorkspaceChangesStore {
     private(set) var stagedChanges: [WorkspaceChange] = []
     private(set) var unstagedChanges: [WorkspaceChange] = []
+    private(set) var branchChanges: [WorkspaceChange]?
     private(set) var commits: [WorkspaceCommit] = []
     private(set) var loadPhase = LoadPhase.idle
     private(set) var isTruncated = false
@@ -22,6 +23,7 @@ import Observation
 
     private var nextToken: String?
     @ObservationIgnored private var boundarySha: String?
+    @ObservationIgnored var baseRef: String?
     @ObservationIgnored private var workspaceId: String?
     @ObservationIgnored private var revision = 0
     @ObservationIgnored private var registration = 0
@@ -74,6 +76,10 @@ import Observation
             guard owns(requestRevision), !Task.isCancelled else { return }
             let page = try await fetchCommits(workspaceId: workspaceId, root: root)
             guard owns(requestRevision), !Task.isCancelled else { return }
+            let base = root == nil ? WorkspaceBranchBase(baseRef: baseRef, baseCommitSha: page.boundarySha) : nil
+            let branch = await fetchBranchChanges(workspaceId: workspaceId, base: base)
+            guard owns(requestRevision), !Task.isCancelled else { return }
+            branchChanges = branch
             stagedChanges = snapshot.changes.filter { $0.stage == "staged" }
             unstagedChanges = snapshot.changes.filter { $0.stage == "unstaged" }
             isTruncated = snapshot.isTruncated
@@ -144,6 +150,24 @@ import Observation
         return try WorkspaceChangesSnapshot(status, rootId: "primary", trackedChanges: tracked.changes)
     }
 
+    private func fetchBranchChanges(workspaceId: String, base: WorkspaceBranchBase?) async -> [WorkspaceChange]? {
+        guard let base else { return nil }
+        var params = base.params
+        params["workspaceId"] = workspaceId
+        do {
+            let result = try await connectionManager.request("git.numstat", params: params)
+            guard let rows = result as? [[String: Any]] else { throw WorkspaceChangesDecodingError.invalidChanges }
+            let changes = rows.compactMap { WorkspaceChange.parseNumstat($0, base: base) }
+            guard changes.count == rows.count else { throw WorkspaceChangesDecodingError.invalidChanges }
+            return changes
+        } catch {
+            if !(error is CancellationError) {
+                AppLog.workspace.error("[WorkspaceChangesStore] git.numstat failed: \(error)")
+            }
+            return nil
+        }
+    }
+
     private func fetchCommits(
         workspaceId: String,
         root: WorkspaceGitRoot?,
@@ -200,6 +224,7 @@ import Observation
     private func clearRows() {
         stagedChanges = []
         unstagedChanges = []
+        branchChanges = nil
         commits = []
         nextToken = nil
         boundarySha = nil

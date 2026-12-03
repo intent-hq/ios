@@ -45,6 +45,7 @@ extension WorkspaceDetailView {
             WorkspaceChangesView(
                 workspaceId: workspaceId,
                 store: changesStore,
+                baseRef: workspace?.baseRef,
                 pullRequests: workspace.map { current in
                     PullRequestListItem.associated(with: current, monitors: session.prMonitorsStore.monitors(for: workspaceId))
                 } ?? []

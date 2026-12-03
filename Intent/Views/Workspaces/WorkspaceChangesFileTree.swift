@@ -4,6 +4,7 @@ struct WorkspaceChangesFileTree: View {
     let title: String
     let identifier: String
     let files: [WorkspaceChange]
+    var emptyText: String?
     let scope: String
     let onSelect: (WorkspaceChange) -> Void
     @State private var isExpanded = true
@@ -16,7 +17,7 @@ struct WorkspaceChangesFileTree: View {
     var body: some View {
         WorkspaceChangesSection(title: title, count: files.count, identifier: identifier, isExpanded: $isExpanded) {
             if files.isEmpty {
-                Text("No \(title.lowercased()) files")
+                (emptyText.map { Text($0) } ?? Text("No \(title.lowercased()) files"))
                     .interFont(Constants.Typography.bodyS)
                     .foregroundStyle(secondary)
             } else {

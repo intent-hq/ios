@@ -13,6 +13,7 @@ enum WorkspaceChangesLayout {
 struct WorkspaceChangesView: View {
     let workspaceId: String
     let store: WorkspaceChangesStore
+    var baseRef: String?
     var pullRequests: [PullRequestListItem] = []
     @Environment(AppCoordinator.self) private var coordinator
     @Environment(\.openURL) private var openURL
@@ -47,6 +48,14 @@ struct WorkspaceChangesView: View {
             } else if store.hasLoaded {
                 fileSection("Unstaged", identifier: "unstaged", files: store.unstagedChanges)
                 fileSection("Staged", identifier: "staged", files: store.stagedChanges)
+                if let branchChanges = store.branchChanges {
+                    fileSection(
+                        "Diff",
+                        identifier: "branch",
+                        files: branchChanges,
+                        emptyText: baseRef.map { String(localized: "No changes since \($0)") }
+                    )
+                }
                 commitsSection
                 if store.isTruncated {
                     Text("Some changed files could not be listed. Open the desktop app to see all changes.")
@@ -59,6 +68,7 @@ struct WorkspaceChangesView: View {
         .padding(.horizontal, WorkspaceDetailStyle.pageInset)
         .padding(.bottom, WorkspaceDetailStyle.pageInset)
         .task(id: workspaceId) {
+            store.baseRef = baseRef
             await store.startObserving(workspaceId: workspaceId)
         }
         .onReconnect {
@@ -72,6 +82,10 @@ struct WorkspaceChangesView: View {
             selectedCommit = nil
             if coordinator.workspaceChange?.workspaceId == workspaceId { coordinator.workspaceChange = nil }
         }
+        .onChange(of: baseRef) { _, ref in
+            store.baseRef = ref
+            Task { await store.refresh(workspaceId: workspaceId) }
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 Task { await store.refresh(workspaceId: workspaceId) }
@@ -83,9 +97,10 @@ struct WorkspaceChangesView: View {
                     loader: loader,
                     path: file.path,
                     staged: file.stage == "staged",
-                    isBinary: file.isBinary
+                    isBinary: file.isBinary,
+                    branchBase: file.branchBase
                 )
-                .navigationTitle(file.stage == "staged" ? "Staged Changes" : "Unstaged Changes")
+                .navigationTitle(file.diffTitle)
                 .toolbarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
@@ -212,11 +227,17 @@ struct WorkspaceChangesView: View {
         )
     }
 
-    private func fileSection(_ title: String, identifier: String, files: [WorkspaceChange]) -> some View {
+    private func fileSection(
+        _ title: String,
+        identifier: String,
+        files: [WorkspaceChange],
+        emptyText: String? = nil
+    ) -> some View {
         WorkspaceChangesFileTree(
             title: title,
             identifier: identifier,
             files: files,
+            emptyText: emptyText,
             scope: "\(workspaceId):\(store.selectedRootId ?? "")"
         ) { file in
             if coordinator.usesIPadShell {

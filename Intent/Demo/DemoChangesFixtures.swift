@@ -63,6 +63,11 @@ enum DemoChangesFixtures {
             return workingDiff(params: params)
         case "git.commitDetails":
             return commitDetails
+        case "git.numstat":
+            return [
+                ["filePath": "Sources/Analytics.swift", "additions": 1, "deletions": 1],
+                ["filePath": "Tests/AnalyticsTests.swift", "additions": testLineCount, "deletions": 0]
+            ]
         case "git.branchDiff":
             return commitDiff(params: params)
         case "events.subscribe" where (params["replaceGroup"] as? String)?.hasPrefix("ios-changes-") == true:

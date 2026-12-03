@@ -248,7 +248,7 @@ CAPTURES = {
             "ipad-diff-from-sidebar-light", "ipad-diff-from-sidebar-dark",
         ),
         "testChangesTabOpensStagedUnstagedAndCommitDiffs": (
-            "workspace-changes", "unstaged-diff", "commit-diff", "commit-details", "commit-file-search", "commit-file-picker",
+            "workspace-changes", "unstaged-diff", "branch-changes", "branch-diff", "commit-diff", "commit-details", "commit-file-search", "commit-file-picker",
             "commit-files-fit", "commit-files-offscreen",
         ),
         "testSectionsCollapseIndependentlyAndReopen": ("collapsed-changes-sections",),

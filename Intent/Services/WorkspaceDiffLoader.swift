@@ -28,7 +28,33 @@ struct WorkspaceDiffLoader {
     }
 
     func commitPresentation(path: String, hash: String) async throws -> WorkspaceDiffPresentation {
-        let contents = try await commitContents(path: path, hash: hash)
+        try await presentation(try await commitContents(path: path, hash: hash))
+    }
+
+    func branchPresentation(path: String, base: WorkspaceBranchBase) async throws -> WorkspaceDiffPresentation {
+        struct Row: Decodable {
+            let file: String?
+            let oldContent: String?
+            let newContent: String?
+            let truncated: Bool?
+            let oldRef: String?
+            let newRef: String?
+        }
+        var params = base.params
+        params["workspaceId"] = workspaceId
+        params["paths"] = [path]
+        let response = try await connectionManager.request("git.branchDiff", params: params)
+        try Task.checkCancellation()
+        let rows: [Row] = try decode(response)
+        guard let row = rows.first(where: { $0.file == path }) else { return WorkspaceDiffPresentation(hunks: []) }
+        if row.truncated == true, let oldRef = row.oldRef, let newRef = row.newRef {
+            let old = (try? await content(path: path, ref: oldRef)) ?? ""
+            return try await presentation((old, try await content(path: path, ref: newRef)))
+        }
+        return try await presentation((row.oldContent ?? "", row.newContent ?? ""))
+    }
+
+    private func presentation(_ contents: (old: String, new: String)) async throws -> WorkspaceDiffPresentation {
         try Task.checkCancellation()
         let hunks = try await Task.detached(priority: .userInitiated) {
             try WorkspaceDiffBuilder.hunks(old: contents.old, new: contents.new)

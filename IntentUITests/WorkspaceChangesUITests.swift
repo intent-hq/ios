@@ -38,6 +38,14 @@ nonisolated final class WorkspaceChangesUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Staged Changes"].appears(timeout: Fixture.timeout))
         assertDiffLine(in: app, containing: "let staged = true")
         app.buttons["Done"].tap()
+        let branch = app.buttons["changes.file.branch.Sources/Analytics.swift"].firstMatch
+        reveal(branch, in: app)
+        capture(app, name: "branch-changes")
+        branch.tap()
+        XCTAssertTrue(app.navigationBars["Branch Diff"].appears(timeout: Fixture.timeout))
+        assertDiffLine(in: app, containing: "let count = 1")
+        capture(app, name: "branch-diff")
+        app.buttons["Done"].tap()
         let commit = app.staticTexts["feat: add usage analytics"].firstMatch
         reveal(commit, in: app)
         commit.tap()

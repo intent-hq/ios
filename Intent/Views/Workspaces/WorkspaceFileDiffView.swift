@@ -8,6 +8,7 @@ struct WorkspaceFileDiffView: View {
     var staged = false
     var isBinary = false
     var commitHash: String?
+    var branchBase: WorkspaceBranchBase?
     var embedded = false
     var patch: String?
     var showsPath = true
@@ -37,6 +38,7 @@ struct WorkspaceFileDiffView: View {
         let staged: Bool
         let binary: Bool
         let commit: String?
+        let branch: WorkspaceBranchBase?
         let retry: Int
     }
 
@@ -66,6 +68,7 @@ struct WorkspaceFileDiffView: View {
             staged: staged,
             binary: isBinary,
             commit: commitHash,
+            branch: branchBase,
             retry: retry
         )) { await load() }
         .onReconnect { if case .failed = phase { retry += 1 } }
@@ -216,7 +219,8 @@ struct WorkspaceFileDiffView: View {
     private var fullDiff: some View {
         NavigationStack {
             Self(
-                loader: loader, path: path, staged: staged, isBinary: isBinary, commitHash: commitHash, patch: patch
+                loader: loader, path: path, staged: staged, isBinary: isBinary, commitHash: commitHash,
+                branchBase: branchBase, patch: patch
             )
             .navigationTitle("All Changes")
             .toolbarTitleDisplayMode(.inline)
@@ -275,7 +279,9 @@ struct WorkspaceFileDiffView: View {
         guard let loader else { return }
         do {
             let loaded: WorkspaceDiffPresentation
-            if let commitHash {
+            if let branchBase {
+                loaded = try await loader.branchPresentation(path: path, base: branchBase)
+            } else if let commitHash {
                 loaded = try await loader.commitPresentation(path: path, hash: commitHash)
             } else {
                 let hunks = try await loader.workingFile(path: path, staged: staged)
@@ -324,5 +330,15 @@ private struct DiffViewport: ViewModifier {
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .onGeometryChange(for: CGSize.self) { $0.size } action: { viewportSize = $0 }
             .accessibilityIdentifier("changes.diff.scroll")
+    }
+}
+
+extension WorkspaceChange {
+    var diffTitle: String {
+        switch stage {
+        case "staged": String(localized: "Staged Changes")
+        case "branch": String(localized: "Branch Diff")
+        default: String(localized: "Unstaged Changes")
+        }
     }
 }
