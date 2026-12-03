@@ -107,6 +107,23 @@ struct WorkspaceParsingTests {
         #expect(absent.statusImageAssetId == nil)
     }
 
+    @Test func parseWaitingField() {
+        let waitingTrue = WorkspaceStore.parseWorkspace(
+            ["id": "ws-w1", "title": "W", "waiting": true]
+        )
+        #expect(waitingTrue?.waiting == true)
+
+        let waitingFalse = WorkspaceStore.parseWorkspace(
+            ["id": "ws-w2", "title": "W", "waiting": false]
+        )
+        #expect(waitingFalse?.waiting == false)
+
+        let waitingAbsent = WorkspaceStore.parseWorkspace(
+            ["id": "ws-w3", "title": "W"]
+        )
+        #expect(waitingAbsent?.waiting == false)
+    }
+
     @Test func decodeWaitingViaJSONDecoder() throws {
         let decoder = JSONDecoder()
 

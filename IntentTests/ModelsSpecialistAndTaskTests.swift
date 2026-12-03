@@ -45,6 +45,17 @@ extension ModelsTests {
         #expect(specialist.hidden == true)
     }
 
+    @Test func specialistInfoWireDecodesHiddenFalse() throws {
+        let info = SpecialistInfo(wire: [
+            "id": "verifier",
+            "name": "Verifier",
+            "description": "Verifies work",
+            "hidden": false
+        ])
+        let specialist = try #require(info)
+        #expect(specialist.hidden == false)
+    }
+
     @Test func specialistInfoNormalizesLegacyAssistantLabels() throws {
         let specialist = try #require(SpecialistInfo(wire: [
             "id": "chief-of-staff",

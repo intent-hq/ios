@@ -108,6 +108,7 @@ struct ConversationStartupQueueMutationTests {
         defer { refresh.cancel() }
         try await fixture.connection.waitForPendingRequests("agent.getQueue")
         await perform("send-queued", model.store)
+        #expect(model.store.queuedMessages.contains { $0.id == "new" })
         fixture.connection.deliverEvent(method: "event", params: [
             "type": "agent:queue:processing", "workspaceId": ConversationStartupFixture.workspaceId,
             "data": ["agentId": ConversationStartupFixture.parentId, "messageId": "new"]
