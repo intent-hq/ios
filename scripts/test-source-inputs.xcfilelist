@@ -355,6 +355,7 @@ $(SRCROOT)/Intent/LiveActivity/AgentActivityAttributes.swift
 $(SRCROOT)/Intent/LiveActivity/AgentActivityContent.swift
 $(SRCROOT)/Intent/LiveActivity/AgentActivityViews.swift
 $(SRCROOT)/Intent/LiveActivity/AgentLiveActivityController.swift
+$(SRCROOT)/Intent/LiveActivity/LiveActivityReconciler.swift
 $(SRCROOT)/Intent/LiveActivity/Relay
 $(SRCROOT)/Intent/LiveActivity/Relay/PushRelayController.swift
 $(SRCROOT)/Intent/LiveActivity/Relay/RelayClient.swift
@@ -1265,6 +1266,7 @@ $(SRCROOT)/IntentTests/InvitedSessionTLSTests.swift
 $(SRCROOT)/IntentTests/LaunchPhaseTimelineTests.swift
 $(SRCROOT)/IntentTests/LayoutPolicyTests.swift
 $(SRCROOT)/IntentTests/ListLoadPhaseTests.swift
+$(SRCROOT)/IntentTests/LiveActivityReconcilerTests.swift
 $(SRCROOT)/IntentTests/LiveSubscriptionStoreTests.swift
 $(SRCROOT)/IntentTests/LiveSubscriptionTests.swift
 $(SRCROOT)/IntentTests/LocalNotificationServiceTests.swift

@@ -11,6 +11,8 @@ final class PushRelayController {
     private static let methodNotFoundCode = -32_601
     private static let relayNotFoundStatus = 404
     private static let snapshotStaleAfter: TimeInterval = 600
+    private static let tokenSyncMaxAttempts = 3
+    private static let tokenSyncRetryDelay: Duration = .seconds(1)
 
     private let defaults: UserDefaults = .standard
     private var state: RelayLinkState
@@ -23,9 +25,12 @@ final class PushRelayController {
     private var relayOperations: Task<Void, Never>?
     private var pushToken: String?
     private var pushToStartToken: String?
-    private var liveActivity: (id: String, token: String)?
+    private var trackedActivity: (id: String, token: String?)?
     private var observedActivities: Set<String> = []
+    private var retiredActivities: Set<String> = []
+    private var tokenSync = LiveActivityTokenSync()
     private let deviceSync = CoalescedRead()
+    private let activityTokenSync = CoalescedRead()
     private var activeObserver: NSObjectProtocol?
 
     private init() {
@@ -41,11 +46,11 @@ final class PushRelayController {
         Task { [weak self] in
             await Self.pushToStartTokens { token in self?.pushToStartTokenChanged(token) }
         }
-        Task { [weak self] in
-            await Self.activityIDs { id in self?.observeActivity(id: id) }
+        if state.isRelayDriven {
+            reconcileActivities()
         }
-        for activity in Activity<AgentActivityAttributes>.activities {
-            observeActivity(id: activity.id)
+        Task { [weak self] in
+            await Self.activityIDs { id in self?.activityObserved(id: id) }
         }
         activeObserver = NotificationCenter.default.addObserver(
             forName: UIApplication.didBecomeActiveNotification,
@@ -88,6 +93,9 @@ final class PushRelayController {
     }
 
     func preferencesChanged() {
+        if state.isRelayDriven, !isEnabled {
+            endAllRelayActivities()
+        }
         scheduleDeviceSync()
         for connectionId in sessions.keys { linkIfNeeded(connectionId) }
     }
@@ -123,51 +131,15 @@ final class PushRelayController {
     }
 
     private func syncDevice() async {
-        let device = currentDevice()
-        guard let patch = state.devicePatch(for: device), let client = makeClient() else { return }
-        do {
-            try await client.updateDevice(patch)
-            state.sentDevice = patch
-            state.save(to: defaults)
-        } catch {
-            AppLog.notifications.warning("[PushRelay] Device update failed: \(error)")
-        }
-    }
-
-    // MARK: - Live Activity tokens
-
-    private func observeActivity(id: String) {
-        guard observedActivities.insert(id).inserted else { return }
-        Task { [weak self] in
-            await Self.pushTokens(activityID: id) { token in self?.activityTokenChanged(id: id, token: token) }
-        }
-        Task { [weak self] in
-            await Self.waitUntilEnded(activityID: id)
-            self?.activityEnded(id: id)
-        }
-    }
-
-    private func activityTokenChanged(id: String, token: Data) {
-        let hex = token.hexString
-        guard liveActivity?.id != id || liveActivity?.token != hex else { return }
-        liveActivity = (id, hex)
-        sendActivityToken(hex)
-    }
-
-    private func activityEnded(id: String) {
-        observedActivities.remove(id)
-        guard liveActivity?.id == id else { return }
-        liveActivity = nil
-        sendActivityToken(nil)
-    }
-
-    private func sendActivityToken(_ token: String?) {
-        guard let client = makeClient() else { return }
-        Task {
+        await Self.withBackgroundTask(name: "Push relay device sync") {
+            let device = currentDevice()
+            guard let patch = state.devicePatch(for: device), let client = makeClient() else { return }
             do {
-                try await client.setLiveActivityToken(token)
+                try await client.updateDevice(patch)
+                state.sentDevice = patch
+                state.save(to: defaults)
             } catch {
-                AppLog.notifications.warning("[PushRelay] Live Activity token update failed: \(error)")
+                AppLog.notifications.warning("[PushRelay] Device update failed: \(error)")
             }
         }
     }
@@ -225,8 +197,10 @@ final class PushRelayController {
             state.sentDevice = device
             state.save(to: defaults)
             if !wasRelayDriven {
-                AgentLiveActivityController.shared.setRelayDriven(true)
-                if let liveActivity { sendActivityToken(liveActivity.token) }
+                if let endedLocalID = AgentLiveActivityController.shared.setRelayDriven(true) {
+                    retiredActivities.insert(endedLocalID)
+                }
+                reconcileActivities()
             }
             return false
         }
@@ -245,6 +219,10 @@ final class PushRelayController {
         Task { await retryPendingUnlinks() }
         for connectionId in sessions.keys { linkIfNeeded(connectionId) }
         scheduleDeviceSync()
+        if state.isRelayDriven {
+            reconcileActivities()
+            scheduleActivityTokenSync()
+        }
         Task { await applySnapshot() }
     }
 
@@ -253,14 +231,19 @@ final class PushRelayController {
         do {
             let snapshot = try await client.snapshot()
             guard snapshot.contentState.runningCount > 0 else {
-                await Self.endAll()
+                endAllRelayActivities()
                 return
+            }
+            reconcileActivities()
+            guard let id = trackedActivity?.id else { return }
+            if !snapshot.liveActivityActive, let token = trackedActivity?.token {
+                reportActivityToken(token, force: true)
             }
             let content = ActivityContent(
                 state: snapshot.contentState,
                 staleDate: .now.addingTimeInterval(Self.snapshotStaleAfter)
             )
-            await Self.updateAll(content)
+            await Self.update(id: id, content: content)
         } catch {
             AppLog.notifications.warning("[PushRelay] Snapshot failed: \(error)")
         }
@@ -278,9 +261,11 @@ final class PushRelayController {
         guard let key else { throw RelayDeviceKey.LoadError.keyCreationFailed }
         return RelayClient(baseURL: baseURL, signer: key)
     }
+}
 
-    // MARK: - ActivityKit streams
+// MARK: - ActivityKit streams
 
+extension PushRelayController {
     nonisolated private static func pushToStartTokens(_ handle: @MainActor @Sendable (Data) -> Void) async {
         for await token in Activity<AgentActivityAttributes>.pushToStartTokenUpdates {
             await handle(token)
@@ -308,15 +293,169 @@ final class PushRelayController {
         }
     }
 
-    nonisolated private static func endAll() async {
-        for activity in Activity<AgentActivityAttributes>.activities {
-            await activity.end(nil, dismissalPolicy: .immediate)
+    nonisolated private static func currentPushToken(activityID: String) -> Data? {
+        Activity<AgentActivityAttributes>.activities.first { $0.id == activityID }?.pushToken
+    }
+
+    nonisolated private static func update(
+        id: String,
+        content: ActivityContent<AgentActivityAttributes.ContentState>
+    ) async {
+        await Activity<AgentActivityAttributes>.activities.first { $0.id == id }?.update(content)
+    }
+
+    private static func withBackgroundTask<T>(
+        name: String,
+        operation: @MainActor () async -> T
+    ) async -> T {
+        let beginTask: BackgroundTaskManager.BeginTask = { expirationHandler in
+            UIApplication.shared.beginBackgroundTask(
+                withName: name,
+                expirationHandler: expirationHandler
+            )
+        }
+        let task = BackgroundTaskManager(beginTask: beginTask)
+        task.beginIfNeeded()
+        defer { task.endIfNeeded() }
+        return await operation()
+    }
+}
+
+// MARK: - Live Activity reconciliation
+
+extension PushRelayController {
+    private func reconcileActivities(preferredID: String? = nil) {
+        guard state.isRelayDriven else { return }
+        guard isEnabled else {
+            endAllRelayActivities()
+            return
+        }
+        let records = LiveActivityReconciler.currentRecords()
+        let plan = LiveActivityReconciler.reconcile(
+            records,
+            preferredID: preferredID ?? trackedActivity?.id,
+            keepEnded: true,
+            retiredIDs: retiredActivities
+        )
+        if !plan.toEnd.isEmpty {
+            retiredActivities.formUnion(plan.toEnd)
+            let idsToEnd = plan.toEnd
+            Task { await LiveActivityReconciler.end(ids: idsToEnd) }
+        }
+        if let kept = plan.kept, kept.state.isLive {
+            let token = kept.pushToken ?? (trackedActivity?.id == kept.id ? trackedActivity?.token : nil)
+            trackedActivity = (kept.id, token)
+            observeActivity(id: kept.id)
+            if let token {
+                reportActivityToken(token)
+            }
+        } else {
+            let previousID = trackedActivity?.id
+            trackedActivity = nil
+            if let previousID {
+                retiredActivities.insert(previousID)
+                reportActivityEnded()
+            }
         }
     }
 
-    nonisolated private static func updateAll(_ content: ActivityContent<AgentActivityAttributes.ContentState>) async {
-        for activity in Activity<AgentActivityAttributes>.activities {
-            await activity.update(content)
+    private func activityObserved(id: String) {
+        guard state.isRelayDriven else { return }
+        guard isEnabled else {
+            endAllRelayActivities()
+            return
+        }
+        guard !retiredActivities.contains(id) else { return }
+        if trackedActivity?.id == id {
+            observeActivity(id: id)
+            if let token = Self.currentPushToken(activityID: id) {
+                activityTokenChanged(id: id, token: token)
+            }
+            return
+        }
+        reconcileActivities(preferredID: id)
+    }
+
+    private func observeActivity(id: String) {
+        guard observedActivities.insert(id).inserted else { return }
+        Task { [weak self] in
+            await Self.pushTokens(activityID: id) { token in self?.activityTokenChanged(id: id, token: token) }
+        }
+        Task { [weak self] in
+            await Self.waitUntilEnded(activityID: id)
+            self?.activityEnded(id: id)
+        }
+    }
+
+    private func activityTokenChanged(id: String, token: Data) {
+        guard state.isRelayDriven, isEnabled, trackedActivity?.id == id else { return }
+        let hex = token.hexString
+        trackedActivity = (id, hex)
+        reportActivityToken(hex)
+    }
+
+    private func activityEnded(id: String) {
+        observedActivities.remove(id)
+        retiredActivities.insert(id)
+        guard state.isRelayDriven, trackedActivity?.id == id else { return }
+        trackedActivity = nil
+        reconcileActivities()
+        if trackedActivity == nil {
+            reportActivityEnded()
+        }
+    }
+
+    private func endAllRelayActivities() {
+        let records = LiveActivityReconciler.currentRecords()
+        retiredActivities.formUnion(records.map(\.id))
+        trackedActivity = nil
+        tokenSync.reset()
+        activityTokenSync.cancel()
+        Task { await LiveActivityReconciler.endAll() }
+    }
+
+    private func reportActivityToken(_ token: String, force: Bool = false) {
+        if tokenSync.reportToken(token, force: force) {
+            scheduleActivityTokenSync()
+        }
+    }
+
+    private func reportActivityEnded() {
+        if tokenSync.reportEnded() {
+            scheduleActivityTokenSync()
+        }
+    }
+
+    private func scheduleActivityTokenSync() {
+        guard tokenSync.nextReport != nil, activityTokenSync.invalidate() else { return }
+        Task { [weak self] in
+            guard let self else { return }
+            var needsAnother = true
+            while needsAnother {
+                needsAnother = await activityTokenSync.run(
+                    isCurrent: { [weak self] in self?.tokenSync.nextReport != nil },
+                    pass: { [weak self] _ in await self?.syncActivityToken() }
+                )
+            }
+            activityTokenSync.settleScheduled()
+        }
+    }
+
+    private func syncActivityToken() async {
+        await Self.withBackgroundTask(name: "Push relay Live Activity token sync") {
+            for attempt in 0..<Self.tokenSyncMaxAttempts {
+                guard let report = tokenSync.nextReport, let client = makeClient() else { return }
+                do {
+                    try await client.setLiveActivityToken(report.payload)
+                    tokenSync.markAcknowledged(report)
+                    return
+                } catch {
+                    AppLog.notifications.warning("[PushRelay] Live Activity token update failed: \(error)")
+                    guard attempt + 1 < Self.tokenSyncMaxAttempts else { return }
+                    try? await Task.sleep(for: Self.tokenSyncRetryDelay * (attempt + 1))
+                    guard !Task.isCancelled else { return }
+                }
+            }
         }
     }
 }
@@ -339,6 +478,9 @@ extension PushRelayController {
         state.queueUnlink(connectionId: connectionId)
         state.save(to: defaults)
         if !state.isRelayDriven {
+            trackedActivity = nil
+            tokenSync.reset()
+            activityTokenSync.cancel()
             AgentLiveActivityController.shared.setRelayDriven(false)
         }
         if let connection = sessions[connectionId]?.connection, connection.connectionState == .connected {
@@ -368,12 +510,6 @@ extension PushRelayController {
         }
         state.unlinkConfirmed(daemonId: link.daemonId)
         state.save(to: defaults)
-    }
-}
-
-private extension Data {
-    var hexString: String {
-        map { String(format: "%02x", $0) }.joined()
     }
 }
 #endif
