@@ -77,7 +77,7 @@ final class WorkspaceSharingModel {
         return trimmed.hasPrefix("@") ? String(trimmed.dropFirst()) : trimmed
     }
 
-    nonisolated static func inviteLink(from result: [String: Any]) -> InviteLink? {
+    static func inviteLink(from result: [String: Any]) -> InviteLink? {
         guard let text = result["url"] as? String,
               let url = URL(string: text), url.scheme?.lowercased() == "intent" else { return nil }
         let invite = result["invite"] as? [String: Any]
