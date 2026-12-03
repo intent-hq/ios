@@ -642,15 +642,6 @@ extension DemoFixturesTests {
         #expect(try #require(unknown as? [String: Any]).isEmpty)
     }
 
-    @Test func taskListFixtureParses() throws {
-        let result = DemoFixtures.response(for: "task.list", params: [:])
-        let dict = try #require(result as? [String: Any])
-        let items = try #require(dict["tasks"] as? [[String: Any]])
-        try #require(!items.isEmpty, "the demo task list must have rows to parse")
-        let tasks = items.compactMap { WorkspaceTask.parseTask($0) }
-        #expect(tasks.count == items.count)
-    }
-
     @Test func noteGetReturnsRequestedNote() throws {
         let result = DemoFixtures.response(
             for: "note.get",

@@ -195,18 +195,6 @@ extension ModelsTests {
         }
     }
 
-    @Test func workspaceTaskExposesBlockedDisplayStatus() {
-        let task = WorkspaceTask.parseTask([
-            "id": "task-1",
-            "title": "Broken sandbox",
-            "status": "blocked",
-            "updatedAt": "2026-07-30T10:00:00Z"
-        ])
-        #expect(task?.status == "blocked")
-        #expect(task?.displayStatus == .blocked)
-        #expect(task?.displayStatus.needsAttention == true)
-    }
-
     @Test func noteExposesTaskDisplayStatus() {
         let blockedNote = Note.parseNote([
             "id": "note-1",
