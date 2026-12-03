@@ -17,14 +17,14 @@ struct MessageBlockPartitionTests {
 
     @Test func textThenImagesStaysOrdered() {
         let blocks = [textBlock("hello"), imageBlock("YQ=="), imageBlock("Yg==")]
-        let result = MessageView.partitionUserBlocks(blocks)
+        let result = MessageBlockPartitioning.partitionUserBlocks(blocks)
         #expect(result.text.map(\.text) == ["hello"])
         #expect(result.images.map(\.data) == ["YQ==", "Yg=="])
     }
 
     @Test func imagesBeforeTextArePartitionedAfter() {
         let blocks = [imageBlock("YQ=="), textBlock("hello")]
-        let result = MessageView.partitionUserBlocks(blocks)
+        let result = MessageBlockPartitioning.partitionUserBlocks(blocks)
         #expect(result.text.map(\.text) == ["hello"])
         #expect(result.images.map(\.data) == ["YQ=="])
     }
@@ -37,7 +37,7 @@ struct MessageBlockPartitionTests {
             textBlock("two"),
             imageBlock("Yw==")
         ]
-        let result = MessageView.partitionUserBlocks(blocks)
+        let result = MessageBlockPartitioning.partitionUserBlocks(blocks)
         #expect(result.text.map(\.text) == ["one", "two"])
         #expect(result.images.map(\.data) == ["YQ==", "Yg==", "Yw=="])
     }
@@ -49,7 +49,7 @@ struct MessageBlockPartitionTests {
             ContentBlock(type: .code, text: "let x = 1"),
             imageBlock()
         ]
-        let result = MessageView.partitionUserBlocks(blocks)
+        let result = MessageBlockPartitioning.partitionUserBlocks(blocks)
         #expect(result.text.count == 1)
         #expect(result.images.count == 1)
         #expect(result.files.count == 1, "file blocks render as chips, not dropped")
@@ -61,13 +61,13 @@ struct MessageBlockPartitionTests {
             textBlock("hello"),
             fileBlock("a.txt")
         ]
-        let result = MessageView.partitionUserBlocks(blocks)
+        let result = MessageBlockPartitioning.partitionUserBlocks(blocks)
         #expect(result.text.map(\.text) == ["hello"])
         #expect(result.files.map(\.fileName) == ["b.pdf", "a.txt"])
     }
 
     @Test func emptyBlocksYieldEmptyPartitions() {
-        let result = MessageView.partitionUserBlocks([])
+        let result = MessageBlockPartitioning.partitionUserBlocks([])
         #expect(result.text.isEmpty)
         #expect(result.images.isEmpty)
         #expect(result.videos.isEmpty)
@@ -128,12 +128,12 @@ struct MessagePlainTextContentTests {
             ContentBlock(type: .image, data: "aGk=", mimeType: "image/png"),
             ContentBlock(type: .text, text: "outro")
         ]
-        #expect(MessageView.plainTextContent(from: blocks) == "intro\n\nlet x = 1\n\noutro")
+        #expect(MessageBlockPartitioning.plainTextContent(from: blocks) == "intro\n\nlet x = 1\n\noutro")
     }
 
     @Test func replacesContextTokensWithTitles() {
         let blocks = [ContentBlock(type: .text, text: "see @context[linear|AU-1|Fix crash] please")]
-        #expect(MessageView.plainTextContent(from: blocks) == "see Fix crash please")
+        #expect(MessageBlockPartitioning.plainTextContent(from: blocks) == "see Fix crash please")
     }
 
     @Test func stripsSupervisorTagsAndDropsEmptiedBlocks() {
@@ -141,7 +141,7 @@ struct MessagePlainTextContentTests {
             ContentBlock(type: .text, text: "<supervisor>internal</supervisor>hello"),
             ContentBlock(type: .text, text: "<supervisor>only internal</supervisor>")
         ]
-        #expect(MessageView.plainTextContent(from: blocks) == "hello")
+        #expect(MessageBlockPartitioning.plainTextContent(from: blocks) == "hello")
     }
 
     @Test func stripsHookWakePrefixAndStateNote() {
@@ -158,7 +158,7 @@ struct MessagePlainTextContentTests {
                 text: "[Background hook \"CI watcher\"] Checks passed.\n\n[This hook has now fired and is retired.]"
             )
         ]
-        #expect(MessageView.plainTextContent(from: blocks, hookWake: attribution) == "Checks passed.")
+        #expect(MessageBlockPartitioning.plainTextContent(from: blocks, hookWake: attribution) == "Checks passed.")
     }
 
     @Test func stripsPrMonitorWakePrefix() {
@@ -169,12 +169,12 @@ struct MessagePlainTextContentTests {
             url: nil
         )
         let blocks = [ContentBlock(type: .text, text: "[PR monitor intent-hq/ios#7] PR was approved.")]
-        #expect(MessageView.plainTextContent(from: blocks, prWake: attribution) == "PR was approved.")
+        #expect(MessageBlockPartitioning.plainTextContent(from: blocks, prWake: attribution) == "PR was approved.")
     }
 
     @Test func imageOnlyBlocksYieldEmptyString() {
         let blocks = [ContentBlock(type: .image, data: "aGk=", mimeType: "image/png")]
-        #expect(MessageView.plainTextContent(from: blocks).isEmpty)
+        #expect(MessageBlockPartitioning.plainTextContent(from: blocks).isEmpty)
     }
 
     // MARK: - User-row copy (mirrors what the row renders)
@@ -186,7 +186,7 @@ struct MessagePlainTextContentTests {
             ContentBlock(type: .file, fileName: "a.txt"),
             ContentBlock(type: .image, data: "aGk=", mimeType: "image/png")
         ]
-        #expect(MessageView.userCopyText(from: blocks) == "hello")
+        #expect(MessageBlockPartitioning.userCopyText(from: blocks) == "hello")
     }
 
     @Test func userCopyStripsHookWakePrefix() {
@@ -198,7 +198,7 @@ struct MessagePlainTextContentTests {
             postWakeState: .unreported
         )
         let blocks = [ContentBlock(type: .text, text: "[Background hook \"CI watcher\"] Checks passed.")]
-        #expect(MessageView.userCopyText(from: blocks, hookWake: attribution) == "Checks passed.")
+        #expect(MessageBlockPartitioning.userCopyText(from: blocks, hookWake: attribution) == "Checks passed.")
     }
 
     // MARK: - Assistant-row copy (mirrors what the row renders)
@@ -207,7 +207,7 @@ struct MessagePlainTextContentTests {
         let blocks = [
             ContentBlock(type: .text, text: "<group:Setup>\nreading files\n</group>\nAll done.")
         ]
-        #expect(MessageView.assistantCopyText(from: blocks) == "reading files\n\nAll done.")
+        #expect(MessageBlockPartitioning.assistantCopyText(from: blocks) == "reading files\n\nAll done.")
     }
 
     @Test func assistantCopyStripsProtocolBlocksLikeDisplay() {
@@ -216,7 +216,7 @@ struct MessagePlainTextContentTests {
             ContentBlock(type: .text, text: "<agent_digest>internal digest</agent_digest>"),
             ContentBlock(type: .text, text: "<!-- plain comment -->tail")
         ]
-        #expect(MessageView.assistantCopyText(from: blocks) == "Answer.\n\ntail")
+        #expect(MessageBlockPartitioning.assistantCopyText(from: blocks) == "Answer.\n\ntail")
     }
 
     @Test func assistantCopyStripsLeadingBrowserCompleteMarker() {
@@ -229,7 +229,7 @@ struct MessagePlainTextContentTests {
             ContentBlock(type: .text, text: "Use `::browser-complete{title=\"x\"}` to finish.")
         ]
         #expect(
-            MessageView.assistantCopyText(from: blocks)
+            MessageBlockPartitioning.assistantCopyText(from: blocks)
                 == "[Watch the demo](https://example.com). Done.\n\nWatch it.\n\n"
                 + "Use `::browser-complete{title=\"x\"}` to finish."
         )
@@ -237,7 +237,7 @@ struct MessagePlainTextContentTests {
 
     @Test func assistantCopyKeepsUnterminatedBrowserCompleteMarker() {
         let blocks = [ContentBlock(type: .text, text: "::browser-complete{title=\"Played\nNext line")]
-        #expect(MessageView.assistantCopyText(from: blocks) == "::browser-complete{title=\"Played\nNext line")
+        #expect(MessageBlockPartitioning.assistantCopyText(from: blocks) == "::browser-complete{title=\"Played\nNext line")
     }
 
     @Test func assistantCopyStripsSuggestedPromptsSpanningTextBlocks() {
@@ -246,7 +246,7 @@ struct MessagePlainTextContentTests {
             ContentBlock(type: .text, text: "sts\n-->\n"),
             ContentBlock(type: .text, text: "tail")
         ]
-        #expect(MessageView.assistantCopyText(from: blocks) == "Answer.\n\ntail")
+        #expect(MessageBlockPartitioning.assistantCopyText(from: blocks) == "Answer.\n\ntail")
     }
 
     @Test func assistantCopyKeepsCodeAndSkipsToolBlocks() {
@@ -256,7 +256,7 @@ struct MessagePlainTextContentTests {
             ContentBlock(type: .code, text: "let x = 1"),
             ContentBlock(type: .thinking, text: "hmm")
         ]
-        #expect(MessageView.assistantCopyText(from: blocks) == "intro\n\nlet x = 1")
+        #expect(MessageBlockPartitioning.assistantCopyText(from: blocks) == "intro\n\nlet x = 1")
     }
 
     @Test func assistantCopyRemovesEmptyRepeatedPromptOpenersAfterImage() {
@@ -265,7 +265,7 @@ struct MessagePlainTextContentTests {
             ContentBlock(type: .text, text: body + "\n<!-- suggested-prompts\n<!-- suggested-"),
             ContentBlock(type: .text, text: "prompts\nShow the recording screen.\nShow the mobile layout.\n-->")
         ]
-        #expect(MessageView.assistantCopyText(from: blocks) == body)
+        #expect(MessageBlockPartitioning.assistantCopyText(from: blocks) == body)
     }
 }
 
@@ -277,7 +277,7 @@ struct AgentMessagePreviewTests {
                 text: "# Task Title\n\nLong kickoff body   with\tspacing.\n- item one\n- item two"
             )
         ]
-        #expect(MessageView.agentMessagePreview(from: blocks)
+        #expect(MessageBlockPartitioning.agentMessagePreview(from: blocks)
             == "# Task Title Long kickoff body with spacing. - item one - item two")
     }
 
@@ -286,7 +286,7 @@ struct AgentMessagePreviewTests {
             ContentBlock(type: .text, text: "first block"),
             ContentBlock(type: .text, text: "second block")
         ]
-        #expect(MessageView.agentMessagePreview(from: blocks) == "first block second block")
+        #expect(MessageBlockPartitioning.agentMessagePreview(from: blocks) == "first block second block")
     }
 
     @Test func stripsSupervisorTagsAndReplacesContextTokens() {
@@ -296,7 +296,7 @@ struct AgentMessagePreviewTests {
                 text: "<supervisor>internal</supervisor>see @context[linear|AU-1|Fix crash] please"
             )
         ]
-        #expect(MessageView.agentMessagePreview(from: blocks) == "see Fix crash please")
+        #expect(MessageBlockPartitioning.agentMessagePreview(from: blocks) == "see Fix crash please")
     }
 
     @Test func nonTextBlocksYieldEmptyPreview() {
@@ -304,11 +304,11 @@ struct AgentMessagePreviewTests {
             ContentBlock(type: .image, data: "aGk=", mimeType: "image/png"),
             ContentBlock(type: .code, text: "let hidden = true")
         ]
-        #expect(MessageView.agentMessagePreview(from: blocks).isEmpty)
+        #expect(MessageBlockPartitioning.agentMessagePreview(from: blocks).isEmpty)
     }
 
     @Test func emptyBlocksYieldEmptyPreview() {
-        #expect(MessageView.agentMessagePreview(from: []).isEmpty)
+        #expect(MessageBlockPartitioning.agentMessagePreview(from: []).isEmpty)
     }
 }
 
