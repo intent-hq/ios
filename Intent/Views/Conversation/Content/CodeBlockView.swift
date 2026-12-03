@@ -4,7 +4,7 @@ struct CodeBlockView: View {
     let code: String
     let language: String?
     @Environment(\.assistantMessageStreaming) private var isStreaming
-    @State private var copied = false
+    @State private var copyConfirmation = CopyConfirmation()
     @ScaledMetric(relativeTo: .caption) private var copyIconSide: CGFloat = 12
 
     var body: some View {
@@ -26,6 +26,7 @@ struct CodeBlockView: View {
         }
         .background(Constants.Colors.CodeBlock.background)
         .clipShape(RoundedRectangle(cornerRadius: Constants.Conversation.CodeBlock.cornerRadius))
+        .hidesCopyConfirmation($copyConfirmation)
         .contextMenu {
             Button {
                 HapticManager.impact(.light)
@@ -48,12 +49,12 @@ struct CodeBlockView: View {
                 copyCode()
             } label: {
                 HStack(spacing: Constants.Conversation.CodeBlock.copyLabelSpacing) {
-                    Image(copied ? .check : .copy)
+                    Image(copyConfirmation.isShown ? .check : .copy)
                         .resizable()
                         .scaledToFit()
                         .frame(width: copyIconSide, height: copyIconSide)
                         .accessibilityHidden(true)
-                    Text(copied ? "Copied" : "Copy")
+                    Text(copyConfirmation.isShown ? "Copied" : "Copy")
                         .interFont(Constants.Typography.subtextXXS)
                 }
                 .font(.caption)
@@ -81,11 +82,6 @@ struct CodeBlockView: View {
     private func copyCode() {
         HapticManager.impact(.light)
         UIPasteboard.general.string = code
-        copied = true
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + Constants.Conversation.CodeBlock.copyConfirmationDuration
-        ) {
-            copied = false
-        }
+        copyConfirmation.show()
     }
 }

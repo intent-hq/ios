@@ -430,6 +430,7 @@ $(SRCROOT)/Intent/Views/Agents/AgentHistoryList.swift
 $(SRCROOT)/Intent/Views/Agents/AgentHistoryRow.swift
 $(SRCROOT)/Intent/Views/Agents/AgentRowView.swift
 $(SRCROOT)/Intent/Views/Components/AssistantLaunchButton.swift
+$(SRCROOT)/Intent/Views/Components/CopyConfirmation.swift
 $(SRCROOT)/Intent/Views/Components/EdgeDrawer.swift
 $(SRCROOT)/Intent/Views/Components/EdgeDrawerGesture.swift
 $(SRCROOT)/Intent/Views/Components/ForEach+Snapshots.swift
