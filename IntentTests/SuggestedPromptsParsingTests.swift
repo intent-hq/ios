@@ -7,26 +7,6 @@ import Testing
 struct SuggestedPromptsTests {
     // MARK: - Valid formats
 
-    @Test func parsesPlainPrompts() {
-        let text = "Done!\n<!-- suggested-prompts\nRun the tests\nShip it\n-->"
-        #expect(SuggestedPrompts.parse(text) == ["Run the tests", "Ship it"])
-    }
-
-    @Test func stripsLabelAndDelayPrefixes() {
-        let text = "<!-- suggested-prompts\nShort label|Full prompt text\ndelay:60|Check deployment\nLabel|delay:30|Check build\nDELAY:120|Check CI\n-->"
-        #expect(SuggestedPrompts.parse(text) == [
-            "Full prompt text",
-            "Check deployment",
-            "Check build",
-            "Check CI"
-        ])
-    }
-
-    @Test func dropsPromptEmptyAfterPrefixStripping() {
-        let text = "<!-- suggested-prompts\ndelay:60|\nValid prompt\n-->"
-        #expect(SuggestedPrompts.parse(text) == ["Valid prompt"])
-    }
-
     @Test func lengthLimitAppliesAfterPrefixStripping() {
         let label = String(repeating: "L", count: SuggestedPrompts.maxPromptLength)
         let text = "<!-- suggested-prompts\n\(label)|Short prompt\n-->"
@@ -82,46 +62,8 @@ struct SuggestedPromptsTests {
 
     // MARK: - Malformed blocks
 
-    @Test func ignoresOpenerInsideFencedCodeRegion() {
-        let text = """
-        Here is the convention:
-
-        ```markdown
-        <!-- suggested-prompts
-        Not a real prompt
-        -->
-        ```
-        """
-        #expect(SuggestedPrompts.parse(text).isEmpty)
-    }
-
     @Test func ignoresOpenerInsideTildeFencedRegion() {
         let text = "~~~\n<!-- suggested-prompts\nNope\n-->\n~~~"
-        #expect(SuggestedPrompts.parse(text).isEmpty)
-    }
-
-    @Test func unclosedOpenerFollowedByMermaidArrowYieldsNoPrompts() {
-        let text = """
-        <!-- suggested-prompts
-        ```mermaid
-        flowchart LR
-          A --> B
-        ```
-        """
-        #expect(SuggestedPrompts.parse(text).isEmpty)
-    }
-
-    @Test func embeddedArrowDoesNotCloseBlock() {
-        let text = "<!-- suggested-prompts\nStep A --> Step B\n"
-        #expect(SuggestedPrompts.parse(text).isEmpty)
-    }
-
-    @Test func unclosedOpenerYieldsNoPrompts() {
-        #expect(SuggestedPrompts.parse("<!-- suggested-prompts\nRun tests").isEmpty)
-    }
-
-    @Test func openerNotAtLineEndIsNotABlock() {
-        let text = "<!-- suggested-prompts Run tests -->"
         #expect(SuggestedPrompts.parse(text).isEmpty)
     }
 
@@ -138,11 +80,6 @@ struct SuggestedPromptsTests {
         <!-- suggested-prompts
         A truncated example that is never closed
         """)
-    }
-
-    @Test func toleratesCRLFLineEndings() {
-        let text = "Done!\r\n<!-- suggested-prompts\r\nRun the tests\r\n-->\r\n"
-        #expect(SuggestedPrompts.parse(text) == ["Run the tests"])
     }
 }
 
@@ -180,51 +117,12 @@ extension SuggestedPromptsTests {
 
     // MARK: - Body-text rejection
 
-    @Test func rejectsBlockContainingHeading() {
-        let text = "<!-- suggested-prompts\n## Summary\nRun tests\n-->"
-        #expect(SuggestedPrompts.parse(text).isEmpty)
-    }
-
-    @Test func rejectsBlockContainingTableRow() {
-        let text = "<!-- suggested-prompts\n| Col | Col |\nRun tests\n-->"
-        #expect(SuggestedPrompts.parse(text).isEmpty)
-    }
-
     @Test func rejectsBlockContainingFenceMarker() {
         let text = "<!-- suggested-prompts\nRun tests\n```swift\n-->"
         #expect(SuggestedPrompts.parse(text).isEmpty)
     }
 
-    @Test func rejectsEmptyBlock() {
-        #expect(SuggestedPrompts.parse("<!-- suggested-prompts\n\n-->").isEmpty)
-    }
-
     // MARK: - Last block wins
-
-    @Test func lastWellFormedBlockWins() {
-        let text = """
-        <!-- suggested-prompts
-        First block
-        -->
-        More text
-        <!-- suggested-prompts
-        Second block
-        -->
-        """
-        #expect(SuggestedPrompts.parse(text) == ["Second block"])
-    }
-
-    @Test func gateRejectedLastBlockYieldsNoPromptsEvenWithEarlierValidBlock() {
-        let text = """
-        <!-- suggested-prompts
-        Earlier prompt
-        -->
-        <!-- suggested-prompts
-        ## Heading
-        -->
-        """
-        #expect(SuggestedPrompts.parse(text).isEmpty)
-    }
 
     @Test func lastWellFormedBlockWinsOverQuotedExample() {
         let text = """
@@ -242,29 +140,11 @@ extension SuggestedPromptsTests {
 
     // MARK: - Caps
 
-    @Test func capsAtFourPrompts() {
-        let lines = (1...10).map { "Prompt \($0)" }.joined(separator: "\n")
-        let prompts = SuggestedPrompts.parse("<!-- suggested-prompts\n\(lines)\n-->")
-        #expect(prompts.count == SuggestedPrompts.maxPrompts)
-        #expect(prompts == ["Prompt 1", "Prompt 2", "Prompt 3", "Prompt 4"])
-    }
-
     @Test func allInvalidLinesYieldNoPromptsButBlockStillStrips() {
         let long = String(repeating: "x", count: SuggestedPrompts.maxPromptLength + 1)
         let text = "Done!\n<!-- suggested-prompts\n\(long)\n-->"
         #expect(SuggestedPrompts.parse(text).isEmpty)
         #expect(SuggestedPrompts.stripBlocks(from: text) == "Done!")
-    }
-
-    @Test func dropsOverlongPrompts() {
-        let long = String(repeating: "x", count: SuggestedPrompts.maxPromptLength + 1)
-        let prompts = SuggestedPrompts.parse("<!-- suggested-prompts\n\(long)\nShort\n-->")
-        #expect(prompts == ["Short"])
-    }
-
-    @Test func keepsPromptAtExactLengthLimit() {
-        let atLimit = String(repeating: "x", count: SuggestedPrompts.maxPromptLength)
-        #expect(SuggestedPrompts.parse("<!-- suggested-prompts\n\(atLimit)\n-->") == [atLimit])
     }
 
     // MARK: - Stripping

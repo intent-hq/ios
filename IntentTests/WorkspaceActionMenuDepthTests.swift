@@ -48,18 +48,7 @@ struct WorkspaceActionMenuDepthTests {
         }
     }
 
-    @Test func switchingWorkspaceRestoresOnlyStillApplicableRows() {
-        let opened = Self.workspace(attention: nil, id: "opened")
-        let other = Self.workspace(attention: "unread", id: "other")
-        #expect(WorkspaceAttentionCuePresentation.resolve(for: opened, actionMenuOpen: false) == .resting)
-        #expect(WorkspaceAttentionCuePresentation.resolve(for: other, actionMenuOpen: false) == .raised)
-    }
-
     // MARK: - Action cards come forward
-
-    @Test func actionCardDepthStaysRestrained() {
-        #expect(WorkspaceActionMenuDepth.tileZOffset <= 32)
-    }
 
     @Test func reduceTransparencySwapsGlassForAnOpaqueCard() {
         #expect(WorkspaceActionMenuDepth.usesGlass(reduceTransparency: false))

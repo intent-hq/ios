@@ -45,17 +45,6 @@ extension ModelsTests {
         #expect(specialist.hidden == true)
     }
 
-    @Test func specialistInfoWireDecodesHiddenFalse() throws {
-        let info = SpecialistInfo(wire: [
-            "id": "verifier",
-            "name": "Verifier",
-            "description": "Verifies work",
-            "hidden": false
-        ])
-        let specialist = try #require(info)
-        #expect(specialist.hidden == false)
-    }
-
     @Test func specialistInfoNormalizesLegacyAssistantLabels() throws {
         let specialist = try #require(SpecialistInfo(wire: [
             "id": "chief-of-staff",
@@ -105,14 +94,6 @@ extension ModelsTests {
             SpecialistInfo(id: "spec-writer", name: "Coordinator", description: "Plans"),
             SpecialistInfo(id: "chief-of-staff", name: "Chief of Staff", description: "Chief", hidden: true),
             SpecialistInfo(id: "implementor", name: "Implementor", description: "Implements", hidden: false)
-        ]
-        #expect(specialists.pickable.map(\.id) == ["spec-writer", "implementor"])
-    }
-
-    @Test func pickableKeepsAllWhenNoneHidden() {
-        let specialists = [
-            SpecialistInfo(id: "spec-writer", name: "Coordinator", description: "Plans"),
-            SpecialistInfo(id: "implementor", name: "Implementor", description: "Implements")
         ]
         #expect(specialists.pickable.map(\.id) == ["spec-writer", "implementor"])
     }

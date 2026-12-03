@@ -13,13 +13,6 @@ struct ScriptWatchPills: View {
             }
         }
         .transaction { $0.animation = nil }
-        .background {
-            #if DEBUG
-            if DemoMode.isEnabled, LaunchOptions.current.contains("--demo-script-monitor-hit-probe") {
-                DemoIPadPaneGeometry(identifier: "script-monitors")
-            }
-            #endif
-        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("script-monitors-status")
     }

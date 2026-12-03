@@ -196,13 +196,4 @@ struct SyncedBackendRegistry {
             return .available(keyOrder.compactMap { newestByKey[$0] })
         }
     }
-
-    func listLiveBackends(now: Date = Date()) -> SyncedBackendRegistryList {
-        switch listBackends(now: now) {
-        case .unavailable(let reason):
-            return .unavailable(reason)
-        case .available(let records):
-            return .available(records.filter { !$0.deleted })
-        }
-    }
 }

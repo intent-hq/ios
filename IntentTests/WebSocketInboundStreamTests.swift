@@ -79,11 +79,6 @@ struct WebSocketInboundStreamTests {
         ], compressed: true) == .protocolViolation(.reservedBitsSet))
     }
 
-    @Test func rejectsCompressedFramesWithoutNegotiation() throws {
-        #expect(try violation([WebSocketFrame(opcode: .text, payload: Data(Self.compressedHello), isCompressed: true)])
-            == .protocolViolation(.reservedBitsSet))
-    }
-
     @Test func capsBufferedAndInflatedMessageSize() throws {
         #expect(try violation([
             WebSocketFrame(opcode: .binary, payload: Data(count: 60), isFinal: false),

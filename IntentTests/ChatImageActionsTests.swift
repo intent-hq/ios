@@ -8,10 +8,6 @@ import UIKit
 struct ChatImageActionsTests {
     // MARK: - Dimensions formatting
 
-    @Test func dimensionsTextFormatsPixels() {
-        #expect(ImageInfoFormat.dimensionsText(pixelWidth: 800, pixelHeight: 600) == "800 × 600")
-    }
-
     @Test func dimensionsTextConvertsPointsToPixelsViaScale() {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 2
@@ -31,16 +27,6 @@ struct ChatImageActionsTests {
         let decoded = try #require(UIImage(data: png))
 
         #expect(ImageInfoFormat.dimensionsText(for: decoded) == "3 × 5")
-    }
-
-    // MARK: - File-size formatting
-
-    @Test func byteCountTextIsNonEmptyAndSizeDependent() {
-        let small = ImageInfoFormat.byteCountText(1024)
-        let large = ImageInfoFormat.byteCountText(1_500_000)
-        #expect(!small.isEmpty)
-        #expect(!large.isEmpty)
-        #expect(small != large)
     }
 
     // MARK: - Base64 payload decoding

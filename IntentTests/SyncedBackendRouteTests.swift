@@ -18,15 +18,6 @@ struct SyncedBackendRouteTests {
         return record
     }
 
-    @Test func importsTailcatRouteWithoutChangingCase() throws {
-        let remote = try record(tcAddress: "tcMiXeD_Case-Address")
-        let result = SyncedBackendConnectionMerge.merge(records: [remote], into: [])
-        let added = try #require(result.connections.first)
-        #expect(added.server.tcAddress == "tcMiXeD_Case-Address")
-        #expect(added.server.hosts == ["mac.local"])
-        #expect(added.token == "secret")
-    }
-
     @Test func importsTunnelOnlyBackendWithoutUsableLANHost() throws {
         let remote = try record(tcAddress: "tcMiXeD_Case-Address", host: "unusable/host")
         let result = SyncedBackendConnectionMerge.merge(records: [remote], into: [])

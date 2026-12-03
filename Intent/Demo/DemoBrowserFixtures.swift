@@ -2,7 +2,6 @@
 import Foundation
 
 enum DemoBrowserFixtures {
-    private static let scrollScriptCount = 10
     private static var scriptRuntimes: [String: [String: [String: Any]]] = [:]
     private static var removedScripts: [String: Set<String>] = [:]
 
@@ -24,11 +23,7 @@ enum DemoBrowserFixtures {
         if LaunchOptions.current.contains("--demo-repo-scripts"),
            let response = DemoRepositoryScriptFixtures.response(for: method, params: params) { return response }
         if LaunchOptions.current.contains("--demo-scripts"),
-           let response = scriptResponse(
-               for: method,
-               params: params,
-               longList: LaunchOptions.current.contains("--demo-long-script-list")
-           ) { return response }
+           let response = scriptResponse(for: method, params: params) { return response }
         switch method {
         case "browser.syncTabs":
             return ["drop": [String]()]
@@ -65,25 +60,20 @@ enum DemoBrowserFixtures {
         }
     }
 
-    static func scriptResponse(for method: String, params: [String: Any], longList: Bool = false) -> Any? {
+    static func scriptResponse(for method: String, params: [String: Any]) -> Any? {
         guard let workspaceId = params["workspaceId"] as? String else { return nil }
         let scriptId = params["scriptId"] as? String ?? ""
-        var definitions = [
+        let definitions = [
             ("demo-server", "Web server", "npm run dev", "service"),
             ("demo-check", "Check project", "npm run check", "command")
         ]
-        if longList {
-            definitions += (0..<scrollScriptCount).map { index in
-                ("demo-scroll-script-\(index)", "Completed check \(index + 1)", "echo checked", "command")
-            }
-        }
         switch method {
         case "script.list":
             return [
                 "scripts": definitions.filter { !removedScripts[workspaceId, default: []].contains($0.0) }.map { id, name, command, mode in
                     [
                         "id": id, "workspaceId": workspaceId, "name": name, "command": command, "mode": mode,
-                        "runtime": scriptRuntimes[workspaceId]?[id] ?? initialRuntime(scriptId: id, longList: longList)
+                        "runtime": scriptRuntimes[workspaceId]?[id] ?? Self.idleRuntime
                     ] as [String: Any]
                 }
             ]
@@ -95,7 +85,7 @@ enum DemoBrowserFixtures {
             scriptRuntimes[workspaceId, default: [:]][scriptId] = runtime
             return ["ok": true, "scriptId": scriptId]
         case "script.status":
-            return scriptRuntimes[workspaceId]?[scriptId] ?? initialRuntime(scriptId: scriptId, longList: longList)
+            return scriptRuntimes[workspaceId]?[scriptId] ?? Self.idleRuntime
         case "script.stop":
             scriptRuntimes[workspaceId, default: [:]][scriptId] = ["status": "exited", "exitCode": 0, "restartCount": 0]
             return ["ok": true, "scriptId": scriptId]
@@ -108,11 +98,6 @@ enum DemoBrowserFixtures {
         }
     }
 
-    private static func initialRuntime(scriptId: String, longList: Bool) -> [String: Any] {
-        if longList, scriptId.hasPrefix("demo-scroll-script-") {
-            return ["status": "exited", "exitCode": 0, "restartCount": 0]
-        }
-        return ["status": "idle", "restartCount": 0]
-    }
+    private static var idleRuntime: [String: Any] { ["status": "idle", "restartCount": 0] }
 }
 #endif

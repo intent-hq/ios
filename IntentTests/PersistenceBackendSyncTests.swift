@@ -9,7 +9,9 @@ struct PersistenceBackendSyncTests {
         let store = try BackendSyncTestStore()
         defer { store.cleanUp() }
         let local = BackendSyncFixtures.local()
-        #expect(store.manager.savePairing(server: local.server, token: local.token))
+        let saved = store.manager.upsertConnectionWithOutcome(StoredConnection(server: local.server, token: local.token))
+        #expect(saved.persisted)
+        #expect(store.manager.setActiveConnection(id: saved.connection.id))
         store.manager.publishPendingBackends()
         #expect(store.cloud.writeCount == 0)
         #expect(store.manager.activeConnection()?.principal == nil)

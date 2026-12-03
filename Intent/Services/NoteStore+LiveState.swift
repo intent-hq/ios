@@ -113,7 +113,6 @@ extension NoteStore {
             if !liveSubscription.isLive, let workspaceId {
                 queueEventRefresh(workspaceId: workspaceId)
             }
-            onNoteChanged?()
             if eventType != "note:created" {
                 for continuation in noteChangeContinuations.values {
                     continuation.yield()

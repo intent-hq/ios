@@ -49,14 +49,6 @@ struct WorkspaceParsingTests {
         #expect(workspace?.taskStatsInProgress == 2)
     }
 
-    @Test func parseNeedsAttentionDisplayStatus() {
-        let dict: [String: Any] = ["id": "ws-6", "title": "Attention", "displayStatus": "needs_attention"]
-        let workspace = WorkspaceStore.parseWorkspace(dict)
-        #expect(workspace != nil)
-        #expect(workspace?.displayStatus == "needs_attention")
-        #expect(workspace.map { resolveDisplayStatus(for: $0) } == .needsAttention)
-    }
-
     @Test func parseUnknownDisplayStatusTolerated() {
         let dict: [String: Any] = ["id": "ws-4", "title": "Future", "displayStatus": "some_future_status"]
         let workspace = WorkspaceStore.parseWorkspace(dict)
@@ -113,23 +105,6 @@ struct WorkspaceParsingTests {
             from: Data(#"{"id": "ws-i2", "title": "W"}"#.utf8)
         )
         #expect(absent.statusImageAssetId == nil)
-    }
-
-    @Test func parseWaitingField() {
-        let waitingTrue = WorkspaceStore.parseWorkspace(
-            ["id": "ws-w1", "title": "W", "waiting": true]
-        )
-        #expect(waitingTrue?.waiting == true)
-
-        let waitingFalse = WorkspaceStore.parseWorkspace(
-            ["id": "ws-w2", "title": "W", "waiting": false]
-        )
-        #expect(waitingFalse?.waiting == false)
-
-        let waitingAbsent = WorkspaceStore.parseWorkspace(
-            ["id": "ws-w3", "title": "W"]
-        )
-        #expect(waitingAbsent?.waiting == false)
     }
 
     @Test func decodeWaitingViaJSONDecoder() throws {

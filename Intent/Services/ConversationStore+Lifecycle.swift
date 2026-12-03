@@ -257,10 +257,6 @@ extension ConversationStore {
 
     // MARK: - Slim block hydration (agent.getMessageBlock, PROTOCOL §5.5)
 
-    func isBlockHydrated(messageId: String, blockId: String) -> Bool {
-        liveTranscript.isBlockHydrated(messageId: messageId, blockId: blockId)
-    }
-
     func hydratingBlockIds(forMessage messageId: String) -> Set<String> {
         liveTranscript.hydratingBlockIds(forMessage: messageId)
     }

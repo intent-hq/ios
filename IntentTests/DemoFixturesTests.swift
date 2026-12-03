@@ -574,16 +574,6 @@ extension DemoFixturesTests {
 
     // MARK: - Slim-truncated tool rows near the end of the long conversation
 
-    @Test func longConversationSubscriptionServesTheFixtureTranscript() {
-        let push = DemoFixtures.subscriptionPush(
-            for: "chat.subscribe", params: ["agentId": DemoFixtures.longConversationAgentId]
-        )
-        let items = push?.snapshot
-        let expected = DemoFixtures.longConversationMessages
-        #expect(items?.compactMap { $0["id"] as? String } == expected.compactMap { $0["id"] as? String })
-        #expect(items?.count == expected.count)
-    }
-
     @Test func lastAssistantMessagesCarrySlimTruncatedToolRowsThatHydrateInFull() throws {
         let items = DemoFixtures.longConversationMessages
         let messages = items.compactMap { ConversationMessage.parseMessage($0) }

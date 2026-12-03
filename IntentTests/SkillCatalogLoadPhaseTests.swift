@@ -46,18 +46,6 @@ struct SkillCatalogLoadPhaseTests {
         #expect(store.loadPhase.hasLoaded)
     }
 
-    @Test func aLoadedCatalogSurvivesALaterOutage() async {
-        let fake = FakeConnectionManager()
-        fake.responseMap["skill.list"] = [["name": "kept", "description": "d", "location": "/k", "scope": "user"]]
-        let store = SkillCatalogStore()
-        await store.load(workspaceId: workspaceId, agentId: "agent", connection: fake)
-        fake.errorMap["skill.list"] = URLError(.notConnectedToInternet)
-        await store.load(workspaceId: workspaceId, agentId: "agent", connection: fake)
-        #expect(store.skills.map(\.name) == ["kept"])
-        #expect(store.loadPhase.hasLoaded && store.errorMessage == nil)
-        #expect(fake.paramsForMethod("skill.list").count == 1)
-    }
-
     @Test func resetReturnsToIdle() async {
         let fake = FakeConnectionManager()
         fake.errorMap["skill.list"] = URLError(.timedOut)

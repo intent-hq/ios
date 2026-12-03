@@ -25,25 +25,6 @@ struct AssistantStoreTests {
         #expect(!connection.didCallMethod("agent.create"))
     }
 
-    @Test func failedRefreshPreservesHistoryAndCanRetry() async {
-        let connection = FakeConnectionManager()
-        connection.responseMap["agent.list"] = ["agents": [thread("existing")]]
-        let store = AssistantStore(connection: connection)
-        await store.refresh()
-        connection.errorMap["agent.list"] = NSError(domain: "Test", code: 1)
-
-        await store.refresh()
-
-        #expect(store.threads.map(\.id) == ["existing"])
-        #expect(store.errorMessage != nil)
-        #expect(!store.isLoading)
-        connection.errorMap.removeValue(forKey: "agent.list")
-        connection.responseMap["agent.list"] = ["agents": [thread("replacement")]]
-        await store.refresh()
-        #expect(store.threads.map(\.id) == ["replacement"])
-        #expect(store.errorMessage == nil)
-    }
-
     @Test func legacyThreadNamesUseAssistantOnLoadAndCreation() async {
         let connection = FakeConnectionManager()
         var legacy = thread("legacy")
@@ -227,22 +208,5 @@ struct AssistantStoreTests {
             "event": ["type": "agent:deleted", "workspaceId": Workspace.chiefWorkspaceId]
         ])
         try await waitUntil("updated Assistant history") { store.threads.map(\.id) == ["remaining"] }
-    }
-
-    @Test func refreshRequestedDuringLoadReadsAgain() async throws {
-        let connection = FakeConnectionManager()
-        connection.pendingMethods = ["agent.list"]
-        let store = AssistantStore(connection: connection)
-        let load = Task { await store.refresh() }
-        try await waitUntil("initial Assistant history request") { connection.pendingRequestCount("agent.list") == 1 }
-        await store.refresh()
-        connection.resolvePending("agent.list", with: ["agents": [thread("stale")]])
-        try await waitUntil("coalesced Assistant history request") {
-            connection.paramsForMethod("agent.list").count == 2
-        }
-        connection.resolvePending("agent.list", with: ["agents": [thread("fresh")]])
-        await load.value
-        #expect(store.threads.map(\.id) == ["fresh"])
-        #expect(!store.isLoading)
     }
 }

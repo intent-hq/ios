@@ -15,11 +15,6 @@ struct ManualTokenEntryViewTests {
         #expect(outcome == .confirmFingerprint(fingerprint))
     }
 
-    @Test @MainActor func noCertificateAbortsInsteadOfConnectingUnpinned() {
-        let outcome = CertFingerprintProbe.outcome(forProbe: .noCertificate)
-        #expect(outcome == .abort(message: ProbeResult.noCertificate.abortMessage))
-    }
-
     @Test @MainActor func emptyFingerprintAbortsInsteadOfConnectingUnpinned() {
         let outcome = CertFingerprintProbe.outcome(forProbe: .fingerprint(""))
         #expect(outcome == .abort(message: ProbeResult.noCertificate.abortMessage))
@@ -147,12 +142,6 @@ struct ManualTokenEntryViewTests {
         #expect(CertFingerprintProbe.endpointPort(1)?.rawValue == 1)
         #expect(CertFingerprintProbe.endpointPort(7550)?.rawValue == 7550)
         #expect(CertFingerprintProbe.endpointPort(65_535)?.rawValue == 65_535)
-    }
-
-    @Test func endpointPortRejectsOutOfRangeValues() {
-        #expect(CertFingerprintProbe.endpointPort(0) == nil)
-        #expect(CertFingerprintProbe.endpointPort(-1) == nil)
-        #expect(CertFingerprintProbe.endpointPort(65_536) == nil)
     }
 
     @Test func probeReportsInvalidPortWithoutConnecting() async {

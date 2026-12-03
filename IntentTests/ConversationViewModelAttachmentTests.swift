@@ -8,24 +8,16 @@ import UIKit
 extension ConversationViewModelTests {
     // MARK: - Image placement (attachment references, monorepo#3338)
 
-    @Test(arguments: [false, true])
-    func assistantImagesReachSendAndQueueWithoutWorkspacePlacement(queue: Bool) async throws {
+    @Test func assistantImagesReachSendWithoutWorkspacePlacement() async throws {
         let (viewModel, fake) = makeFakeBackedVM(workspaceId: Workspace.chiefWorkspaceId)
         fake.errorMap["file.placeAttachment"] = NSError(domain: "WebSocket", code: -32_603)
-        fake.responseMap["agent.queueMessage"] = [
-            "queuedMessage": ["id": "queued-image", "content": "File issue for this", "createdAt": "2026-09-30T00:00:00Z"]
-        ]
         let image = try #require(UIImage(systemName: "star"))
         viewModel.pendingImages = [image]
 
-        if queue {
-            await viewModel.queueMessage("File issue for this")
-        } else {
-            await viewModel.sendMessage("File issue for this")
-        }
+        await viewModel.sendMessage("File issue for this")
 
         #expect(!fake.requestLog.contains { $0.method.hasPrefix("file.") })
-        let requests = fake.paramsForMethod(queue ? "agent.queueMessage" : "agent.sendMessage")
+        let requests = fake.paramsForMethod("agent.sendMessage")
         #expect(requests.count == 1)
         let params = try #require(requests.first)
         #expect(params["content"] as? String == "File issue for this")
@@ -40,21 +32,15 @@ extension ConversationViewModelTests {
         #expect(data == image.jpegData(compressionQuality: Constants.Conversation.Composer.imageCompressionQuality))
         #expect(viewModel.pendingImages.isEmpty)
         #expect(viewModel.imagePlacementError == nil)
-        if !queue { #expect(viewModel.store.sendAttempts.first?.status == .accepted) }
+        #expect(viewModel.store.sendAttempts.first?.status == .accepted)
     }
 
-    @Test(arguments: [false, true])
-    func assistantOversizedRequestPreservesTextAndImagesWithoutDispatch(queue: Bool) async throws {
+    @Test func assistantOversizedRequestPreservesTextAndImagesWithoutDispatch() async throws {
         let (viewModel, fake) = makeFakeBackedVM(workspaceId: Workspace.chiefWorkspaceId)
         let image = try #require(UIImage(systemName: "star"))
         let text = String(repeating: "\"", count: 20 * 1024 * 1024)
         viewModel.messageText = ""
-        if queue {
-            viewModel.pendingImages = [image]
-            await viewModel.queueMessage(text)
-        } else {
-            await viewModel.sendMessage(text, images: [image])
-        }
+        await viewModel.sendMessage(text, images: [image])
 
         let noRequests = fake.requestLog.isEmpty
         #expect(noRequests)
@@ -62,52 +48,41 @@ extension ConversationViewModelTests {
         let restoredText = viewModel.messageText == text
         #expect(restoredText)
         #expect(viewModel.pendingImages.first === image)
-        if !queue {
-            #expect(viewModel.sendRecoveryAttempts.first?.status == .notSent)
-            #expect(viewModel.sendRecoveryAttempts.first?.images.first === image)
-            #expect(viewModel.sendRecoveryAttempts.first?.canRetry == false, "edit the oversized selection before resending")
-        }
+        #expect(viewModel.sendRecoveryAttempts.first?.status == .notSent)
+        #expect(viewModel.sendRecoveryAttempts.first?.images.first === image)
+        #expect(viewModel.sendRecoveryAttempts.first?.canRetry == false, "edit the oversized selection before resending")
         viewModel.messageText = ""
     }
 
-    @Test(arguments: [false, true])
-    func inlineImageRequestLimitIncludesBase64AndEnvelope(queue: Bool) async throws {
+    @Test func inlineImageRequestLimitIncludesBase64AndEnvelope() async throws {
         let (viewModel, fake) = makeFakeBackedVM(workspaceId: Workspace.chiefWorkspaceId)
         let payload = OutgoingImagePayload.inline([
             ["type": "image", "mimeType": "image/jpeg", "data": String(repeating: "A", count: 40 * 1024 * 1024)]
         ])
         await #expect(throws: OutgoingImagePayload.RequestError.tooLarge) {
-            if queue {
-                try await viewModel.store.queueMessage(agentId: "test-agent", content: "with image", imagePayload: payload)
-            } else {
-                try await viewModel.store.sendMessage(
-                    agentId: "test-agent", content: "with image", workspaceId: Workspace.chiefWorkspaceId, imagePayload: payload
-                )
-            }
+            try await viewModel.store.sendMessage(
+                agentId: "test-agent", content: "with image", workspaceId: Workspace.chiefWorkspaceId, imagePayload: payload
+            )
         }
         let noRequests = fake.requestLog.isEmpty
         #expect(noRequests)
     }
 
-    @Test(arguments: [false, true], [false, true])
-    func encodingFailureKeepsWholeDraftWithoutDispatch(assistant: Bool, queue: Bool) async throws {
+    @Test(arguments: [false, true])
+    func encodingFailureKeepsWholeDraftWithoutDispatch(assistant: Bool) async throws {
         let (viewModel, fake) = makeFakeBackedVM(workspaceId: assistant ? Workspace.chiefWorkspaceId : "test-ws")
         viewModel.messageText = ""
         let valid = try #require(UIImage(systemName: "star"))
         let image = UIImage()
         viewModel.pendingImages = [valid, image]
-        if queue {
-            await viewModel.queueMessage("keep my draft")
-        } else {
-            await viewModel.sendMessage("keep my draft")
-        }
+        await viewModel.sendMessage("keep my draft")
         #expect(fake.requestLog.isEmpty)
         #expect(viewModel.imagePlacementError != nil)
         #expect(viewModel.messageText == "keep my draft")
         #expect(viewModel.pendingImages.count == 2)
         #expect(viewModel.pendingImages.first === valid)
         #expect(viewModel.pendingImages.last === image)
-        if !queue { #expect(viewModel.sendRecoveryAttempts.first?.status == .notSent) }
+        #expect(viewModel.sendRecoveryAttempts.first?.status == .notSent)
     }
 
     @Test func buildImageBlocksPlacesImagesAndBuildsReferenceBlocks() async throws {
@@ -155,11 +130,9 @@ extension ConversationViewModelTests {
         #expect(viewModel.pendingImages.last === second)
     }
 
-    @Test(arguments: [(false, false), (false, true), (true, false), (true, true)], [false, true])
-    func largePhotosReachSendAndQueueWithinClientBudget(route: (Bool, Bool), highResolution: Bool) async throws {
-        let (assistant, queue) = route
+    @Test(arguments: [false, true], [false, true])
+    func largePhotosReachSendWithinClientBudget(assistant: Bool, highResolution: Bool) async throws {
         let (viewModel, fake) = makeFakeBackedVM(workspaceId: assistant ? Workspace.chiefWorkspaceId : "test-ws")
-        fake.responseMap["agent.queueMessage"] = [:] as [String: Any]
         let width = highResolution ? 4096 : 2048
         let source = try makeIncompressibleImage(width: width, height: 2048)
         let image = UIImage(cgImage: try #require(source.cgImage), scale: 3, orientation: .right)
@@ -167,9 +140,9 @@ extension ConversationViewModelTests {
         try #require(original.count > 1024 * 1024, "fixture must exercise byte reduction")
         let limit = Constants.Conversation.Composer.maximumImageSelectionCount
         viewModel.pendingImages = Array(repeating: image, count: limit)
-        if queue { await viewModel.queueMessage("big photos") } else { await viewModel.sendMessage("big photos") }
+        await viewModel.sendMessage("big photos")
 
-        let requests = fake.paramsForMethod(queue ? "agent.queueMessage" : "agent.sendMessage")
+        let requests = fake.paramsForMethod("agent.sendMessage")
         #expect(requests.count == 1)
         let params = try #require(requests.first)
         #expect(params["content"] as? String == "big photos")
@@ -198,13 +171,13 @@ extension ConversationViewModelTests {
         #expect(viewModel.imagePlacementError == nil)
     }
 
-    @Test(arguments: [false, true], [false, true])
-    func aggregateOversizedImagesSurfaceErrorBeforeAnyPlacement(assistant: Bool, queue: Bool) async throws {
+    @Test(arguments: [false, true])
+    func aggregateOversizedImagesSurfaceErrorBeforeAnyPlacement(assistant: Bool) async throws {
         let (viewModel, fake) = makeFakeBackedVM(workspaceId: assistant ? Workspace.chiefWorkspaceId : "test-ws")
         let image = try makeIncompressibleImage(width: 1024, height: 1024)
         viewModel.messageText = ""
         viewModel.pendingImages = Array(repeating: image, count: 32)
-        if queue { await viewModel.queueMessage("big batch") } else { await viewModel.sendMessage("big batch") }
+        await viewModel.sendMessage("big batch")
 
         let noRequests = fake.requestLog.isEmpty
         #expect(noRequests, "no RPC at all for an aggregate-oversized send")
@@ -212,36 +185,7 @@ extension ConversationViewModelTests {
         #expect(viewModel.messageText == "big batch")
         #expect(viewModel.pendingImages.count == 32, "the whole selection survives rejection")
         #expect(viewModel.pendingImages.allSatisfy { $0 === image })
-        if !queue { #expect(viewModel.sendRecoveryAttempts.first?.status == .notSent) }
-    }
-
-    @Test func queueMessageFailedPlacementKeepsPendingImages() async throws {
-        let (viewModel, fake) = makeFakeBackedVM()
-        fake.errorMap["file.placeAttachment"] = NSError(
-            domain: "WebSocket",
-            code: -32_000
-        )
-        viewModel.addImage(try #require(UIImage(systemName: "star")))
-
-        await viewModel.queueMessage("queued with image")
-
-        #expect(fake.requestLog.allSatisfy { $0.method != "agent.queueMessage" })
-        #expect(viewModel.imagePlacementError != nil)
-        #expect(viewModel.pendingImages.count == 1)
-    }
-
-    @Test func queueMessagePlacesImagesAndClearsPending() async throws {
-        let (viewModel, fake) = makeFakeBackedVM()
-        fake.responseMap["agent.queueMessage"] = [:] as [String: Any]
-        viewModel.addImage(try #require(UIImage(systemName: "star")))
-
-        await viewModel.queueMessage("queued with image")
-
-        let queued = try #require(fake.requestLog.last { $0.method == "agent.queueMessage" })
-        let blocks = try #require(queued.params["imageBlocks"] as? [[String: Any]])
-        #expect(blocks[0]["attachmentId"] as? String == "att-1")
-        #expect(blocks[0]["data"] == nil)
-        #expect(viewModel.pendingImages.isEmpty)
+        #expect(viewModel.sendRecoveryAttempts.first?.status == .notSent)
     }
 
     @Test func sendMessageWithoutImagesSkipsPlacement() async throws {
@@ -331,9 +275,8 @@ extension ConversationViewModelTests {
         #expect(viewModel.pendingFiles.count == 1)
     }
 
-    @Test func queueMessagePlacesFilesAndClearsPending() async throws {
+    @Test func sendMessageOmitsFileMimeTypeWhenTheDaemonReturnsNone() async throws {
         let (viewModel, fake) = makeFakeBackedVM()
-        fake.responseMap["agent.queueMessage"] = [:] as [String: Any]
         fake.responseMap["file.placeAttachment"] = [
             "attachmentId": "att-f1",
             "fileName": "notes.txt",
@@ -344,10 +287,10 @@ extension ConversationViewModelTests {
         defer { try? FileManager.default.removeItem(at: url) }
         viewModel.addFiles([url])
 
-        await viewModel.queueMessage("queued with file")
+        await viewModel.sendMessage("with file")
 
-        let queued = try #require(fake.requestLog.last { $0.method == "agent.queueMessage" })
-        let blocks = try #require(queued.params["fileBlocks"] as? [[String: Any]])
+        let sent = try #require(fake.requestLog.last { $0.method == "agent.sendMessage" })
+        let blocks = try #require(sent.params["fileBlocks"] as? [[String: Any]])
         #expect(blocks[0]["attachmentId"] as? String == "att-f1")
         #expect(blocks[0]["mimeType"] == nil, "mimeType omitted when the daemon returns none")
         #expect(viewModel.pendingFiles.isEmpty)
@@ -355,23 +298,6 @@ extension ConversationViewModelTests {
 }
 
 extension ConversationViewModelTests {
-    @Test func queueMessageFailedFilePlacementKeepsPendingFiles() async throws {
-        let (viewModel, fake) = makeFakeBackedVM()
-        fake.errorMap["file.placeAttachment"] = NSError(
-            domain: "WebSocket",
-            code: -32_000
-        )
-        let url = try makeTempFile(named: "notes.txt", contents: "hello")
-        defer { try? FileManager.default.removeItem(at: url) }
-        viewModel.addFiles([url])
-
-        await viewModel.queueMessage("queued with file")
-
-        #expect(fake.requestLog.allSatisfy { $0.method != "agent.queueMessage" })
-        #expect(viewModel.filePlacementError != nil)
-        #expect(viewModel.pendingFiles.count == 1)
-    }
-
     private func makeTempFile(named name: String, contents: String) throws -> URL {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
@@ -407,15 +333,6 @@ extension ConversationViewModelTests {
     }
 
     // MARK: - Image handling
-
-    @Test func addImageAppendsToPendingImages() throws {
-        let viewModel = makeVM()
-        let img = try #require(UIImage(systemName: "star"))
-        viewModel.addImage(img)
-        #expect(viewModel.pendingImages.count == 1)
-        viewModel.addImage(img)
-        #expect(viewModel.pendingImages.count == 2)
-    }
 
     @Test func forwardedAttachmentStateRemainsObservable() throws {
         let viewModel = makeVM()

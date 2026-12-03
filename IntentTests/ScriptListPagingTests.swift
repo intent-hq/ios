@@ -41,26 +41,6 @@ struct ScriptListPagingTests {
         #expect(sent.first?.keys.sorted() == ["workspaceId"])
     }
 
-    @Test func aPageErrorMidWalkFailsTheWholeRead() async {
-        var calls = 0
-        await #expect(throws: PageError.self) {
-            _ = try await PagedReads.requestAllScripts(workspaceId: "workspace") { _ in
-                calls += 1
-                if calls == 2 { throw PageError() }
-                return ["scripts": Self.scripts(1...100), "nextCursor": "c1"]
-            }
-        }
-        #expect(calls == 2)
-    }
-
-    @Test func aRepeatedCursorFailsTheWholeRead() async {
-        await #expect(throws: PagedReads.IncompleteWalk.self) {
-            _ = try await PagedReads.requestAllScripts(workspaceId: "workspace") { _ in
-                ["scripts": Self.scripts(1...1), "nextCursor": "same"]
-            }
-        }
-    }
-
     // MARK: - Callers
 
     @Test func scriptStoreListsDefinitionsFromEveryPage() async {

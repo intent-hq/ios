@@ -1032,6 +1032,7 @@ $(SRCROOT)/IntentTests/AppCoordinatorSettingsTests.swift
 $(SRCROOT)/IntentTests/AppCoordinatorStartupTests.swift
 $(SRCROOT)/IntentTests/AppCoordinatorTests.swift
 $(SRCROOT)/IntentTests/AppCoordinatorWorkspaceValidationTests.swift
+$(SRCROOT)/IntentTests/AppTestConveniences.swift
 $(SRCROOT)/IntentTests/AssistantLauncherLayoutTests.swift
 $(SRCROOT)/IntentTests/AssistantStoreLoadPhaseTests.swift
 $(SRCROOT)/IntentTests/AssistantStoreTests.swift
@@ -1408,7 +1409,6 @@ $(SRCROOT)/IntentTests/TestSourceInputs.swift
 $(SRCROOT)/IntentTests/TextInputDescendantWalkTests.swift
 $(SRCROOT)/IntentTests/ToolClassifierClassificationTests.swift
 $(SRCROOT)/IntentTests/ToolbarEnvironmentTests.swift
-$(SRCROOT)/IntentTests/TranscriptDecodingMeasurementTests.swift
 $(SRCROOT)/IntentTests/TranscriptDisclosureTests.swift
 $(SRCROOT)/IntentTests/TranscriptRecoveryLifecycleTests+EdgeSequences.swift
 $(SRCROOT)/IntentTests/TranscriptRecoveryLifecycleTests+Follow.swift
@@ -1420,6 +1420,7 @@ $(SRCROOT)/IntentTests/TranscriptRecoveryLifecycleTests+Tables.swift
 $(SRCROOT)/IntentTests/TranscriptRecoveryLifecycleTests+Visibility.swift
 $(SRCROOT)/IntentTests/TranscriptRecoveryLifecycleTests+VisibilitySequences.swift
 $(SRCROOT)/IntentTests/TranscriptRecoveryLifecycleTests.swift
+$(SRCROOT)/IntentTests/TranscriptRowHeightIntegrationTests.swift
 $(SRCROOT)/IntentTests/TransferDestinationPolicyTests.swift
 $(SRCROOT)/IntentTests/TransportDiagnosticTests.swift
 $(SRCROOT)/IntentTests/TurnFailureSummaryTests.swift
