@@ -203,6 +203,11 @@ jobs:
       - name: update-source-lists.sh self-tests
         run: scripts/test-update-source-lists.sh
 
+      # Exercises scripts/periphery-assign-only.sh against a fake periphery:
+      # the version gate and the exit codes for a failed scan and new findings.
+      - name: periphery-assign-only.sh self-tests
+        run: scripts/test-periphery-assign-only.sh
+
       # Exercises source-input generation and validation on Linux; the script's
       # sandbox-exec cases remain conditional and run only on macOS.
       - name: generate-test-inputs.sh self-tests
