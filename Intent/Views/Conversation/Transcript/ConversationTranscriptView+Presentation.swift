@@ -369,11 +369,13 @@ private struct WorkspaceSuggestedPromptStyle: ButtonStyle {
                     }
             }
             .overlay {
-                RoundedRectangle(cornerRadius: Design.innerCornerRadius)
-                    .strokeBorder(
-                        Design.Palette.border(for: colorScheme, contrast: contrast),
-                        lineWidth: Layout.borderWidth
-                    )
+                if contrast == .increased {
+                    RoundedRectangle(cornerRadius: Design.innerCornerRadius)
+                        .strokeBorder(
+                            Design.Palette.border(for: colorScheme, contrast: contrast),
+                            lineWidth: Layout.borderWidth
+                        )
+                }
             }
             .contentShape(.rect(cornerRadius: Design.innerCornerRadius))
             .opacity(isEnabled ? 1 : Layout.disabledOpacity)
