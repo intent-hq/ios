@@ -32,11 +32,10 @@ struct WorkspaceDiffLoader {
     }
 
     func branchPresentation(path: String, base: WorkspaceBranchBase) async throws -> WorkspaceDiffPresentation {
-        struct Row: Decodable {
+        struct BranchFile: Decodable {
             let file: String?
             let oldContent: String?
             let newContent: String?
-            let truncated: Bool?
             let oldRef: String?
             let newRef: String?
         }
@@ -45,9 +44,9 @@ struct WorkspaceDiffLoader {
         params["paths"] = [path]
         let response = try await connectionManager.request("git.branchDiff", params: params)
         try Task.checkCancellation()
-        let rows: [Row] = try decode(response)
+        let rows: [BranchFile] = try decode(response)
         guard let row = rows.first(where: { $0.file == path }) else { return WorkspaceDiffPresentation(hunks: []) }
-        if row.truncated == true, let oldRef = row.oldRef, let newRef = row.newRef {
+        if let oldRef = row.oldRef, let newRef = row.newRef {
             let old = (try? await content(path: path, ref: oldRef)) ?? ""
             return try await presentation((old, try await content(path: path, ref: newRef)))
         }

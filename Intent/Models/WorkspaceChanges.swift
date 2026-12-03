@@ -100,6 +100,11 @@ struct WorkspaceBranchBase: Hashable, Sendable {
     }
 }
 
+struct WorkspaceBranchDiff: Equatable {
+    let base: WorkspaceBranchBase
+    let changes: [WorkspaceChange]
+}
+
 struct WorkspaceCommit: Identifiable, Equatable, Sendable {
     var id: String { hash }
     let hash: String

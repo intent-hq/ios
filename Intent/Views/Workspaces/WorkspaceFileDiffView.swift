@@ -219,8 +219,13 @@ struct WorkspaceFileDiffView: View {
     private var fullDiff: some View {
         NavigationStack {
             Self(
-                loader: loader, path: path, staged: staged, isBinary: isBinary, commitHash: commitHash,
-                branchBase: branchBase, patch: patch
+                loader: loader,
+                path: path,
+                staged: staged,
+                isBinary: isBinary,
+                commitHash: commitHash,
+                branchBase: branchBase,
+                patch: patch
             )
             .navigationTitle("All Changes")
             .toolbarTitleDisplayMode(.inline)

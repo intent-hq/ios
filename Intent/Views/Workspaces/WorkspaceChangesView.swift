@@ -48,14 +48,7 @@ struct WorkspaceChangesView: View {
             } else if store.hasLoaded {
                 fileSection("Unstaged", identifier: "unstaged", files: store.unstagedChanges)
                 fileSection("Staged", identifier: "staged", files: store.stagedChanges)
-                if let branchChanges = store.branchChanges {
-                    fileSection(
-                        "Diff",
-                        identifier: "branch",
-                        files: branchChanges,
-                        emptyText: baseRef.map { String(localized: "No changes since \($0)") }
-                    )
-                }
+                branchSection
                 commitsSection
                 if store.isTruncated {
                     Text("Some changed files could not be listed. Open the desktop app to see all changes.")
@@ -227,27 +220,6 @@ struct WorkspaceChangesView: View {
         )
     }
 
-    private func fileSection(
-        _ title: String,
-        identifier: String,
-        files: [WorkspaceChange],
-        emptyText: String? = nil
-    ) -> some View {
-        WorkspaceChangesFileTree(
-            title: title,
-            identifier: identifier,
-            files: files,
-            emptyText: emptyText,
-            scope: "\(workspaceId):\(store.selectedRootId ?? "")"
-        ) { file in
-            if coordinator.usesIPadShell {
-                coordinator.onSelectWorkspaceFileDiff(file, workspaceId: workspaceId, gitRootId: store.selectedRootId)
-            } else {
-                selectedFile = file
-            }
-        }
-    }
-
     private var commitsSection: some View {
         let commits = store.commits
         let divider = rowDivider
@@ -326,6 +298,41 @@ struct WorkspaceChangesView: View {
         CreateWorkspaceRepoStyle.divider(for: colorScheme)
             .frame(height: CreateWorkspaceRepoStyle.dividerHeight)
             .accessibilityHidden(true)
+    }
+}
+
+extension WorkspaceChangesView {
+    @ViewBuilder
+    private var branchSection: some View {
+        if let diff = store.branchDiff {
+            fileSection(
+                "Diff",
+                identifier: "branch",
+                files: diff.changes,
+                emptyText: diff.base.baseRef.map { String(localized: "No changes since \($0)") }
+            )
+        }
+    }
+
+    private func fileSection(
+        _ title: String,
+        identifier: String,
+        files: [WorkspaceChange],
+        emptyText: String? = nil
+    ) -> some View {
+        WorkspaceChangesFileTree(
+            title: title,
+            identifier: identifier,
+            files: files,
+            emptyText: emptyText,
+            scope: "\(workspaceId):\(store.selectedRootId ?? "")"
+        ) { file in
+            if coordinator.usesIPadShell {
+                coordinator.onSelectWorkspaceFileDiff(file, workspaceId: workspaceId, gitRootId: store.selectedRootId)
+            } else {
+                selectedFile = file
+            }
+        }
     }
 }
 
