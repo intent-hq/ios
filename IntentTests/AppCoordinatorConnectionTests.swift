@@ -398,18 +398,4 @@ extension AppCoordinatorTests {
             "With a window on another backend surviving, every removed-backend window dismisses"
         )
     }
-
-    // MARK: - Window retarget policy (window model v2)
-
-    @Test func retargetRouteSwitchesBoundWindowInPlaceOnIPad() {
-        #expect(
-            WindowRetargetRoute.route(
-                currentBackendID: BackendID(UUID()),
-                target: BackendID(UUID()),
-                supportsMultipleWindows: true,
-                opensSeparateBackendWindows: false
-            ) == .rebindInPlace,
-            "On iPad picking another connection reuses the window; only the explicit Open in New Window action spawns one"
-        )
-    }
 }

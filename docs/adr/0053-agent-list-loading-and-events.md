@@ -111,7 +111,7 @@ the workspace returns on screen.
 
 ### 10. Provider and model RPCs
 
-Applies to: `AgentStore.fetchProviders()`, `AgentStore.fetchModels(providerId:)`,
+Applies to: `CreationOptionsStore`,
 `AgentStore.setNotificationsMuted(agentId:workspaceId:muted:)`
 
 1. `host.providerAuthStatus` (PROTOCOL §5.14) returns `authenticated` as a

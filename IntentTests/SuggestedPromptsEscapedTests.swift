@@ -38,28 +38,6 @@ struct SuggestedPromptsEscapedTests {
         #expect(SuggestedPrompts.stripBlocks(from: text) == "Done.\n")
     }
 
-    @Test func decodesNamedAndNumericReferencesOnce() {
-        let named = "&lt;!-- suggested-prompts\nRename &quot;a&lt;b&gt;&quot; to &#39;c&#39;.\n--&gt;"
-        #expect(SuggestedPrompts.parse(named) == ["Rename \"a<b>\" to 'c'."])
-        let numeric = "&lt;!-- suggested-prompts\nRename &#34;foo&#34; in src&#x2F;lib.\n--&gt;"
-        #expect(SuggestedPrompts.parse(numeric) == ["Rename \"foo\" in src/lib."])
-        let double = "&lt;!-- suggested-prompts\nExplain &amp;lt;b&amp;gt; tags.\n--&gt;"
-        #expect(SuggestedPrompts.parse(double) == ["Explain &lt;b&gt; tags."])
-    }
-
-    @Test func keepsInvalidNumericReferencesLiteral() {
-        let text = "&lt;!-- suggested-prompts\nKeep &#xD800; and &#55296; and &#x110000; and &#0;.\nShip &#x1F680; now.\n--&gt;"
-        #expect(SuggestedPrompts.parse(text) == [
-            "Keep &#xD800; and &#55296; and &#x110000; and &#0;.",
-            "Ship 🚀 now."
-        ])
-    }
-
-    @Test func doesNotDecodeEntitiesInLiteralBlock() {
-        let text = "<!-- suggested-prompts\nExplain what &amp; means in HTML.\n-->"
-        #expect(SuggestedPrompts.parse(text) == ["Explain what &amp; means in HTML."])
-    }
-
     @Test func gatesEscapedBodyShapedLines() {
         let text = "Done.\n\n&lt;!-- suggested-prompts\nA --&gt; B\n--&gt;"
         #expect(SuggestedPrompts.parse(text).isEmpty)

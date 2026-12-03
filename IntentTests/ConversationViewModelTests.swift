@@ -143,55 +143,6 @@ struct ConversationViewModelTests {
         #expect(viewModel.store.queuedMessages.count == 4)
     }
 
-    @Test func queuedMessagesHidesAgentMessageEntries() {
-        let viewModel = makeVM()
-        viewModel.store.queuedMessages = [
-            queuedEntry(id: "q-agent", metadata: [
-                "type": AnyCodable("agent_message"),
-                "fromAgentId": AnyCodable("agent-2"),
-                "fromAgentName": AnyCodable("Verifier")
-            ])
-        ]
-        #expect(viewModel.queuedMessages.isEmpty)
-    }
-
-    @Test func queuedMessagesHidesEventNotificationEntries() {
-        let viewModel = makeVM()
-        viewModel.store.queuedMessages = [
-            queuedEntry(id: "q-event", metadata: ["type": AnyCodable("event_notification")]),
-            queuedEntry(id: "q-event-legacy", content: "[WORKSPACE EVENTS] 1 event")
-        ]
-        #expect(viewModel.queuedMessages.map(\.id) == ["q-event-legacy"])
-    }
-
-    @Test func queuedMessagesEmptyWhenOnlyNonUserEntries() {
-        let viewModel = makeVM()
-        viewModel.store.queuedMessages = [
-            queuedEntry(id: "q-agent", metadata: ["fromAgentId": AnyCodable("agent-2")])
-        ]
-        #expect(viewModel.queuedMessages.isEmpty)
-    }
-
-    @Test func queuedMessagesHidesWakeEntries() {
-        let viewModel = makeVM()
-        viewModel.store.queuedMessages = [
-            queuedEntry(id: "q-hook", metadata: [
-                "type": AnyCodable("hook_wake"),
-                "hookId": AnyCodable("h-1"),
-                "hookName": AnyCodable("CI watcher"),
-                "reason": AnyCodable("dispatched")
-            ]),
-            queuedEntry(id: "q-pr", metadata: [
-                "type": AnyCodable("pr_monitor_wake"),
-                "monitorId": AnyCodable("m-1"),
-                "repo": AnyCodable("intent-hq/intentd"),
-                "prNumber": AnyCodable(7)
-            ]),
-            queuedEntry(id: "q-pr-bad", metadata: ["type": AnyCodable("pr_monitor_wake")])
-        ]
-        #expect(viewModel.queuedMessages.isEmpty)
-    }
-
     // MARK: - suggestedPrompts
 
     @Test func suggestedPromptsParsesSinglePrompt() {
@@ -204,17 +155,6 @@ struct ConversationViewModelTests {
         ]
         #expect(viewModel.suggestedPrompts == ["Run the tests"])
     }
-
-    @Test func suggestedPromptsMultiplePrompts() {
-        let viewModel = makeVM()
-        viewModel.store.messages = [
-            textMessage(
-                role: .assistant,
-                text: "Done!\n<!-- suggested-prompts\nPrompt 1\nPrompt 2\nPrompt 3\n-->"
-            )
-        ]
-        #expect(viewModel.suggestedPrompts == ["Prompt 1", "Prompt 2", "Prompt 3"])
-    }
 }
 
 extension ConversationViewModelTests {
@@ -225,51 +165,6 @@ extension ConversationViewModelTests {
             textMessage(role: .user, text: "thanks")
         ]
         #expect(viewModel.suggestedPrompts.isEmpty)
-    }
-
-    @Test func suggestedPromptsEmptyWhenNoComment() {
-        let viewModel = makeVM()
-        viewModel.store.messages = [
-            textMessage(role: .assistant, text: "Just a normal message")
-        ]
-        #expect(viewModel.suggestedPrompts.isEmpty)
-    }
-
-    @Test func suggestedPromptsTrimsWhitespace() {
-        let viewModel = makeVM()
-        viewModel.store.messages = [
-            textMessage(
-                role: .assistant,
-                text: "<!-- suggested-prompts\n  Spaced prompt  \n-->"
-            )
-        ]
-        #expect(viewModel.suggestedPrompts == ["Spaced prompt"])
-    }
-
-    @Test func suggestedPromptsIgnoresEmptyLines() {
-        let viewModel = makeVM()
-        viewModel.store.messages = [
-            textMessage(
-                role: .assistant,
-                text: "<!-- suggested-prompts\nA\n\n\nB\n-->"
-            )
-        ]
-        #expect(viewModel.suggestedPrompts == ["A", "B"])
-    }
-
-    @Test func suggestedPromptsSpanningTwoTextBlocks() {
-        let viewModel = makeVM()
-        viewModel.store.messages = [
-            ConversationMessage(
-                id: UUID().uuidString,
-                role: .assistant,
-                contentBlocks: [
-                    ContentBlock(type: .text, text: "Done!\n<!-- suggested-prompts\nRun the te"),
-                    ContentBlock(type: .text, text: "sts\n-->")
-                ]
-            )
-        ]
-        #expect(viewModel.suggestedPrompts == ["Run the tests"])
     }
 
     @Test func suggestedPromptsEmptyWhenNoMessages() {

@@ -2,7 +2,6 @@ import XCTest
 
 nonisolated final class ConversationTranscriptHistoryUITests: XCTestCase {
     private let pageGate = FileManager.default.temporaryDirectory.appendingPathComponent("history-page-\(UUID().uuidString)")
-    private let retryGate = FileManager.default.temporaryDirectory.appendingPathComponent("history-retry-\(UUID().uuidString)")
     private let hooksGate = FileManager.default.temporaryDirectory.appendingPathComponent("history-hooks-\(UUID().uuidString)")
     private static let maximumSwipes = 30
 
@@ -12,7 +11,7 @@ nonisolated final class ConversationTranscriptHistoryUITests: XCTestCase {
     }
 
     override func tearDownWithError() throws {
-        for file in [pageGate, retryGate, hooksGate] { try? FileManager.default.removeItem(at: file) }
+        for file in [pageGate, hooksGate] { try? FileManager.default.removeItem(at: file) }
         try super.tearDownWithError()
     }
 
@@ -89,9 +88,8 @@ nonisolated final class ConversationTranscriptHistoryUITests: XCTestCase {
     }
 
     @MainActor
-    private func launchHistory(requiresRetry: Bool = false) -> XCUIApplication {
-        var arguments = ["--demo-history-pages", "--demo-history-page-trigger-file=" + pageGate.path]
-        if requiresRetry { arguments.append("--demo-history-retry-trigger-file=" + retryGate.path) }
+    private func launchHistory() -> XCUIApplication {
+        let arguments = ["--demo-history-pages", "--demo-history-page-trigger-file=" + pageGate.path]
         return launchDemoApp(hooksRowTriggerFile: hooksGate, extraArguments: arguments)
     }
 

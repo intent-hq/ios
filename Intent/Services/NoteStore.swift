@@ -25,7 +25,6 @@ import Observation
     @ObservationIgnored let snapshotFiller = PagedSnapshotFiller()
     @ObservationIgnored var pageRetrySleep: PagedReads.Sleep = PagedReads.defaultSleep
 
-    var onNoteChanged: (() -> Void)?
     @ObservationIgnored var noteChangeContinuations: [UUID: AsyncStream<Void>.Continuation] = [:]
 
     init(connectionManager: ConnectionManagerRouting = ConnectionManager.shared) {

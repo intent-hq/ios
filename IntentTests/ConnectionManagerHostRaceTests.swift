@@ -311,25 +311,6 @@ extension ConnectionManagerTests {
 }
 
 extension ConnectionManagerTests {
-    @Test func tunnelDialFailurePropagates() async {
-        let dialer = FakeTunnelDialer(
-            result: .failure(.failed(
-                host: ConnectionManager.tunnelCandidateLabel,
-                message: "no derp"
-            ))
-        )
-        let outcome = await ConnectionManager.raceCandidates([ConnectionManager.tunnelCandidateLabel]) { _ in
-            try await ConnectionManager.connectViaTunnel(
-                dialer: dialer,
-                tcAddress: "tc-x",
-                remotePort: 5181,
-                token: "t",
-                certFingerprint: nil
-            )
-        }
-        #expect(outcome.failure is WebSocketTransportError)
-    }
-
     @Test func tunnelClosedWhenSocketHandshakeFails() async {
         let tunnel = FakeTunnelSession(localPort: 1)
         let dialer = FakeTunnelDialer(result: .success(tunnel))

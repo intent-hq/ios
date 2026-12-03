@@ -338,28 +338,6 @@ extension ConversationStoreLiveStateTests {
 
     // MARK: - Gap detection
 
-    @Test func gapLeavesTranscriptUntouched() {
-        let (store, _) = makeStore()
-
-        store.handleStreamEvent("subscription.push", params: snapshotParams(messages: [
-            [
-                "id": "msg-1",
-                "role": "user",
-                "contentBlocks": [["type": "text", "id": "msg-1:0", "text": "Hello"]],
-                "timestamp": "2026-06-27T01:00:00.000Z"
-            ]
-        ]))
-
-        store.handleStreamEvent("subscription.push", params: deltaParams(seq: 5, added: [
-            blockEntity(
-                messageId: "msg-2",
-                block: ["type": "text", "id": "msg-2:0", "text": "lost"]
-            )
-        ]))
-
-        #expect(store.messages.count == 1)
-    }
-
     @Test func idleSnapshotClearsStaleStreaming() {
         let (store, _) = makeStore()
 

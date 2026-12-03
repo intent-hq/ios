@@ -39,12 +39,11 @@ process.
 
 ### 3. Playback uses each composition's own timing
 
-Applies to: `SplashAnimation.frame(at:animated:mode:)`
+Applies to: `SplashAnimation.frame(at:animated:)`
 
-The selected sequence plays using the timing of each JSON. The first frame of
-pulse is a complete mark; the first frame of twist is empty. `twistLoop`
-skips the empty opening frame without changing the duration of the
-composition.
+The twist plays once, then the pulse loops, each using the timing of its own
+JSON. The first frame of pulse is a complete mark; the first frame of twist is
+empty.
 
 ### 4. Splash time is monotonic and excludes pauses
 

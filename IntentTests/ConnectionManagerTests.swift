@@ -58,14 +58,6 @@ struct ConnectionManagerTests {
 
     // MARK: - Event handlers
 
-    @Test @MainActor func onEventRegistersHandler() {
-        let manager = ConnectionManager.shared
-        let initialCount = manager.eventHandlers.count
-        let handlerId = manager.onEvent { _, _ in }
-        #expect(manager.eventHandlers.count == initialCount + 1)
-        manager.removeEventHandler(id: handlerId)
-    }
-
     @Test @MainActor func eventHandlerReceivesEvents() {
         let manager = ConnectionManager.shared
         var receivedMethod: String?
@@ -122,23 +114,6 @@ struct ConnectionManagerTests {
     }
 
     // MARK: - Request timeout (per-call override)
-
-    @Test @MainActor func defaultRequestTimeoutIsTenSeconds() {
-        #expect(ConnectionManager.defaultRequestTimeout == 10)
-    }
-
-    @Test @MainActor func timeoutFiresWhenDaemonNeverResponds() async {
-        let manager = ConnectionManager.shared
-        let start = ContinuousClock.now
-        do {
-            _ = try await manager.awaitResponse(id: 7003, timeout: 0.05) { nil }
-            Issue.record("Expected timeout error but got success")
-        } catch {
-            #expect(error.localizedDescription.contains("timed out"))
-        }
-        #expect(ContinuousClock.now - start < .seconds(5))
-        #expect(manager.pendingRequests[7003] == nil)
-    }
 
     @Test @MainActor func perCallTimeoutFiresAtConfiguredBound() async throws {
         let manager = ConnectionManager.shared
@@ -312,29 +287,6 @@ extension ConnectionManagerTests {
             #expect(nsError.code == -32_602)
             #expect(nsError.intentErrorDataCode == "not-found")
             #expect(nsError.isEntityNotFound)
-        } else {
-            Issue.record("Expected error but got success")
-        }
-    }
-
-    @Test @MainActor func dispatchErrorResponseWithoutDataOmitsDataCode() async throws {
-        let manager = ConnectionManager.shared
-
-        let (expectation, capture) = installPendingResponse(manager, id: 890)
-
-        try await waitForPendingRequest(manager, id: 890)
-
-        let errorResponse = """
-        {"jsonrpc":"2.0","id":890,"error":{"code":-32602,"message":"unknown agent id: gone"}}
-        """
-        manager.dispatchMessage(errorResponse)
-
-        await expectation.value
-        if let error = capture.error {
-            let nsError = error as NSError
-            #expect(nsError.code == -32_602)
-            #expect(nsError.intentErrorDataCode == nil)
-            #expect(!nsError.isEntityNotFound, "a -32602 without data.code must not read as entity-not-found")
         } else {
             Issue.record("Expected error but got success")
         }

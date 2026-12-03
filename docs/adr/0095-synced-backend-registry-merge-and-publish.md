@@ -83,7 +83,7 @@ Field meanings:
 
 Applies to: `SyncedBackendRecord.registryKey`, `SyncedBackendRecord.accountKey`,
 `SyncedBackendRecord.wins(over:)`, `SyncedBackendRecord.isExpiredTombstone(now:)`,
-`SyncedBackendRegistry.listBackends(now:)`, `SyncedBackendRegistry.listLiveBackends(now:)`
+`SyncedBackendRegistry.listBackends(now:)`
 
 1. `registryKey` is the canonical dedupe identity: the normalized cert
    fingerprint (trimmed, uppercased) when present, else the normalized
@@ -108,8 +108,8 @@ Applies to: `SyncedBackendRecord.registryKey`, `SyncedBackendRecord.accountKey`,
    changed never appears twice and row order never changes the outcome. It
    includes winning unexpired tombstones, because the merge into saved
    connections must act on them.
-6. `listLiveBackends` is `listBackends()` minus tombstones. A tombstone that
-   wins its key hides the older live copies.
+6. A tombstone that wins its key hides the older live copies. Callers that
+   want only live backends drop the tombstones from `listBackends()`.
 
 ### 5. The payload parser mirrors the desktop `parsePayload`
 

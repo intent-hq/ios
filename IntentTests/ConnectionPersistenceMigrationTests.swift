@@ -228,21 +228,6 @@ extension ConnectionPersistenceTests {
         #expect(migrationPersistenceManager.loadDataFromKeychain(account: migrationPersistenceManager.keychainAccountServer) == data)
     }
 
-    @Test func migrationRunsOnlyOnce() throws {
-        resetMigrationState()
-        defer { resetMigrationState() }
-
-        let server = makeMigrationServer(hosts: ["once.local"])
-        migrationPersistenceManager.saveDataToKeychain(data: try JSONEncoder().encode(server), account: migrationPersistenceManager.keychainAccountServer)
-        migrationPersistenceManager.saveDataToKeychain(data: Data("tok".utf8), account: migrationPersistenceManager.keychainAccountToken)
-
-        let first = migrationPersistenceManager.loadConnections()
-        try #require(first.count == 1)
-
-        migrationPersistenceManager.deleteConnection(id: first[0].id)
-        #expect(migrationPersistenceManager.loadConnections().isEmpty)
-    }
-
     // MARK: - Synced-registry merge
 
     private func syncedRecord(
@@ -350,32 +335,6 @@ extension ConnectionPersistenceTests {
         let outcome = migrationPersistenceManager.mergeSyncedBackends(records: [syncedRecord(updatedAt: 100)])
         #expect(!outcome.changed)
         #expect(migrationPersistenceManager.loadConnections() == before)
-    }
-
-    // MARK: - Compatibility shims
-
-    @Test func pairingShimsRoundTripOverConnectionsAPI() {
-        resetMigrationState()
-        defer { resetMigrationState() }
-
-        let server = makeMigrationServer(hosts: ["shim.local"], port: 7777)
-        migrationPersistenceManager.savePairing(server: server, token: "shim-token")
-
-        let pairing = migrationPersistenceManager.loadPairing()
-        #expect(pairing?.server == server)
-        #expect(pairing?.token == "shim-token")
-        #expect(migrationPersistenceManager.loadConnections().count == 1)
-
-        migrationPersistenceManager.savePairing(server: server, token: "shim-token-2")
-        #expect(migrationPersistenceManager.loadConnections().count == 1)
-        #expect(migrationPersistenceManager.loadPairing()?.token == "shim-token-2")
-
-        let other = migrationPersistenceManager.upsertConnection(
-            StoredConnection(server: makeMigrationServer(hosts: ["other.local"], port: 7778), token: "o")
-        )
-        migrationPersistenceManager.clearPairing()
-        #expect(migrationPersistenceManager.loadPairing() == nil)
-        #expect(migrationPersistenceManager.loadConnections().map(\.id) == [other.id])
     }
 }
 

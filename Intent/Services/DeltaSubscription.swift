@@ -15,21 +15,6 @@ nonisolated struct SubscriptionPush: @unchecked Sendable {
         case delta
     }
 
-    enum Payload {
-        case collectionSnapshot([[String: Any]])
-        case conversationSnapshot(rows: [[String: Any]], metadata: [String: Any])
-        case delta(DeltaPayload)
-    }
-
-    var payload: Payload {
-        if let delta { return .delta(delta) }
-        let rows = snapshot ?? []
-        if let snapshotMeta {
-            return .conversationSnapshot(rows: rows, metadata: snapshotMeta)
-        }
-        return .collectionSnapshot(rows)
-    }
-
     struct ChatBlockEntity {
         let messageId: String
         let appMessageId: String?

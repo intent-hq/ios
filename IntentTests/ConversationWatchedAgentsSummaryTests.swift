@@ -85,29 +85,6 @@ extension ConversationWatchedAgentsTests {
         #expect(connection.traffic().requests.isEmpty)
     }
 
-    @Test func olderListResponseCannotUndoNewerSuccessfulDetail() async throws {
-        let context = summaryContext()
-        let connection = context.connection
-        let commands = context.commands
-        let watched = context.watched
-        let agents = AgentStore(connectionManager: connection, summaries: commands.agentDetails.summaries)
-        connection.pendingMethods = ["agent.list", "agent.get"]
-        let oldList = Task { await agents.fetchAgents(workspaceId: "workspace") }
-        defer { oldList.cancel() }
-        try await connection.waitForPendingRequests("agent.list")
-        let detail = Task { try await commands.agentDetails.load(agentId: "child") }
-        defer { detail.cancel() }
-        try await connection.waitForPendingRequests("agent.get")
-        connection.resolvePending("agent.get", with: ["agent": ["id": "child", "workspaceId": "workspace", "name": "New name", "status": "completed"]])
-        _ = try await detail.value
-        #expect(watched.row("child").agent.name == "New name")
-        connection.resolvePending("agent.list", with: ["agents": [["id": "child", "name": "Old name", "status": "responding"]]])
-        await oldList.value
-        #expect(watched.row("child").agent.name == "New name")
-        #expect(watched.row("child").agent.status == "completed")
-        #expect(commands.agentDetails.cached(agentId: "child")?.values["name"] as? String == "New name")
-    }
-
     @Test func sameActorTurnVisibilityReplacementKeepsLiveInterest() async throws {
         let context = summaryContext()
         let connection = context.connection

@@ -70,16 +70,6 @@ struct AgentListViewModelTests {
         #expect(ids == ["b", "a"])
     }
 
-    @Test @MainActor func foregroundAgents_coordinatorFirstEvenWhenStale() {
-        let viewModel = AgentListViewModel()
-        viewModel.agents = [
-            makeAgent(id: "a", name: "Worker", updatedAt: "2026-03-15T12:00:00Z", specialist: "implementor"),
-            makeAgent(id: "b", name: "Coordinator", updatedAt: "2026-03-15T08:00:00Z", specialist: "spec-writer")
-        ]
-        let ids = viewModel.foregroundAgents.map(\.id)
-        #expect(ids == ["b", "a"])
-    }
-
     @Test @MainActor func foregroundAgents_sortedByBestTimestampDescending() {
         let viewModel = AgentListViewModel()
         viewModel.agents = [

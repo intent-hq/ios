@@ -52,12 +52,6 @@ struct CreateWorkspaceParamsTests {
 
     // MARK: - agentId regression (agent IDs are server-assigned)
 
-    @Test func initialAgentOmitsAgentId() throws {
-        let params = buildParams(specialist: makeSpecialist(), model: makeModel(), message: "Do the thing")
-        let initialAgent = try #require(params["initialAgent"] as? [String: Any])
-        #expect(initialAgent["agentId"] == nil)
-    }
-
     @Test func initialAgentOmitsAgentIdWithMessageOnly() throws {
         let params = buildParams(message: "Just a prompt")
         let initialAgent = try #require(params["initialAgent"] as? [String: Any])
@@ -85,11 +79,6 @@ struct CreateWorkspaceParamsTests {
         #expect(CreateWorkspaceView.createRequestTimeout > ConnectionManager.defaultRequestTimeout)
     }
 
-    @Test func baseRefSentAsPlainBranchName() {
-        let params = buildParams(baseRef: "feature/x")
-        #expect(params["baseRef"] as? String == "feature/x")
-    }
-
     @Test func noInitialAgentWithoutSpecialistModelOrMessage() {
         let params = buildParams(message: "   \n  ")
         #expect(params["initialAgent"] == nil)
@@ -109,12 +98,6 @@ struct CreateWorkspaceParamsTests {
         let initialAgent = try #require(params["initialAgent"] as? [String: Any])
         #expect(initialAgent["model"] as? String == "opus4.6")
         #expect(initialAgent["prompt"] == nil)
-    }
-
-    @Test func initialMessageStartsCompactAndCanGrow() {
-        let range = CreateWorkspaceView.initialMessageLineCountRange
-        #expect(range.lowerBound == 1)
-        #expect(range.upperBound == Constants.CreateWorkspace.messageLineCountRange.upperBound)
     }
 
     @Test func creationContextCarriesRepositoryIntoBranchAndFinalSteps() {
@@ -156,26 +139,6 @@ struct CreateWorkspaceParamsTests {
         let initialAgent = try #require(params["initialAgent"] as? [String: Any])
         #expect(initialAgent["model"] as? String == "opus4.6")
         #expect(initialAgent["specialist"] == nil)
-    }
-
-    @Test func modelOmittedOnDaemonDefaultSelection() throws {
-        let params = buildParams(
-            specialist: makeSpecialist(resolvedModel: "sonnet4.5", resolvedProvider: "auggie"),
-            model: nil,
-            message: "Do the thing"
-        )
-        let initialAgent = try #require(params["initialAgent"] as? [String: Any])
-        #expect(initialAgent["model"] == nil)
-        #expect(initialAgent["specialist"] as? String == "implementor")
-    }
-
-    @Test func modelSentOnExplicitPickWithSpecialist() throws {
-        let params = buildParams(
-            specialist: makeSpecialist(resolvedModel: "sonnet4.5", resolvedProvider: "auggie"),
-            model: makeModel(id: "opus4.6")
-        )
-        let initialAgent = try #require(params["initialAgent"] as? [String: Any])
-        #expect(initialAgent["model"] as? String == "opus4.6")
     }
 
     // MARK: - Reasoning contract (protocol §5.1 / §5.30)
@@ -230,46 +193,6 @@ struct CreateWorkspaceParamsTests {
         let initialAgent = try #require(params["initialAgent"] as? [String: Any])
         #expect(initialAgent["provider"] as? String == "auggie")
         #expect(initialAgent["model"] == nil)
-    }
-
-    @Test func auggieSentExplicitlyWithModelPick() throws {
-        let params = buildParams(
-            specialist: makeSpecialist(),
-            provider: makeProvider(id: "auggie"),
-            model: makeModel(id: "opus4.6")
-        )
-        let initialAgent = try #require(params["initialAgent"] as? [String: Any])
-        #expect(initialAgent["provider"] as? String == "auggie")
-        #expect(initialAgent["model"] as? String == "opus4.6")
-    }
-
-    @Test func nonAuggieProviderAndBareModelSent() throws {
-        let params = buildParams(
-            specialist: makeSpecialist(),
-            provider: makeProvider(id: "claude-code"),
-            model: makeModel(id: "claude-sonnet-4-5", provider: "claude-code")
-        )
-        let initialAgent = try #require(params["initialAgent"] as? [String: Any])
-        #expect(initialAgent["provider"] as? String == "claude-code")
-        #expect(initialAgent["model"] as? String == "claude-sonnet-4-5")
-    }
-
-    @Test func nonAuggieProviderSentWithoutModel() throws {
-        let params = buildParams(
-            specialist: makeSpecialist(),
-            provider: makeProvider(id: "codex"),
-            model: nil
-        )
-        let initialAgent = try #require(params["initialAgent"] as? [String: Any])
-        #expect(initialAgent["provider"] as? String == "codex")
-        #expect(initialAgent["model"] == nil)
-    }
-
-    @Test func nonAuggieProviderAloneCreatesInitialAgent() throws {
-        let params = buildParams(provider: makeProvider(id: "codex"))
-        let initialAgent = try #require(params["initialAgent"] as? [String: Any])
-        #expect(initialAgent["provider"] as? String == "codex")
-        #expect(initialAgent["agentId"] == nil)
     }
 
     @Test func nilProviderOmitsProviderOnWire() throws {

@@ -267,26 +267,6 @@ extension ConversationCommands {
         }
     }
 
-    func queueMessage(
-        agentId: String,
-        content: String,
-        imagePayload: OutgoingImagePayload,
-        filePayload: OutgoingFilePayload
-    ) async throws {
-        let generation = queueMutations.generation
-        var params: [String: Any] = ["agentId": agentId, "content": content]
-        imagePayload.apply(to: &params)
-        filePayload.apply(to: &params)
-        try imagePayload.validateRequest(method: "agent.queueMessage", params: params)
-        let result = try await connectionManager.request("agent.queueMessage", params: params)
-        guard let response = result as? [String: Any],
-              let dictionary = response["queuedMessage"] as? [String: Any],
-              let data = try? JSONSerialization.data(withJSONObject: dictionary),
-              let message = try? JSONDecoder().decode(QueuedMessage.self, from: data)
-        else { return }
-        confirmQueueMutation(.append(message), generation: generation)
-    }
-
     func stop(agentId: String) async throws {
         _ = try await connectionManager.request("agent.stop", params: ["agentId": agentId])
     }

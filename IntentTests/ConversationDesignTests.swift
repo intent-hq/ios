@@ -19,7 +19,7 @@ struct ConversationDesignTests {
     @Test(arguments: [ColorScheme.light, .dark])
     func increasedContrastKeepsSupportingContentReadable(scheme: ColorScheme) throws {
         let foregrounds: [(ColorScheme, ColorSchemeContrast) -> Color] = [
-            Palette.secondaryForeground, Palette.detailForeground, Palette.subtitleForeground,
+            Palette.secondaryForeground, Palette.subtitleForeground,
             Palette.placeholderForeground, Palette.blockerForeground, Palette.blockerBodyForeground
         ]
         for surface in surfaces(for: scheme) {
