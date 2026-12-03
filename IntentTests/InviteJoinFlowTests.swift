@@ -309,7 +309,6 @@ nonisolated final class FakeInviteTransport: InviteTransport, @unchecked Sendabl
     private let responses: [String: Result<[String: Any], InviteFailure>]
     private var calls: [(String, [String: Any])] = []
     private var isClosed = false
-    let routeLabel = "tailcat-tunnel"
 
     init(responses: [String: Result<[String: Any], InviteFailure>]) {
         self.responses = responses
