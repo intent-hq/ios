@@ -66,11 +66,6 @@ struct EventCatalogCoverageTests {
         let absent: EventClassification
     }
 
-    private static let readyTasksChangedExpectation = DiscriminatorExpectation(
-        values: ["note-deleted": .refetch, "relations-changed": .ignore],
-        absent: .ignore
-    )
-
     private static let workspaceUpdatedExpectation = DiscriminatorExpectation(
         values: [
             "lastActivity": .patchInPlace,
@@ -130,18 +125,6 @@ struct EventCatalogCoverageTests {
             discriminatorValues: [:],
             discriminatorExpectations: [:],
             classify: NoteStore.classify
-        ),
-        StoreTables(
-            name: "TaskStore",
-            channels: TaskStore.handledChannels,
-            refetch: TaskStore.refetchEventTypes,
-            patchInPlace: [],
-            ignore: TaskStore.ignoredEventTypes,
-            discriminatorValues: [
-                "task:ready-tasks-changed": Set(TaskStore.readyTasksChangedReasonClassification.keys)
-            ],
-            discriminatorExpectations: ["task:ready-tasks-changed": readyTasksChangedExpectation],
-            classify: TaskStore.classify
         ),
         StoreTables(
             name: "WorkspaceStore",

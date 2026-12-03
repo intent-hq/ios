@@ -63,8 +63,6 @@ nonisolated enum AppLog {
     static let conversation = Category("conversation")
     static let workspace = Category("workspace")
     static let notes = Category("notes")
-    static let tasks = Category("tasks")
-    static let comments = Category("comments")
     static let prs = Category("prs")
     static let github = Category("github")
     static let hooks = Category("hooks")

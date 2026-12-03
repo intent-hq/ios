@@ -18,7 +18,7 @@ struct MessageCopyContextMenuGatingTests {
     }
 
     @Test func userRowBehaviorUnchanged() {
-        let copyText = MessageView.userCopyText(from: [
+        let copyText = MessageBlockPartitioning.userCopyText(from: [
             ContentBlock(id: "u1", type: .text, text: "hello there")
         ])
         #expect(MessageCopyContextMenu.shouldEnableCopyInteraction(text: copyText, isStreaming: false))
@@ -28,14 +28,14 @@ struct MessageCopyContextMenuGatingTests {
         let thinkingOnly: [ContentBlock] = [
             ContentBlock(id: "t1", type: .thinking, text: "reasoning...")
         ]
-        let thinkingText = MessageView.assistantCopyText(from: thinkingOnly)
+        let thinkingText = MessageBlockPartitioning.assistantCopyText(from: thinkingOnly)
         #expect(thinkingText.isEmpty)
         #expect(!MessageCopyContextMenu.shouldEnableCopyInteraction(text: thinkingText, isStreaming: true))
 
         let withDelta = thinkingOnly + [
             ContentBlock(id: "t2", type: .text, text: "first streamed words")
         ]
-        let deltaText = MessageView.assistantCopyText(from: withDelta)
+        let deltaText = MessageBlockPartitioning.assistantCopyText(from: withDelta)
         #expect(!deltaText.isEmpty)
         #expect(!MessageCopyContextMenu.shouldEnableCopyInteraction(text: deltaText, isStreaming: true))
         #expect(MessageCopyContextMenu.shouldEnableCopyInteraction(text: deltaText, isStreaming: false))

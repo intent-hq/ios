@@ -306,7 +306,7 @@ extension ConnectionManager {
     }
 
     nonisolated static let globalEventTypes = [
-        "workspace:*", "note:*", "agent:*", "task:*", "browser:*", "specialists:changed", "settings:changed", "host:members-changed"
+        "workspace:*", "note:*", "agent:*", "browser:*", "specialists:changed", "settings:changed", "host:members-changed"
     ]
     nonisolated static let globalSubscriptionMaxAttempts = 5
     nonisolated static let globalSubscriptionBackoffMaximumSeconds = 8

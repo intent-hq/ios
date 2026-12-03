@@ -77,12 +77,12 @@ final class WorkspaceSharingModel {
         return trimmed.hasPrefix("@") ? String(trimmed.dropFirst()) : trimmed
     }
 
-    nonisolated static func inviteLink(from result: [String: Any]) -> InviteLink? {
+    static func inviteLink(from result: [String: Any]) -> InviteLink? {
         guard let text = result["url"] as? String,
               let url = URL(string: text), url.scheme?.lowercased() == "intent" else { return nil }
         let invite = result["invite"] as? [String: Any]
         let pinLogin = (invite?["pinLogin"] as? String).flatMap { $0.isEmpty ? nil : $0 }
-        return InviteLink(url: url, expiresAt: (invite?["expiresAt"] as? String).flatMap(date), pinLogin: pinLogin)
+        return InviteLink(url: url, expiresAt: ISO8601DateFormatter.lenientDate(from: invite?["expiresAt"] as? String), pinLogin: pinLogin)
     }
 
     nonisolated private static let secondsPerDay: TimeInterval = 86_400
@@ -93,12 +93,6 @@ final class WorkspaceSharingModel {
         guard remaining >= secondsPerDay else { return "Expires today." }
         let days = Int((remaining / secondsPerDay).rounded(.up))
         return days == 1 ? "Expires in 1 day." : "Expires in \(days) days."
-    }
-
-    nonisolated static func date(_ text: String) -> Date? {
-        let fractional = ISO8601DateFormatter()
-        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return fractional.date(from: text) ?? ISO8601DateFormatter().date(from: text)
     }
 }
 

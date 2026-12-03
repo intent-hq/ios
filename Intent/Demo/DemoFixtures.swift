@@ -306,7 +306,6 @@ extension DemoFixtures {
         "agent.getQueue": { _ in ["queue": [[String: Any]]()] },
         "agent.getSubscriptions": subscriptionsResponse,
         "hook.list": { ["hooks": $0["workspaceId"] as? String == longConversationWorkspaceId ? longConversationHooks : []] },
-        "task.list": { _ in ["tasks": tasks] },
         "specialist.list": { _ in ["specialists": specialists] }
     ]
 

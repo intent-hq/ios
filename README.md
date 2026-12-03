@@ -716,7 +716,7 @@ Three checks keep implicit state machines from growing back:
 | --- | --- | --- |
 | `IntentTests/StateFlagBudgetPolicyTests` | unit tests | Stored Bool flags plus optional `Task` handles per type under `Intent/`: four unless baselined in the test; baselines only go down. |
 | `state_phase_flag` (`.swiftlint.yml`) | `scripts/swiftlint.sh` | No Bool named after a step (`…Scheduled`, `…Queued`, `…Pending`, `…Awaiting…`, `…Performed`, `…InProgress`, `…InFlight`) without a same-line suppression. |
-| `scripts/periphery-assign-only.sh` | manual, macOS | New assign-only properties against `scripts/periphery-baseline.json`; needs `brew install periphery` and a wrapper build in `DERIVED_DATA_DIR`. `--write-baseline` refreshes the baseline. |
+| `scripts/periphery-assign-only.sh` | manual, macOS | New assign-only properties against `scripts/periphery-baseline.json`; needs Periphery 3 or newer (`brew install periphery`) and a wrapper build in `DERIVED_DATA_DIR`; exits 2 on an older Periphery or a failed scan. `--write-baseline` refreshes the baseline. |
 
 Prefer one enum per lifecycle, `CoalescedRead` for single-flight reads, and
 `WorkspaceAuthorityGate` for callers that wait on a resolved value.

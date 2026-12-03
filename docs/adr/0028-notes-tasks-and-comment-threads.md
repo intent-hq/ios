@@ -1,10 +1,9 @@
-# ADR-0028: Notes, tasks, and comment threads keep slim and truncated reads distinct from full content
+# ADR-0028: Notes and tasks keep slim and truncated reads distinct from full content
 
 - Status: Accepted
 - Recorded: 2026-11-20 (moved from code comments; the decisions are older)
-- Applies to: `Note` (`Intent/Models/Note.swift`), `WorkspaceTask`,
-  `TaskDisplayStatus` (`Intent/Models/WorkspaceTask.swift`), `CommentThread`
-  (`Intent/Models/CommentThread.swift`)
+- Applies to: `Note` (`Intent/Models/Note.swift`),
+  `TaskDisplayStatus` (`Intent/Models/TaskDisplayStatus.swift`)
 
 ## Context
 
@@ -63,7 +62,7 @@ optimistic local updates.
 ### 4. Task status vocabulary
 
 Applies to: `TaskDisplayStatus`, `TaskDisplayStatus.needsAttention`,
-`Note.taskDisplayStatus`, `WorkspaceTask`
+`Note.taskDisplayStatus`
 
 `TaskDisplayStatus` is the display treatment for the task-note status
 vocabulary (PROTOCOL §5.4): `not_started`, `waiting`, `discussion_needed`,
@@ -78,14 +77,3 @@ for them: the task waits on the user instead of progressing.
 The checkbox markers in note `content` are not affected. The wire checkbox
 vocabulary is only `[ ]`, `[x]`, and `[/]`. `blocked` and `discussion_needed`
 exist only in the task-note metadata status.
-
-`WorkspaceTask` holds the canonical task facts for a workspace. It matches
-`WorkspaceTask` from intentd and is returned by `task.list` and
-`task.subscribe`.
-
-### 5. Comment threads
-
-Applies to: `CommentThread`
-
-A comment thread is the summary returned by `comment.subscribe`. It maps to
-`CommentThreadSummary` from intentd (`intent-core/src/model.rs`).

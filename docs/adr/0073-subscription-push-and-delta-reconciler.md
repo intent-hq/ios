@@ -117,4 +117,4 @@ Applies to: `DeltaReconciler.seed(id:value:)`, `patch(id:_:)`, `fillFromPage(_:)
   own pages may add a row that an old delta removed.
 - `fillFromPage` adds the rows of a later page (protocol §6.9). It skips rows in
   either set and upserts the rest. A list walk that serves the same row twice
-  (`comment.list` rounds) keeps the later, newer one.
+  keeps the later, newer one.

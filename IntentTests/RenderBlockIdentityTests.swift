@@ -8,7 +8,7 @@ struct RenderBlockIdentityTests {
     }
 
     private func ids(_ blocks: [ContentBlock], isStreaming: Bool = false) -> [String] {
-        MessageView.groupContentBlocks(blocks, isStreaming: isStreaming).map(\.id)
+        MessageBlockPartitioning.groupContentBlocks(blocks, isStreaming: isStreaming).map(\.id)
     }
 
     @Test func reparsingIdenticalInputYieldsIdenticalIds() {
@@ -51,7 +51,7 @@ struct RenderBlockIdentityTests {
 
     @Test func crlfInsideGroupTagStaysPlainText() {
         let text = "<group:Foo\r\nbar>"
-        let result = MessageView.groupContentBlocks([textBlock("b1", text)])
+        let result = MessageBlockPartitioning.groupContentBlocks([textBlock("b1", text)])
         guard case .contentBlock(let block)? = result.first else {
             Issue.record("expected plain text content block"); return
         }
@@ -70,11 +70,11 @@ struct RenderBlockIdentityTests {
     }
 
     @Test func groupIdStableAcrossOpenAndClose() {
-        let open = MessageView.groupContentBlocks(
+        let open = MessageBlockPartitioning.groupContentBlocks(
             [textBlock("b1", "<group:Setup>\nworking")],
             isStreaming: true
         )
-        let closed = MessageView.groupContentBlocks(
+        let closed = MessageBlockPartitioning.groupContentBlocks(
             [textBlock("b1", "<group:Setup>\nworking\n</group>")]
         )
         guard case .group(let openGroup)? = open.last,
@@ -290,8 +290,8 @@ struct BlockBodyEquatableTests {
         ]
         var after = before
         after[1].text = "second, and more"
-        let beforeRows = MessageView.groupContentBlocks(before, isStreaming: true)
-        let afterRows = MessageView.groupContentBlocks(after, isStreaming: true)
+        let beforeRows = MessageBlockPartitioning.groupContentBlocks(before, isStreaming: true)
+        let afterRows = MessageBlockPartitioning.groupContentBlocks(after, isStreaming: true)
         #expect(beforeRows.map(\.id) == afterRows.map(\.id))
         #expect(beforeRows.count == 3)
         let equalByRow = zip(beforeRows, afterRows).map { bodiesEqual($0, $1) }
