@@ -112,6 +112,11 @@ struct AgentSessionTests {
         #expect(AgentSession.parseAgent(dict)?.notificationsMuted == true)
     }
 
+    @Test func parseNotificationsMutedExplicitFalse() {
+        let dict: [String: Any] = ["id": "agent-m3", "name": "Loud", "notificationsMuted": false]
+        #expect(AgentSession.parseAgent(dict)?.notificationsMuted == false)
+    }
+
     @Test func parseNotificationsMutedIgnoresNonBoolean() {
         let dict: [String: Any] = ["id": "agent-m4", "name": "Odd", "notificationsMuted": "true"]
         #expect(AgentSession.parseAgent(dict)?.notificationsMuted == false)

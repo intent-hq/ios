@@ -85,6 +85,7 @@ extension MonitoredPrStoreTests {
         #expect(result.monitors.count == 1)
         #expect(result.monitors[0].state == .completed)
         #expect(result.monitors[0].hasPendingChanges == false)
+        #expect(result.monitors[0].lastSnapshot != nil)
         #expect(result.needsRefetch == false)
     }
 
