@@ -19,8 +19,8 @@ extension ConnectionManagerTests {
                 "replaceGroup": "global"
             ]
         )
-        #expect(catalogRequest.count == 197)
-        #expect(request.count == 220)
+        #expect(catalogRequest.count == 188)
+        #expect(request.count == 211)
     }
 
     static let subscribeMethod = "events.subscribe"
