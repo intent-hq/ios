@@ -59,14 +59,14 @@ enum SyncedBackendPayload {
             let raw = try? JSONSerialization.jsonObject(with: data),
             let object = raw as? [String: Any]
         else { return .invalid }
-        guard let payloadVersion = number(object["v"])?.doubleValue else { return .invalid }
+        guard let payloadVersion = ConnectionPrincipal.number(object["v"]) else { return .invalid }
         if payloadVersion > Double(version) { return .newerVersion }
         guard let label = object["label"] as? String,
             let host = object["host"] as? String,
             !host.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-            let port = integer(object["port"]),
+            let port = ConnectionPrincipal.number(object["port"]).flatMap({ Int(exactly: $0) }),
             let fingerprint = object["fingerprint"] as? String,
-            let updatedAt = number(object["updatedAt"])?.doubleValue
+            let updatedAt = ConnectionPrincipal.number(object["updatedAt"])
         else { return .invalid }
         var record = SyncedBackendRecord(
             label: label,
@@ -75,19 +75,16 @@ enum SyncedBackendPayload {
             port: port,
             fingerprint: fingerprint,
             hostname: object["hostname"] as? String,
-            detectHosts: {
-                if case let .value(value) = bool(object["detectHosts"]) { return value }
-                return true
-            }(),
+            detectHosts: ConnectionPrincipal.boolean(object["detectHosts"]) ?? true,
             token: object["token"] as? String ?? "",
             updatedAt: updatedAt,
             deleted: false,
             deletedAt: nil,
             tcAddress: tunnelAddress(object["tcAddress"])
         )
-        if case .value(true) = bool(object["deleted"]) {
+        if ConnectionPrincipal.boolean(object["deleted"]) == true {
             record.deleted = true
-            record.deletedAt = number(object["deletedAt"])?.doubleValue ?? updatedAt
+            record.deletedAt = ConnectionPrincipal.number(object["deletedAt"]) ?? updatedAt
             record.token = ""
         }
         return .record(record)
@@ -97,25 +94,6 @@ enum SyncedBackendPayload {
         guard let raw = value as? String else { return nil }
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : trimmed
-    }
-
-    private static func number(_ value: Any?) -> NSNumber? { // swiftlint:disable:this legacy_objc_type
-        guard let value = value as? NSNumber, // swiftlint:disable:this legacy_objc_type
-              CFGetTypeID(value) != CFBooleanGetTypeID()
-        else { return nil }
-        return value
-    }
-
-    private static func integer(_ value: Any?) -> Int? {
-        guard let value = number(value) else { return nil }
-        return Int(exactly: value.doubleValue)
-    }
-
-    private static func bool(_ value: Any?) -> AnyCodableBooleanMatch {
-        guard let value = value as? NSNumber, // swiftlint:disable:this legacy_objc_type
-              CFGetTypeID(value) == CFBooleanGetTypeID()
-        else { return .typeMismatch }
-        return .value(value.boolValue)
     }
 }
 
