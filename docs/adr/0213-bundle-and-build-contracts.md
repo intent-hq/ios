@@ -1,6 +1,7 @@
 # ADR-0213: App bundle and build configuration contracts
 
-**Status:** Accepted (recorded 2026-11-20 from test comments)
+- Status: Accepted
+- Recorded: 2026-11-20 (moved from test comments)
 
 ## Context
 

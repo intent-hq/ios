@@ -1,6 +1,7 @@
 # ADR-0001: No code comments; decisions live in ADRs
 
-**Status:** Accepted, 2026-11-20
+- Status: Accepted
+- Recorded: 2026-11-20
 
 ## Context
 

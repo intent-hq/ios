@@ -256,6 +256,14 @@ jobs:
           python3 scripts/test_comment_budget.py
           python3 scripts/comment_budget.py check
 
+      - name: Repository policies (ADRs, versions, source-reading tests, tooling map, agent hook)
+        run: |
+          python3 scripts/test_repo_policies.py
+          python3 scripts/adr_lint.py
+          python3 scripts/version_policy.py
+          python3 scripts/source_policy_tests.py
+          python3 scripts/tooling_checks.py --verify-coverage
+
       # setup-swiftlint.sh retains the official 0.65.1 release checksum and
       # reuses an installed runtime only after a real SourceKit lint probe.
       - name: Set up SwiftLint 0.65.1 and SourceKit

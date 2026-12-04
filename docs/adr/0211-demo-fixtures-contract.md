@@ -1,6 +1,7 @@
 # ADR-0211: Demo fixtures are the UI test contract
 
-**Status:** Accepted (recorded 2026-11-20 from test comments)
+- Status: Accepted
+- Recorded: 2026-11-20 (moved from test comments)
 
 ## Context
 

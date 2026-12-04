@@ -1,6 +1,7 @@
 # ADR-0214: Source policy tests
 
-**Status:** Accepted (recorded 2026-11-20 from test comments)
+- Status: Accepted
+- Recorded: 2026-11-20 (moved from test comments)
 
 ## Context
 
