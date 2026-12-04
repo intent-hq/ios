@@ -14,6 +14,7 @@ sdk_major=${sdk_version%%.*}
 runtime_json=$(xcrun simctl list runtimes -j | jq -c --arg major "$sdk_major" '
   [.runtimes[]
    | select(.platform == "iOS" and .isAvailable and (.version | split(".")[0]) == $major)]
+  | map(select(.supportedDeviceTypes == null or any(.supportedDeviceTypes[]; .identifier == "com.apple.CoreSimulator.SimDeviceType.iPhone-16")))
   | sort_by(.version | split(".") | map(tonumber)) | last // empty')
 if [ -z "$runtime_json" ]; then
   echo "::error::no iOS $sdk_major.x simulator runtime is installed for $DEVELOPER_DIR. Install it with: xcodebuild -downloadPlatform iOS" >&2
