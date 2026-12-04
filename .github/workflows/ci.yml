@@ -393,9 +393,9 @@ jobs:
 
       - name: Select Xcode
         run: |
-          xcode=$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' ! -iname '*beta*' ! -iname '*candidate*' | sort -V | tail -n 1)
+          xcode=$(find /Applications -maxdepth 1 -type d -name 'Xcode_27*.app' ! -iname '*beta*' ! -iname '*candidate*' | sort -V | tail -n 1)
           if [ -z "$xcode" ]; then
-            echo '::error::Xcode 26 (GA) is required on this runner' >&2
+            echo '::error::Xcode 27 (GA) is required on this runner' >&2
             exit 1
           fi
           echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
@@ -859,9 +859,9 @@ jobs:
 
       - name: Select Xcode
         run: |
-          xcode=$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' ! -iname '*beta*' ! -iname '*candidate*' | sort -V | tail -n 1)
+          xcode=$(find /Applications -maxdepth 1 -type d -name 'Xcode_27*.app' ! -iname '*beta*' ! -iname '*candidate*' | sort -V | tail -n 1)
           if [ -z "$xcode" ]; then
-            echo '::error::Xcode 26 (GA) is required on this runner' >&2
+            echo '::error::Xcode 27 (GA) is required on this runner' >&2
             exit 1
           fi
           echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
@@ -1058,9 +1058,9 @@ jobs:
 
       - name: Select Xcode
         run: |
-          xcode=$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' ! -iname '*beta*' ! -iname '*candidate*' | sort -V | tail -n 1)
+          xcode=$(find /Applications -maxdepth 1 -type d -name 'Xcode_27*.app' ! -iname '*beta*' ! -iname '*candidate*' | sort -V | tail -n 1)
           if [ -z "$xcode" ]; then
-            echo '::error::Xcode 26 (GA) is required on this runner' >&2
+            echo '::error::Xcode 27 (GA) is required on this runner' >&2
             exit 1
           fi
           echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
@@ -1075,7 +1075,7 @@ jobs:
 
       - name: Ensure hosted visionOS simulator runtime
         run: |
-          if ! xcrun simctl list runtimes | grep -q '^visionOS '; then
+          if ! xcrun simctl list runtimes | grep -q '^visionOS 27\.'; then
             sudo xcodebuild -downloadPlatform visionOS
           fi
 
@@ -1128,9 +1128,9 @@ jobs:
 
       - name: Select Xcode
         run: |
-          xcode=$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' ! -iname '*beta*' ! -iname '*candidate*' | sort -V | tail -n 1)
+          xcode=$(find /Applications -maxdepth 1 -type d -name 'Xcode_27*.app' ! -iname '*beta*' ! -iname '*candidate*' | sort -V | tail -n 1)
           if [ -z "$xcode" ]; then
-            echo '::error::Xcode 26 (GA) is required on this runner' >&2
+            echo '::error::Xcode 27 (GA) is required on this runner' >&2
             exit 1
           fi
           echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
