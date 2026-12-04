@@ -732,7 +732,6 @@ Unit tests enforce the GeometryReader ban, transcript-row button passthrough, pl
 
 ### Contributor rules
 
-- Linux cannot compile Swift. On a Mac, `scripts/run_commit_tests.sh <full-sha> 'IntentTests/<Suite>' ...` tests one commit in a clean checkout and writes `~/Library/Caches/intent-ios-test-run/summary.md`; prefix `KEEP_UI_EVIDENCE=1` for UI screenshots. Check executed/skipped counts before claiming coverage.
 - Model flags that change together as one enum; reuse `CoalescedRead` and `WorkspaceAuthorityGate`. Add a test only when a real regression makes it fail; one contract has one owning test.
 - visionOS stays a destination of the single `Intent` target, and every visionOS branch keeps iOS behavior. WSS/TLS needs a trusted certificate fingerprint, including Tailcat routes; never add a plaintext fallback.
 
