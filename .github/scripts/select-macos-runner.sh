@@ -13,14 +13,22 @@ reserved='[]'
 if [ -n "${RUNNER_RESERVATIONS_FILE:-}" ] && [ -f "$RUNNER_RESERVATIONS_FILE" ]; then
   reserved=$(cat "$RUNNER_RESERVATIONS_FILE")
 fi
+# EXCLUDED_RUNNERS lists exact runner names, separated by spaces or commas, that
+# this selection must not use. They stay unreserved, so other selections can
+# still use them.
+excluded=$(jq -cn --arg names "${EXCLUDED_RUNNERS:-}" '[$names | scan("[^, ]+")]')
+if [ "$excluded" != '[]' ]; then
+  echo "::notice::Not selecting excluded runners: $(jq -r 'join(", ")' <<< "$excluded")"
+fi
 
 available_runner() {
-  jq -er --argjson required "$1" --argjson reserved "$reserved" '
+  jq -er --argjson required "$1" --argjson reserved "$reserved" --argjson excluded "$excluded" '
     .runners as $fleet |
     first($fleet[] |
       select(.status == "online" and .busy == false) |
       select(($required - [.labels[].name]) | length == 0) |
       select(.name as $name | $reserved | index($name) | not) |
+      select(.name as $name | $excluded | index($name) | not) |
       select((.id | type) == "number" and .id > 0) |
       ("intent-ios-runner-" + (.id | tostring)) as $routing |
       select(any(.labels[]; .name == $routing)) |

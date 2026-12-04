@@ -92,6 +92,10 @@ jobs:
         id: select
         env:
           RUNNER_STATUS_TOKEN: ${{ secrets.RUNNER_STATUS_TOKEN }}
+          # ios#1147: the WKWebView JavaScript unit tests fail on this Mac, so
+          # iOS Build & Test skips both of its services. Builds and UI lanes
+          # still use it. Delete this variable to undo.
+          EXCLUDED_RUNNERS: Sams-MacBook-Pro-2-intent-ios Sams-MacBook-Pro-2-intent-ios-build
         run: bash .github/scripts/select-macos-runner.sh
       - name: Check build-only Mac status
         id: select-build

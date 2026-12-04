@@ -704,6 +704,12 @@ Each local registration must carry `intent-ios-runner-<id>`, using its GitHub
 runner ID. The selector verifies that label is unique and includes it in the
 job's routing labels, so GitHub schedules the service counted by the allocation.
 Missing or duplicate routing labels make that service ineligible for selection.
+A selection can skip named services with `EXCLUDED_RUNNERS` (exact runner names,
+separated by spaces or commas); a skipped service stays available to the other
+selections. iOS Build & Test currently skips both services on
+`Sams-MacBook-Pro-2`, where the WKWebView JavaScript unit tests fail (ios#1147),
+and falls back to the other local Mac or a WarpBuild Mac. Delete that variable in
+`.github/workflows/ci.yml` to undo it.
 The selected image needs Xcode 26;
 runtime and Metal provisioning run as needed. Go and Swift package caches and
 Xcode Cloud distribution remain unchanged. Swift builds do not use sccache.

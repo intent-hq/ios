@@ -57,7 +57,7 @@ class RunnerSelectionTests(unittest.TestCase):
                                         path.read_text(), re.IGNORECASE), [], str(path))
 
     def select(self, runners, token="fixture", curl_status=0, raw=None, pool_label="intent-ios", reservations=None,
-               force_hosted=""):
+               force_hosted="", excluded=""):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             fixture = root / "response.json"
@@ -86,6 +86,7 @@ class RunnerSelectionTests(unittest.TestCase):
                 TEST_CALLED=str(root / "called"),
                 TEST_CURL_STATUS=str(curl_status),
                 FORCE_HOSTED=force_hosted,
+                EXCLUDED_RUNNERS=excluded,
             )
             subprocess.run(["bash", str(SELECTOR)], env=env, check=True, capture_output=True)
             if reservations is not None:
@@ -231,6 +232,30 @@ class RunnerSelectionTests(unittest.TestCase):
         self.assertEqual(output, f"runs-on={HOSTED}")
         self.assertFalse(called)
         self.assertEqual(reservations, [])
+
+    def test_excluded_idle_runner_uses_hosted_when_no_other_mac_is_idle(self):
+        for separator in (" ", ","):
+            with self.subTest(separator=separator):
+                output, _ = self.select([runner("unhealthy"), runner("unhealthy-build"), runner("offline", "offline")],
+                                        excluded=separator.join(["unhealthy", "unhealthy-build"]))
+                self.assertEqual(output, f"runs-on={HOSTED}")
+
+    def test_excluded_runner_is_skipped_for_the_next_idle_mac(self):
+        output, _ = self.select([runner("unhealthy"), runner("healthy")], excluded="unhealthy")
+        self.assertEqual(output, f"runs-on={routed_pool('healthy')}")
+
+    def test_exclusion_matches_the_whole_runner_name(self):
+        output, _ = self.select([runner("unhealthy"), runner("unhealthy-build")], excluded="unhealthy")
+        self.assertEqual(output, f"runs-on={routed_pool('unhealthy-build')}")
+
+    def test_excluded_runner_stays_available_to_other_selections(self):
+        reservations = []
+        runners = [runner("unhealthy")]
+        output, _ = self.select(runners, reservations=reservations, excluded="unhealthy")
+        self.assertEqual(output, f"runs-on={HOSTED}")
+        self.assertEqual(reservations, [])
+        output, _ = self.select(runners, reservations=reservations)
+        self.assertEqual(output, f"runs-on={routed_pool('unhealthy')}")
 
     def test_api_error_uses_hosted(self):
         output, _ = self.select([], curl_status=22)
