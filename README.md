@@ -691,6 +691,11 @@ The 18 October 2026 validation used Xcode 26.5 on a Depot Mac (the hosted pool
 before the move to GitHub-hosted runners) for iPad and 26.3 on the local iPhone Mac.
 The pools do not guarantee the same toolchain or simulator runtime. Record the
 runner, Xcode, and runtime when comparing timings or investigating failures.
+A local Mac may run a newer macOS than its selected Xcode's SDK, so host-side
+scripts compile with `xcrun --sdk macosx clang`; bare `clang` would pick the
+Command Line Tools SDK, which the older Xcode linker cannot read. Provision each
+local Mac's iOS runtime with `xcodebuild -downloadPlatform iOS` under the selected
+Xcode so the runtime build matches that Xcode.
 Selectors (`.github/scripts/select-macos-runner.sh`) use `RUNNER_STATUS_TOKEN` to inspect the pools and fall back to
 WarpBuild `warp-macos-26-arm64-6x` (Apple Silicon) when every matching local runner is
 busy or offline, or runner status cannot be read. Selection uses a snapshot of

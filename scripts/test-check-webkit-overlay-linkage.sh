@@ -2,6 +2,8 @@
 # Builds tiny Mach-O fixtures that do and do not link the legacy Swift WebKit
 # overlay install name and checks scripts/check-webkit-overlay-linkage.sh
 # accepts and rejects them. macOS only (needs clang, otool and dyld_info).
+# Compiles with the selected Xcode's macOS SDK: on a host newer than that Xcode,
+# bare clang picks the Command Line Tools SDK, which its linker cannot read.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -30,7 +32,7 @@ run_check() {
 
 # A stand-in for the overlay with its real install name and one exported symbol.
 echo 'void overlay_symbol(void) {}' > "$TEMP_ROOT/overlay.c"
-clang -dynamiclib -o "$TEMP_ROOT/libswiftWebKit.dylib" \
+xcrun --sdk macosx clang -dynamiclib -o "$TEMP_ROOT/libswiftWebKit.dylib" \
   -install_name /usr/lib/swift/libswiftWebKit.dylib "$TEMP_ROOT/overlay.c"
 echo 'void overlay_symbol(void); int main(void) { overlay_symbol(); return 0; }' > "$TEMP_ROOT/uses.c"
 echo 'int main(void) { return 0; }' > "$TEMP_ROOT/clean.c"
@@ -39,7 +41,7 @@ make_app() {
   local app=$1 source=$2 binary=$3
   shift 3
   mkdir -p "$app"
-  clang -o "$app/$binary" "$TEMP_ROOT/$source" "$@"
+  xcrun --sdk macosx clang -o "$app/$binary" "$TEMP_ROOT/$source" "$@"
 }
 
 make_app "$TEMP_ROOT/Clean/Intent.app" clean.c Intent
