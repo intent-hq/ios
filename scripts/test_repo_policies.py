@@ -168,6 +168,7 @@ class XcodebuildHookTests(unittest.TestCase):
             "env FOO=1 /usr/bin/xcodebuild build",
             "echo hi; xcodebuild",
             "(xcodebuild build)",
+            "cat <<'EOF' > notes.txt\nhello\nEOF\nxcodebuild build",
         ):
             with self.subTest(command=command):
                 self.assertEqual(self.run_hook(command), 2)
@@ -180,6 +181,8 @@ class XcodebuildHookTests(unittest.TestCase):
             "grep -n xcodebuild scripts/xcodebuild.sh",
             "rg 'xcodebuild test' README.md",
             "git commit -m 'use the xcodebuild wrapper'",
+            "python3 - <<'EOF'\ns = 'blocks direct `xcodebuild`'\nxcodebuild -scheme Intent\nEOF\necho done",
+            'echo "run `xcodebuild` through the wrapper"',
         ):
             with self.subTest(command=command):
                 self.assertEqual(self.run_hook(command), 0)

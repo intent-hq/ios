@@ -532,7 +532,7 @@ the visionOS platform is absent and produce a bogus successful build.
 
 Tests run **serially** by default — the shared `Intent` and `IntentUI` schemes pin `parallelizable = "NO"`, so no extra flags are needed. Parallel simulator clone runners mass-flake the suite locally (see [intent-hq/intent#759](https://github.com/intent-hq/intent/issues/759)).
 
-UI tests create the app with `XCUIApplication.intent()` and wait with `element.appears(timeout:)` / `element.disappears(timeout:)`. XCTest's own `waitForExistence` checks once a second, so it costs a full second even when the element is already on screen; `appears` returns once the element exists and its frame holds still for one 0.1 s poll; the `ui_test_launch_helpers` lint rule enforces both helpers. `XCUIApplication.intent(animations: false)` turns animations off for a test that does not check keyboard, scroll or motion positions.
+`XCUIApplication.intent(animations: false)` turns animations off for a UI test that does not check keyboard, scroll or motion positions.
 
 ### CI and review evidence
 
@@ -679,7 +679,7 @@ that `ci.yml` restores, and `notify-monorepo.yml` sends a fail-soft
 
 Xcode Cloud uses `ci_scripts/ci_post_clone.sh` to prepare TailcatKit for iOS with
 a checksum-pinned Go toolchain; it skips that setup for visionOS. This is build
-preparation, not release automation. See [AGENTS.md](AGENTS.md#releases) for
+preparation, not release automation. See [AGENTS.md](AGENTS.md#judgment-rules) for
 version/build-number checks and the human-controlled upload and release policy.
 
 ### GitHub Actions runners
@@ -714,36 +714,21 @@ The selected image needs Xcode 27;
 runtime and Metal provisioning run as needed. Go and Swift package caches and
 Xcode Cloud distribution remain unchanged. Swift builds do not use sccache.
 
-### State modeling checks
+### Repository checks
 
-Three checks keep implicit state machines from growing back:
+The CI lint job runs these on Linux; their error messages say how to fix a failure.
 
-| Check | Runs | What it enforces |
-| --- | --- | --- |
-| `IntentTests/StateFlagBudgetPolicyTests` | unit tests | Stored Bool flags plus optional `Task` handles per type under `Intent/`: four unless baselined in the test; baselines only go down. |
-| `state_phase_flag` (`.swiftlint.yml`) | `scripts/swiftlint.sh` | No Bool named after a step (`…Scheduled`, `…Queued`, `…Pending`, `…Awaiting…`, `…Performed`, `…InProgress`, `…InFlight`) without a same-line suppression. |
-| `scripts/periphery-assign-only.sh` | manual, macOS | New assign-only properties against `scripts/periphery-baseline.json`; needs Periphery 3 or newer (`brew install periphery`) and a wrapper build in `DERIVED_DATA_DIR`; exits 2 on an older Periphery or a failed scan. `--write-baseline` refreshes the baseline. |
+| Check | Enforces |
+| --- | --- |
+| `scripts/comment_budget.py check` | No new Swift comments ([ADR 0001](docs/adr/0001-no-code-comments.md)); `update` lowers the baseline. The [/delete-comment skill](.claude/skills/delete-comment/SKILL.md) burns down the rest. |
+| `scripts/adr_lint.py` | ADR index, titles, status lines, links, and named files and types exist. |
+| `scripts/version_policy.py` | One `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` pair for every target configuration; no version keys in plists. |
+| `scripts/source_policy_tests.py` | Only allowlisted tests read packaged source files ([ADR 0214](docs/adr/0214-source-policy-tests.md)). |
+| `scripts/tooling_checks.py` | Runs the self-tests for the tooling files you changed (`--all` for every one); `--verify-coverage` keeps the map complete. |
 
-Prefer one enum per lifecycle, `CoalescedRead` for single-flight reads, and
-`WorkspaceAuthorityGate` for callers that wait on a resolved value.
-
-### Comment ratchet
-
-Swift code has no comments; decisions live in [docs/adr/](docs/adr/README.md)
-([ADR 0001](docs/adr/0001-no-code-comments.md)). The CI lint job runs
-`python3 scripts/test_comment_budget.py` and `python3 scripts/comment_budget.py check`,
-which fail when a file has more comment lines than `scripts/comment-budget.json`
-allows (zero for unlisted files) or fewer without a lowered baseline. Tool
-directives (`// swiftlint:`, `// periphery:`, `// fixture-protocol-version:`) and
-`// MARK:` section headings are exempt. `comment_budget.py estimate`, `inventory`, `strip` and `update` drive the
-[/delete-comment skill](.claude/skills/delete-comment/SKILL.md).
-
-### Contributor rules
+Unit tests enforce the GeometryReader ban, transcript-row button passthrough, platform-guard allowlist and per-type state-flag budget (`IntentTests/*PolicyTests`, `PlatformGuardAllowlistTests`). `scripts/periphery-assign-only.sh` (manual, macOS, Periphery 3+) lists new assign-only properties against `scripts/periphery-baseline.json`. Claude Code agents get `.claude/hooks/xcodebuild_guard.py`, which blocks direct `xcodebuild`.
 
 **Conventional commits** are required (`feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `ci`, `perf`); PR titles are validated in CI.
-See [AGENTS.md](AGENTS.md) for layout, state-modeling, test-value and platform-guard policies, source-input
-packaging, focused validation, and issue-reporting requirements. Keep this README
-and those instructions aligned when changing build scripts, dependencies, or CI.
 
 ## Related Repositories
 

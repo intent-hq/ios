@@ -9,11 +9,16 @@ import shlex
 import sys
 
 READ_ONLY = {"-version", "-list", "-showsdks", "-showdestinations", "-help"}
-SEPARATORS = re.compile(r"&&|\|\||[;|&\n()`]|\$\(")
+SEPARATORS = re.compile(r"&&|\|\||[;|&\n()]|\$\(")
+HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?\n\s*\2\s*(?=\n|$)", re.S)
+
+
+def without_heredoc_bodies(command: str) -> str:
+    return HEREDOC.sub(lambda m: m.group(0).split("\n", 1)[0], command)
 
 
 def offending(command: str) -> str | None:
-    for segment in SEPARATORS.split(command):
+    for segment in SEPARATORS.split(without_heredoc_bodies(command)):
         try:
             words = shlex.split(segment, posix=True)
         except ValueError:

@@ -52,12 +52,9 @@ Rules:
 2. Group by topic, not by file: one ADR for a feature's rules, not one per comment.
 3. Use the README format: **Status**, **Context**, **Decision** (numbered), **Consequences**, **Code**. Write short, plain sentences in Simplified Technical English. Keep issue and protocol references (`intent-hq/intentd#743`, `PROTOCOL §5.5`).
 4. In **Code**, name the types and members (`Type`: `member(_:)`), never line numbers.
-5. Grep each symbol you name; it must exist.
-6. Add the ADR to the README table.
+5. Add the ADR to the README table, then run `python3 scripts/adr_lint.py`.
 
 ## 5. File issues for excuses
-
-Follow `AGENTS.md` → Issues and pull requests.
 
 1. Search first: `gh issue list --repo intent-hq/ios --search "<keywords>" --state all`. Comment on a match instead of filing a new one.
 2. One issue per workaround. Group excuses that describe the same workaround.
