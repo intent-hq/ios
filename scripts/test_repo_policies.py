@@ -192,6 +192,62 @@ class XcodebuildHookTests(unittest.TestCase):
         self.assertEqual(subprocess.run([sys.executable, str(HOOK)], input=event, text=True).returncode, 0)
 
 
+class IsolationCheckTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+        shutil.copytree(ROOT / "scripts", self.tmp / "scripts")
+        (self.tmp / "Intent").mkdir()
+
+    def check(self, source: str) -> subprocess.CompletedProcess:
+        path = self.tmp / "Intent/Message.swift"
+        path.write_text(source)
+        return subprocess.run([sys.executable, str(self.tmp / "scripts/isolation_check.py"), str(path)], capture_output=True, text=True)
+
+    def test_nonisolated_type_calling_default_isolated_helper_fails(self):
+        result = self.check(
+            "enum Authorship {\n    static func isPerson(_ m: [String: String]) -> Bool { m.isEmpty }\n}\n\n"
+            "nonisolated struct Message {\n    var metadata: [String: String]\n"
+            "    var isFromPerson: Bool { Authorship.isPerson(metadata) }\n}\n"
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("uses Authorship", result.stderr)
+
+    def test_implicit_self_member_from_default_isolated_extension_fails(self):
+        result = self.check(
+            "nonisolated struct Message {\n    var role = 0\n    var isAutomated: Bool { wakeAttribution != nil }\n}\n\n"
+            "extension Message {\n    var wakeAttribution: String? { nil }\n}\n"
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("uses wakeAttribution", result.stderr)
+
+    def test_nonisolated_helper_passes(self):
+        result = self.check(
+            "nonisolated enum Authorship {\n    static func isPerson(_ m: [String: String]) -> Bool { m.isEmpty }\n}\n\n"
+            "nonisolated struct Message {\n    var metadata: [String: String]\n"
+            "    var isFromPerson: Bool { Authorship.isPerson(metadata) }\n}\n"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_awaited_and_main_actor_calls_pass(self):
+        result = self.check(
+            "final class Manager {\n    static func race() async -> Int { 0 }\n}\n\n"
+            "nonisolated struct Socket {\n    func open() async -> Int { await Manager.race() }\n"
+            "    @MainActor func show() -> Int { Manager.race2() }\n}\n"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_shadowing_parameter_passes(self):
+        result = self.check(
+            "nonisolated struct Link {\n    static func parse(_ url: String) -> Bool { url.isEmpty }\n}\n\n"
+            "extension Link {\n    var url: String? { nil }\n}\n"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_repository_passes(self):
+        self.assertEqual(subprocess.run([sys.executable, str(ROOT / "scripts/isolation_check.py")], capture_output=True).returncode, 0)
+
+
 class SwiftEditHookTests(unittest.TestCase):
     hook = ROOT / ".claude" / "hooks" / "swift_edit_guard.py"
 

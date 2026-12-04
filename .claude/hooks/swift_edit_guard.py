@@ -30,6 +30,13 @@ def comment_problem(path: Path) -> str | None:
     )
 
 
+def isolation_problem(path: Path) -> str | None:
+    if not path.relative_to(ROOT).as_posix().startswith("Intent/"):
+        return None
+    result = subprocess.run([sys.executable, str(ROOT / "scripts/isolation_check.py"), str(path)], cwd=ROOT, capture_output=True, text=True)
+    return result.stderr.strip() or None
+
+
 def source_list_problem() -> str | None:
     result = subprocess.run([str(ROOT / "scripts/check-swiftlint-inputs.sh")], cwd=ROOT, capture_output=True, text=True)
     if result.returncode == 0:
@@ -53,7 +60,7 @@ def main() -> int:
         return 0
     if path.suffix != ".swift" or not path.exists():
         return 0
-    problems = [p for p in (comment_problem(path), source_list_problem()) if p]
+    problems = [p for p in (comment_problem(path), isolation_problem(path), source_list_problem()) if p]
     if not problems:
         return 0
     print("\n".join(problems), file=sys.stderr)

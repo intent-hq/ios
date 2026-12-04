@@ -77,8 +77,8 @@ AREAS: tuple[Area, ...] = (
     ),
     Area(
         "Repository text checks",
-        ("scripts/adr_lint.py", "scripts/version_policy.py", "scripts/source_policy_tests.py", "scripts/tooling_checks.py", "docs/adr/*", "Intent.xcodeproj/project.pbxproj", "*Info*.plist"),
-        ("python3 scripts/test_repo_policies.py", "python3 scripts/adr_lint.py", "python3 scripts/version_policy.py", "python3 scripts/source_policy_tests.py", "python3 scripts/tooling_checks.py --verify-coverage"),
+        ("scripts/adr_lint.py", "scripts/version_policy.py", "scripts/source_policy_tests.py", "scripts/tooling_checks.py", "scripts/isolation_check.py", "docs/adr/*", "Intent.xcodeproj/project.pbxproj", "*Info*.plist"),
+        ("python3 scripts/test_repo_policies.py", "python3 scripts/adr_lint.py", "python3 scripts/version_policy.py", "python3 scripts/source_policy_tests.py", "python3 scripts/tooling_checks.py --verify-coverage", "python3 scripts/isolation_check.py"),
     ),
     Area("Agent command hook", (".claude/hooks/*", ".claude/settings.json"), ("python3 scripts/test_repo_policies.py",)),
     Area("Deferred row-provider boundary", ("scripts/fixtures/row-provider/*",), ("scripts/test-row-provider-isolation.sh",), macos_only=True),
