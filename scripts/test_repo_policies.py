@@ -192,5 +192,45 @@ class XcodebuildHookTests(unittest.TestCase):
         self.assertEqual(subprocess.run([sys.executable, str(HOOK)], input=event, text=True).returncode, 0)
 
 
+class SwiftEditHookTests(unittest.TestCase):
+    hook = ROOT / ".claude" / "hooks" / "swift_edit_guard.py"
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+        for rel in ("scripts", ".claude/hooks", "Intent", "IntentTests", "IntentUITests"):
+            shutil.copytree(ROOT / rel, self.tmp / rel, symlinks=True)
+        subprocess.run(["git", "init", "-q"], cwd=self.tmp, check=True)
+        subprocess.run(["git", "add", "-A"], cwd=self.tmp, check=True)
+        self.target = self.tmp / "Intent/Utils/LaunchOptions.swift"
+
+    def run_hook(self, path: Path, tool: str = "Edit") -> subprocess.CompletedProcess:
+        event = json.dumps({"tool_name": tool, "tool_input": {"file_path": str(path)}})
+        return subprocess.run([sys.executable, str(self.tmp / ".claude/hooks/swift_edit_guard.py")], input=event, text=True, capture_output=True)
+
+    def test_clean_edit_passes(self):
+        self.assertEqual(self.run_hook(self.target).returncode, 0)
+
+    def test_new_doc_comment_is_reported(self):
+        self.target.write_text("/// Explains the type.\n" + self.target.read_text())
+        result = self.run_hook(self.target)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("comment lines (budget 0; lines 1)", result.stderr)
+
+    def test_tool_directive_is_allowed(self):
+        self.target.write_text(self.target.read_text() + "// swiftlint:disable:next force_cast\n")
+        self.assertEqual(self.run_hook(self.target).returncode, 0)
+
+    def test_new_file_without_source_list_update_is_reported(self):
+        new = self.tmp / "Intent/Utils/Fresh.swift"
+        new.write_text("enum Fresh {}\n")
+        result = self.run_hook(new, tool="Write")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("scripts/update-source-lists.sh", result.stderr)
+
+    def test_non_swift_file_is_ignored(self):
+        self.assertEqual(self.run_hook(self.tmp / "scripts/comment_budget.py").returncode, 0)
+
+
 if __name__ == "__main__":
     unittest.main()
