@@ -133,6 +133,7 @@ struct ConversationColumnView: View {
             }
         }
         .animation(.easeInOut(duration: Layout.Loading.fadeDuration), value: viewModel.showsLoadingState)
+        .modifier(KeepsTranscriptInPlace(isAvailable: presentation == .iPad))
         measuredAccessoryRows
 
         questionRegion

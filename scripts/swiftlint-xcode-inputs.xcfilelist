@@ -190,6 +190,7 @@ $(SRCROOT)/Intent/Presentation/FileSyntaxRun.swift
 $(SRCROOT)/Intent/Presentation/IPadTypingFocus.swift
 $(SRCROOT)/Intent/Presentation/IPadWorkspaceAutoSelection.swift
 $(SRCROOT)/Intent/Presentation/IPadWorkspaceTool.swift
+$(SRCROOT)/Intent/Presentation/KeyboardTranscriptPin.swift
 $(SRCROOT)/Intent/Presentation/LaunchPhaseTimeline.swift
 $(SRCROOT)/Intent/Presentation/MarkdownCodeFence.swift
 $(SRCROOT)/Intent/Presentation/MarkdownContentCache.swift
@@ -618,6 +619,7 @@ $(SRCROOT)/Intent/Views/Settings/SettingsPairingSection.swift
 $(SRCROOT)/Intent/Views/Settings/SettingsSection.swift
 $(SRCROOT)/Intent/Views/Settings/SettingsStyle.swift
 $(SRCROOT)/Intent/Views/Settings/SettingsSupportSection.swift
+$(SRCROOT)/Intent/Views/Settings/SettingsToggleRow.swift
 $(SRCROOT)/Intent/Views/Settings/SettingsView.swift
 $(SRCROOT)/Intent/Views/Workspaces/AgentModelFields.swift
 $(SRCROOT)/Intent/Views/Workspaces/CollapsibleSectionHeader.swift
@@ -1255,6 +1257,7 @@ $(SRCROOT)/IntentUITests/HomeActionMenuUITests.swift
 $(SRCROOT)/IntentUITests/IPadAssistantSwipeUITests.swift
 $(SRCROOT)/IntentUITests/IPadConnectionWindowUITests.swift
 $(SRCROOT)/IntentUITests/IPadFocusInteractionTestSupport.swift
+$(SRCROOT)/IntentUITests/IPadKeepChatInPlaceUITests.swift
 $(SRCROOT)/IntentUITests/IPadProducerVisibilityUITests.swift
 $(SRCROOT)/IntentUITests/IPadPullRequestsUITests.swift
 $(SRCROOT)/IntentUITests/IPadSidebarUITests.swift

@@ -72,6 +72,13 @@ CAPTURES = {
             "ipad-narrow-workspace-draft", "ipad-narrow-assistant-draft",
         ),
     },
+    "IPadKeepChatInPlaceUITests": {
+        "testSettingKeepsChatInPlaceInBothThemes": tuple(
+            f"iPad {screen} {appearance}"
+            for appearance in ("light", "dark")
+            for screen in ("keep chat setting", "chat default", "chat resting", "chat kept in place")
+        ),
+    },
     "IPadTypingFocusUITests": {
         "testSendingRestoresConversationInBothThemes": (
             "iPad prompt sent light", "iPad prompt sent dark",
