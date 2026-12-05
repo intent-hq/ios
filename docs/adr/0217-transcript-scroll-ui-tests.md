@@ -1,6 +1,7 @@
 # ADR-0217: Transcript scroll UI tests
 
-**Status:** Accepted (recorded 2026-11-20 from code comments)
+- Status: Accepted
+- Recorded: 2026-11-20 (moved from code comments)
 
 ## Context
 

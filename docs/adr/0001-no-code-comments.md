@@ -1,6 +1,7 @@
 # ADR-0001: No code comments; decisions live in ADRs
 
-**Status:** Accepted, 2026-11-20
+- Status: Accepted
+- Recorded: 2026-11-20
 
 ## Context
 
@@ -22,7 +23,7 @@ Tautologies drift from the code. Excuses make a workaround look intentional, so 
 3. A decision that names and types cannot show goes into an ADR in `docs/adr/`.
 4. A workaround gets an issue in `intent-hq/ios`, not a comment.
 5. `scripts/comment_budget.py check` enforces this as a ratchet. `scripts/comment-budget.json` holds the comment-line count per file. New files must be at zero. A listed file can only go down, and the check fails until the baseline is lowered.
-6. The `/delete-comment` skill (`.claude/skills/delete-comment/`) repeats the audit on the next slice.
+6. `scripts/comment_budget.py` `inventory` and `strip` repeat the audit on a slice. The `/delete-comment` skill was deleted on 2026-12-04 once no comments were left to burn down.
 
 ## Consequences
 

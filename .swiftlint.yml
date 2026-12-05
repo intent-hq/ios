@@ -220,6 +220,14 @@ custom_rules:
       - '/IntentUITests/UITestLaunch\.swift$'
       - '/IntentUITests/SnapshotHelper\.swift$'
     severity: error
+  test_source_file_path:
+    name: "Read Test Sources From The Bundle"
+    regex: '(?<!=\s)(?<!=)(?<!file:\s)(?<!file:)#filePath\b'
+    message: "Do not read the checkout through #filePath (ios#320). Read packaged copies with TestSourceInputs.url(for:); scripts/update-source-lists.sh packages new files. #filePath is only for file:line failure attribution."
+    included:
+      - '/IntentTests/'
+      - '/IntentUITests/'
+    severity: error
   launch_options_only:
     name: "Read Launch Options Through LaunchOptions"
     # Test targets may set up their own launches; only app code is checked.

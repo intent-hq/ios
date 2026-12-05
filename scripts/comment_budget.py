@@ -261,7 +261,7 @@ def problems(current: dict[str, int], baseline: dict[str, int]) -> list[str]:
     for path, count in sorted(current.items()):
         budget = baseline.get(path, 0)
         if count > budget:
-            found.append(f"{path}: {count} comment lines (budget {budget}). Name the code so it explains itself; record decisions in docs/adr/.")
+            found.append(f"{path}: {count} comment lines (budget {budget}). Name the code so it explains itself; record decisions in docs/adr/ and workarounds in an intent-hq/ios issue. Only // swiftlint:, // periphery:, // fixture-protocol-version: and // MARK: lines are exempt.")
         elif count < budget:
             found.append(f"{path}: dropped to {count} comment lines; run `python3 scripts/comment_budget.py update`.")
     for path in sorted(set(baseline) - set(current)):
