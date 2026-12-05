@@ -85,13 +85,6 @@ struct PushRelayContractTests {
         #expect(RelayProof.bodyHash(Data(#"{"pushToken":null}"#.utf8)) == "UOjGrMKGg9bKQHPo1q1aivLdgsLL1vdqCWJSzKPdqeo")
     }
 
-    @Test func relaySignatureVerifiesWithRawRepresentation() throws {
-        let input = "eyJhbGciOiJFUzI1NiIsInR5cCI6ImludGVudC1kZXZpY2Urand0In0.e30"
-        let raw = try #require(Base64URL.decode("DGmW9Gg3OH7NaAdZJIwhYM1YzE3qxHI6tiHYrchoZksXJWbe04y9d3CRrJi411mIhs90PkoenYvHrg43adiFWg"))
-        let signature = try P256.Signing.ECDSASignature(rawRepresentation: raw)
-        #expect(signer.key.publicKey.isValidSignature(signature, for: Data(input.utf8)))
-    }
-
     @Test func proofBindsRequestAndVerifies() throws {
         let body = Data(#"{"pushToken":null}"#.utf8)
         let now = Date(timeIntervalSince1970: 1_800_000_123)

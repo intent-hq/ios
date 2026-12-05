@@ -50,22 +50,6 @@ extension ConversationStore {
         )
     }
 
-    // MARK: - Queue commands
-
-    func queueMessage(
-        agentId: String,
-        content: String,
-        imagePayload: OutgoingImagePayload = .none,
-        filePayload: OutgoingFilePayload = .none
-    ) async throws {
-        try await commands.queueMessage(
-            agentId: agentId,
-            content: content,
-            imagePayload: imagePayload,
-            filePayload: filePayload
-        )
-    }
-
     func stopStreaming(agentId: String) async {
         do {
             try await commands.stop(agentId: agentId)

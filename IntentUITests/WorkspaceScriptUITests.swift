@@ -85,11 +85,10 @@ nonisolated final class WorkspaceScriptUITests: XCTestCase {
     }
 
     @MainActor
-    private func launchWorkspace(repositoryScripts: Bool = false, longScriptList: Bool = false) -> XCUIApplication {
+    private func launchWorkspace(repositoryScripts: Bool = false) -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication.intent()
         app.launchArguments = ["--demo-data", "--demo-browsers", repositoryScripts ? "--demo-repo-scripts" : "--demo-scripts"]
-        if longScriptList { app.launchArguments.append("--demo-long-script-list") }
         app.launch()
         let workspace = app.staticTexts["Add usage analytics dashboard"].firstMatch
         XCTAssertTrue(workspace.appears(timeout: Self.timeout))

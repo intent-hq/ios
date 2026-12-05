@@ -61,16 +61,13 @@ nonisolated final class ScriptMonitorsUITests: XCTestCase {
         scenario: String = "active",
         design: String = "conversation",
         accessibility: Bool = false,
-        appearance: String = "light",
-        longPrLabel: Bool = false
+        appearance: String = "light"
     ) -> XCUIApplication {
         let app = XCUIApplication.intent()
         app.launchArguments = [
             "--demo-data", "--demo-design-scenario=" + design, "--demo-script-monitors=" + scenario,
-            "--demo-script-monitor-hit-probe",
             "--demo-script-monitor-directory=" + directory.path, "-appThemePreference", accessibility ? "dark" : appearance
         ]
-        if longPrLabel { app.launchArguments.append("--demo-long-pr-label") }
         if accessibility { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
         app.launch()
         addTeardownBlock { @MainActor [self] () async in

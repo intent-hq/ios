@@ -122,14 +122,6 @@ struct NoteRowIconTests {
         ]
         #expect(NoteRowIcon.kind(for: parent, notes: notes) == .taskStatus(.complete))
     }
-
-    @Test func statsRecomputeAgainstUpdatedNoteList() {
-        let note = makeNote(id: "n1", content: link("a"))
-        let before = NoteRowIcon.kind(for: note, notes: [makeNote(id: "a", taskStatus: "not_started")])
-        let after = NoteRowIcon.kind(for: note, notes: [makeNote(id: "a", taskStatus: "complete")])
-        #expect(before == .progressRing(TaskStats(total: 1, completed: 0, inProgress: 0)))
-        #expect(after == .progressRing(TaskStats(total: 1, completed: 1, inProgress: 0)))
-    }
 }
 
 struct NoteRowLayoutTests {

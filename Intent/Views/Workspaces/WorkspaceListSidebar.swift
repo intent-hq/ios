@@ -419,10 +419,6 @@ extension WorkspaceListSidebar {
         isEmbedded ? 0 : 1 - Double(workspaceSwipeProgress[workspaceId, default: 0])
         #endif
     }
-
-    static func rowSelectionBackground(isSelected: Bool, colorScheme: ColorScheme) -> Color {
-        isSelected ? Theme.sidebarSelection(for: colorScheme) : .clear
-    }
 }
 
 private extension WorkspaceListSidebar {

@@ -68,7 +68,6 @@ extension AppCoordinatorTests {
         coordinator.onInitialWorkspaceLoadComplete(attemptID: abandonedAttempt)
         coordinator.onConnectionSuccess()
         coordinator.onConnectionFailed(error: "Late failure")
-        coordinator.onRetryConnection()
         coordinator.onLoadComplete()
         coordinator.onDeepLinkPaired(stored)
         await Self.drainReturnHomeCallbacks()

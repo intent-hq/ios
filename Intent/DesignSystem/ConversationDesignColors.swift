@@ -2,7 +2,6 @@ import SwiftUI
 
 extension Constants.Conversation.Design {
     enum Palette {
-        private static let secondaryOpacity: Double = 0.6
         private static let subtitleOpacity: Double = 0.5
         private static let placeholderOpacity: Double = 0.4
         private static let increasedForegroundOpacity: Double = 0.9
@@ -45,10 +44,6 @@ extension Constants.Conversation.Design {
                 return foreground(for: scheme).opacity(Self.increasedForegroundOpacity)
             }
             return scheme == .dark ? Constants.Pairing.mutedForeground(for: scheme) : Self.lightSecondary
-        }
-
-        static func detailForeground(for scheme: ColorScheme, contrast: ColorSchemeContrast = .standard) -> Color {
-            foreground(for: scheme).opacity(contrast == .increased ? Self.increasedForegroundOpacity : Self.secondaryOpacity)
         }
 
         static func subtitleForeground(for scheme: ColorScheme, contrast: ColorSchemeContrast = .standard) -> Color {

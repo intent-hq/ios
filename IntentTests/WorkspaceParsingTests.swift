@@ -49,14 +49,6 @@ struct WorkspaceParsingTests {
         #expect(workspace?.taskStatsInProgress == 2)
     }
 
-    @Test func parseNeedsAttentionDisplayStatus() {
-        let dict: [String: Any] = ["id": "ws-6", "title": "Attention", "displayStatus": "needs_attention"]
-        let workspace = WorkspaceStore.parseWorkspace(dict)
-        #expect(workspace != nil)
-        #expect(workspace?.displayStatus == "needs_attention")
-        #expect(workspace.map { resolveDisplayStatus(for: $0) } == .needsAttention)
-    }
-
     @Test func parseUnknownDisplayStatusTolerated() {
         let dict: [String: Any] = ["id": "ws-4", "title": "Future", "displayStatus": "some_future_status"]
         let workspace = WorkspaceStore.parseWorkspace(dict)

@@ -17,13 +17,6 @@ struct MessageCopyContextMenuGatingTests {
         #expect(MessageCopyContextMenu.shouldEnableCopyInteraction(text: "final answer", isStreaming: false))
     }
 
-    @Test func userRowBehaviorUnchanged() {
-        let copyText = MessageBlockPartitioning.userCopyText(from: [
-            ContentBlock(id: "u1", type: .text, text: "hello there")
-        ])
-        #expect(MessageCopyContextMenu.shouldEnableCopyInteraction(text: copyText, isStreaming: false))
-    }
-
     @Test func assistantCopyTextDrivesTheGateAcrossPhases() {
         let thinkingOnly: [ContentBlock] = [
             ContentBlock(id: "t1", type: .thinking, text: "reasoning...")

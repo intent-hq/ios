@@ -5,10 +5,6 @@ extension ConversationLiveTranscript {
         "\(messageId)|\(blockId)"
     }
 
-    func isBlockHydrated(messageId: String, blockId: String) -> Bool {
-        hydratedBlocks[Self.hydratedBlockKey(messageId: messageId, blockId: blockId)] != nil
-    }
-
     func hydratingBlockIds(forMessage messageId: String) -> Set<String> {
         let prefix = "\(messageId)|"
         return Set(hydratingBlockKeys.lazy

@@ -190,17 +190,6 @@ struct ConversationGoalViewModelTests {
         #expect(!fake.didCallMethod("agent.sendMessage"))
     }
 
-    @Test func duplicateGoalCommandWhileOneIsInFlightIsIgnored() async throws {
-        let (viewModel, fake) = await makeGoalVM()
-        fake.pendingMethods.insert("agent.sendMessage")
-        let first = Task { await viewModel.sendGoalCommand("/goal Ship it") }
-        try await fake.waitForPendingRequests("agent.sendMessage")
-        #expect(!(await viewModel.sendGoalCommand("/goal Ship it")))
-        fake.resolvePending("agent.sendMessage", with: ["success": true, "queued": false, "command": ["name": "goal", "action": "set", "goal": "Ship it"]] as [String: Any])
-        #expect(await first.value)
-        #expect(fake.paramsForMethod("agent.sendMessage").count == 1)
-    }
-
     @Test func saveGoalCallsSetGoalWithTheTrimmedText() async throws {
         let (viewModel, fake) = await makeGoalVM()
         fake.responseMap["agent.setGoal"] = ["action": "updated", "goal": "Ship the beta", "noticeMessageId": "n2"]

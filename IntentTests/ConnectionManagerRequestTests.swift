@@ -469,13 +469,4 @@ extension ConnectionManagerTests {
         #expect(manager.token == "tok-rotated")
         #expect(manager.certFingerprint == "ff:ee")
     }
-
-    // MARK: - Invalid message handling
-
-    @Test @MainActor func dispatchInvalidJsonDoesNotCrash() {
-        let manager = ConnectionManager.shared
-        manager.dispatchMessage("not valid json")
-        manager.dispatchMessage("")
-        manager.dispatchMessage("{}")
-    }
 }

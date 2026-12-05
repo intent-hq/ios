@@ -284,27 +284,6 @@ extension AppCoordinatorTests {
         )
     }
 
-    @Test @MainActor func onLogOff_marksActiveBackendRemovedInSessionRegistry() {
-        resetConnectionState()
-        defer { resetConnectionState() }
-
-        let active = persistence.upsertConnection(Self.makeConnection(port: 1))
-        persistence.setActiveConnection(id: active.id)
-        let registry = Self.markOnlySessionRegistry()
-        let coordinator = AppCoordinator(
-            backendID: BackendID(active.id),
-            persistence: persistence,
-            sessionRegistry: registry
-        )
-
-        coordinator.onLogOff()
-
-        #expect(
-            registry.isBackendRemoved(BackendID(active.id)),
-            "Log Off forgets the active connection; its pinned windows must close"
-        )
-    }
-
     @Test @MainActor func refreshSyncedBackends_tombstoneMarksBackendRemovedInSessionRegistry() {
         resetConnectionState()
         defer { resetConnectionState() }

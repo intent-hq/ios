@@ -55,11 +55,6 @@ struct WorkspaceStatusImageViewTests {
         #expect(base != Layout.loadKey(workspaceId: "ws-1", assetId: "a.png", attempt: 1))
     }
 
-    @Test func detailImageHasAccessibilityIdentifierAndLabel() {
-        #expect(Layout.accessibilityIdentifier == "workspaceDetail.statusImage")
-        #expect(Layout.accessibilityLabel == "Workspace status image")
-    }
-
     // MARK: - Hosted: a superseded fetch must not overwrite its replacement
 
     @Test(

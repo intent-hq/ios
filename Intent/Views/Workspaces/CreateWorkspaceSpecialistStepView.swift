@@ -247,19 +247,6 @@ extension CreateWorkspaceView {
     }
 
     static func buildCreateWorkspaceParams(
-        githubUrl: String,
-        baseRef: String,
-        idempotencyKey: String,
-        initialAgent: InitialAgentInput
-    ) -> [String: Any] {
-        buildCreateWorkspaceParams(
-            source: .github(url: githubUrl, baseRef: baseRef),
-            idempotencyKey: idempotencyKey,
-            initialAgent: initialAgent
-        )
-    }
-
-    static func buildCreateWorkspaceParams(
         source: WorkspaceRepositorySource,
         idempotencyKey: String,
         initialAgent: InitialAgentInput

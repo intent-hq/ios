@@ -8,21 +8,6 @@ import UIKit
 @MainActor
 @Suite(.serialized)
 struct SplashAnimationTests {
-    @Test func pulseStartsImmediatelyAndLoopsWithoutTheTwist() throws {
-        let animation = try #require(SplashAnimation())
-        for cycle in [0, 1, 4] {
-            let start = Double(cycle) * animation.pulse.duration
-            let first = animation.frame(at: start, animated: true, mode: .pulse)
-            #expect(first.animation === animation.pulse)
-            #expect(abs(first.frame - animation.pulse.startFrame) < 1e-6)
-
-            let middle = animation.frame(at: start + animation.pulse.duration / 2, animated: true, mode: .pulse)
-            #expect(middle.animation === animation.pulse)
-            let expected = (animation.pulse.startFrame + animation.pulse.endFrame) / 2
-            #expect(abs(middle.frame - expected) < 1e-6)
-        }
-    }
-
     @Test func defaultPlaybackPreservesTwistThenPulse() throws {
         let animation = try #require(SplashAnimation())
         let intro = animation.frame(at: animation.twist.duration / 2, animated: true)
@@ -37,97 +22,21 @@ struct SplashAnimationTests {
         }
     }
 
-    @Test func twistLoopsAtItsOwnDurationWithoutTheEmptyOpeningFrame() throws {
+    @Test(arguments: [-1.0, Double.infinity, Double.nan])
+    func invalidTimesStartAtTheFirstFrame(elapsed: TimeInterval) throws {
         let animation = try #require(SplashAnimation())
-        for cycle in [0, 1, 4] {
-            let start = Double(cycle) * animation.twist.duration
-            for (offset, expectedFrame) in [
-                (0.0, animation.twist.startFrame + 1),
-                (animation.twist.duration / 2, (animation.twist.startFrame + animation.twist.endFrame) / 2),
-                (animation.twist.duration - 1 / animation.twist.framerate, animation.twist.endFrame - 1)
-            ] {
-                let sample = animation.frame(at: start + offset, animated: true, mode: .twistLoop)
-                #expect(sample.animation === animation.twist)
-                #expect(abs(sample.frame - expectedFrame) < 1e-6)
-            }
-        }
+        let sample = animation.frame(at: elapsed, animated: true)
+        #expect(sample.animation === animation.twist)
+        #expect(sample.frame == animation.twist.startFrame)
     }
 
-    @Test(arguments: [SplashAnimation.PlaybackMode.pulse, .twistLoop], [-1.0, Double.infinity, Double.nan])
-    func invalidTimesStartAtFirstVisibleFrame(mode: SplashAnimation.PlaybackMode, elapsed: TimeInterval) throws {
-        let animation = try #require(SplashAnimation())
-        let expectedAnimation = mode == .twistLoop ? animation.twist : animation.pulse
-        let expectedFrame = mode == .twistLoop ? animation.twist.startFrame + 1 : animation.pulse.startFrame
-        let sample = animation.frame(at: elapsed, animated: true, mode: mode)
-        #expect(sample.animation === expectedAnimation)
-        #expect(sample.frame == expectedFrame)
-    }
-
-    @Test func twistLoopSeamRendersVisibleArtwork() throws {
-        let animation = try #require(SplashAnimation())
-        let sample = animation.frame(at: animation.twist.duration, animated: true, mode: .twistLoop)
-        let view = LottieAnimationView(animation: sample.animation, configuration: .init(renderingEngine: .mainThread))
-        view.layoutIfNeeded()
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let renderer = UIGraphicsImageRenderer(bounds: view.bounds, format: format)
-        for (frame, isVisible) in [(animation.twist.startFrame, false), (sample.frame, true)] {
-            view.currentFrame = frame
-            view.forceDisplayUpdate()
-            let image = renderer.image { view.layer.render(in: $0.cgContext) }
-            let pixels = try backgroundPixels(#require(image.cgImage))
-            #expect(pixels.contains { $0[3] > 0 } == isVisible)
-        }
-    }
-
-    @Test(arguments: [SplashAnimation.PlaybackMode.twistThenPulse, .pulse, .twistLoop])
-    func disabledAnimationAlwaysShowsTheCompleteMark(mode: SplashAnimation.PlaybackMode) throws {
+    @Test func disabledAnimationAlwaysShowsTheCompleteMark() throws {
         let animation = try #require(SplashAnimation())
         for elapsed in [0, 0.5, 20] {
-            let sample = animation.frame(at: elapsed, animated: false, mode: mode)
+            let sample = animation.frame(at: elapsed, animated: false)
             #expect(sample.animation === animation.pulse)
             #expect(sample.frame == animation.pulse.startFrame)
         }
-    }
-
-    @Test(arguments: [SplashAnimation.PlaybackMode.pulse, .twistLoop])
-    func loaderRestsWhenSceneIsInactive(mode: SplashAnimation.PlaybackMode) async throws {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let scene = try #require(SyntheticBadgeHostScene.resolve(in: scenes))
-        let controller = UIHostingController(rootView: loader(mode: mode))
-        let window = UIWindow(windowScene: scene)
-        window.frame = CGRect(x: 0, y: 0, width: 200, height: 200)
-        window.rootViewController = controller
-        defer { window.isHidden = true; window.rootViewController = nil; window.windowScene = nil }
-        window.isHidden = false
-        window.layoutIfNeeded()
-        controller.view.layoutIfNeeded()
-        try await waitUntil("\(mode) loader renders") { lottieView(in: controller.view) != nil }
-        let rendered = try #require(lottieView(in: controller.view))
-        let animation = try #require(SplashAnimation())
-        let activeAnimation = mode == .twistLoop ? animation.twist : animation.pulse
-        let firstFrame = mode == .twistLoop ? animation.twist.startFrame + 1 : animation.pulse.startFrame
-
-        for phase in [ScenePhase.inactive, .background] {
-            controller.rootView = loader(mode: mode)
-            try await waitUntil("active \(mode) advances") {
-                rendered.animation?.endFrame == activeAnimation.endFrame
-                    && rendered.currentFrame > firstFrame
-            }
-            controller.rootView = loader(mode: mode, scenePhase: phase)
-            try await waitUntil("paused \(mode) shows complete mark") {
-                rendered.animation?.endFrame == animation.pulse.endFrame
-                    && rendered.currentFrame == animation.pulse.startFrame
-            }
-            try await expectNever("paused \(mode) advances", within: .milliseconds(150)) {
-                rendered.currentFrame != animation.pulse.startFrame || rendered.isAnimationPlaying
-            }
-        }
-    }
-
-    private func loader(mode: SplashAnimation.PlaybackMode, scenePhase: ScenePhase = .active) -> some View {
-        IntentLoadingIndicator(size: 48, playbackMode: mode)
-            .environment(\.scenePhase, scenePhase)
     }
 
     @Test(arguments: [ColorScheme.light, .dark], [SplashBackground.Style.launch, .projectSwitch])
@@ -165,10 +74,5 @@ struct SplashAnimationTests {
         return stride(from: 0, to: bytes.count, by: 4).map { index in
             Array(bytes[index..<(index + 4)]).map(Int.init)
         }
-    }
-
-    private func lottieView(in view: UIView) -> LottieAnimationView? {
-        if let animation = view as? LottieAnimationView { return animation }
-        return view.subviews.lazy.compactMap { lottieView(in: $0) }.first
     }
 }

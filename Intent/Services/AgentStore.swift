@@ -179,53 +179,6 @@ extension SpecialistInfo {
         startObservingEvents()
     }
 
-    func fetchProviders() async -> [ProviderInfo] {
-        do {
-            let result = try await connectionManager.request("host.providerAuthStatus")
-            if let dict = result as? [String: Any],
-               let items = dict["providers"] as? [[String: Any]] {
-                return items.compactMap { item -> ProviderInfo? in
-                    guard let id = item["id"] as? String else { return nil }
-                    let authentication: ProviderAuthentication
-                    switch item["authenticated"] as? Bool {
-                    case true: authentication = .signedIn
-                    case false: authentication = .signedOut
-                    case nil: authentication = .unknown
-                    }
-                    return ProviderInfo(id: id, authenticated: authentication)
-                }
-            }
-        } catch {
-            AppLog.agents.error("[AgentStore] Failed to fetch providers: \(error)")
-        }
-        return []
-    }
-
-    func fetchModels(providerId: String) async -> [ModelInfo] {
-        do {
-            let result = try await connectionManager.request(
-                "models.list",
-                params: ["providerId": providerId]
-            )
-            if let dict = result as? [String: Any],
-               let items = dict["models"] as? [[String: Any]] {
-                return items.compactMap { item in
-                    guard let id = item["id"] as? String,
-                          let name = item["name"] as? String else { return nil }
-                    return ModelInfo(
-                        id: id,
-                        name: name,
-                        provider: item["provider"] as? String ?? providerId,
-                        isDefault: item["isDefault"] as? Bool ?? false
-                    )
-                }
-            }
-        } catch {
-            AppLog.agents.error("[AgentStore] Failed to fetch models for provider \(providerId): \(error)")
-        }
-        return []
-    }
-
     func createAgent(
         workspaceId: String,
         specialistId: String?,

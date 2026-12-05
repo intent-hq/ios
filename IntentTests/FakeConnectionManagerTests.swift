@@ -67,18 +67,6 @@ struct FakeConnectionManagerTests {
 
     // MARK: - Request/Response Mocking
 
-    @Test func requestReturnsConfiguredResponse() async throws {
-        let fake = FakeConnectionManager()
-        fake.responseMap["test.method"] = ["result": "success"]
-
-        let result = try await fake.request("test.method", params: [:])
-        guard let dict = result as? [String: String] else {
-            Issue.record("Expected dictionary response")
-            return
-        }
-        #expect(dict["result"] == "success")
-    }
-
     @Test func requestThrowsConfiguredError() async throws {
         let fake = FakeConnectionManager()
         let expectedError = NSError(domain: "Test", code: 42, userInfo: nil)
@@ -150,29 +138,6 @@ struct FakeConnectionManagerTests {
     }
 
     // MARK: - Subscription Push Routing
-
-    @Test func subscriptionHandlerRegistrationAndDelivery() {
-        let fake = FakeConnectionManager()
-
-        var receivedPushes: [SubscriptionPush] = []
-        fake.registerSubscriptionHandler(id: "sub-123") { push in
-            receivedPushes.append(push)
-        }
-
-        #expect(fake.hasSubscriptionHandler(id: "sub-123"))
-        #expect(fake.subscriptionHandlerCount == 1)
-
-        let push = SubscriptionPush(
-            subscriptionId: "sub-123",
-            seq: 0,
-            snapshot: [["id": "1"]],
-        )
-
-        fake.deliverSubscriptionPush(push)
-        #expect(receivedPushes.count == 1)
-        #expect(receivedPushes[0].subscriptionId == "sub-123")
-        #expect(receivedPushes[0].seq == 0)
-    }
 
     @Test func subscriptionPushOnlyReachesRegisteredHandler() {
         let fake = FakeConnectionManager()

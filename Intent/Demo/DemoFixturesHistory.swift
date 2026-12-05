@@ -28,11 +28,6 @@ extension DemoFixtures {
 
     private static func historyPage(params: [String: Any]) -> [String: Any] {
         let cursor = params["nextToken"] as? String
-        if cursor != nil,
-           let recovery = triggerFile(from: LaunchOptions.current.arguments, prefix: "--demo-history-retry-trigger-file="),
-           !FileManager.default.fileExists(atPath: recovery.path) {
-            return ["error": "Earlier messages are temporarily unavailable"]
-        }
         let end = cursor.flatMap { Int($0.dropFirst(historyCursorPrefix.count)) } ?? historyMessageCount
         let start = max(0, end - historyPageSize)
         return [

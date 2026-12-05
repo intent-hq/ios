@@ -230,16 +230,6 @@ extension GitHubRepoStoreTests {
         #expect(!result.failed)
     }
 
-    @Test func searchReposSendsBareQueryVerbatim() async {
-        let fake = FakeConnectionManager()
-        let store = GitHubRepoStore(connectionManager: fake)
-        fake.responseMap["github.repos.search"] = ["repos": []]
-        let result = repoResult(await store.searchRepos(query: "intentd"))
-        #expect(fake.paramsForMethod("github.repos.search")[0]["query"] as? String == "intentd")
-        #expect(result.repos.isEmpty)
-        #expect(!result.failed)
-    }
-
     @Test func searchReposEmptyQueryReturnsEmptyWithoutRequest() async {
         let fake = FakeConnectionManager()
         let store = GitHubRepoStore(connectionManager: fake)

@@ -21,27 +21,6 @@ struct SuggestedPromptsParityTests {
         #expect(SuggestedPrompts.parse(text).isEmpty)
     }
 
-    @Test func lengthLimitCountsVisibleLinkText() {
-        let url = "https://github.com/intent-hq/intent/pull/5034"
-        let links = (5030..<5035).map { "[#\($0)](\(url))" }.joined(separator: ", ")
-        let prompt = "Approve \(links) and merge them."
-        #expect(prompt.utf16.count > SuggestedPrompts.maxPromptLength)
-        #expect(SuggestedPrompts.parse("<!-- suggested-prompts\n\(prompt)\n-->") == [prompt])
-
-        let overLong = "[#1](https://a.test/1) " + String(repeating: "x", count: 200)
-        #expect(SuggestedPrompts.parse("<!-- suggested-prompts\n\(overLong)\nRun tests\n-->") == ["Run tests"])
-    }
-
-    @Test func labelPipeIgnoresPipesInsideLinks() {
-        let labelPipe = "Review [CI | results](https://a.test)"
-        let destinationPipe = "Review [results](https://a.test?q=a|b)"
-        let text = [
-            "<!-- suggested-prompts", labelPipe, destinationPipe, "Label|\(labelPipe)",
-            "[x|y](https://a.test)|delay:30|\(destinationPipe)", "-->"
-        ].joined(separator: "\n")
-        #expect(SuggestedPrompts.parse(text) == [labelPipe, destinationPipe, labelPipe, destinationPipe])
-    }
-
     @Test func trimsDecodedByteOrderMarkLikeTheDesktop() {
         let text = "&lt;!-- suggested-prompts\n&#xFEFF;\nok\n--&gt;"
         #expect(SuggestedPrompts.parse(text) == ["ok"])

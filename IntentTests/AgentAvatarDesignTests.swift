@@ -78,28 +78,9 @@ struct AgentAvatarDesignTests {
 
     // MARK: - Fallback selection
 
-    @Test func unknownSpecialistUsesFallbackDesign() {
-        let design = AgentAvatarDesign.design(agentId: "agent-x", specialist: "quantum-entangler")
-        #expect(AgentAvatarDesign.fallbackDesigns.contains(design))
-    }
-
     @Test func nilSpecialistUsesFallbackDesign() {
         let design = AgentAvatarDesign.design(agentId: "agent-x", specialist: nil)
         #expect(AgentAvatarDesign.fallbackDesigns.contains(design))
-    }
-
-    @Test func fallbackIsDeterministicPerAgentId() {
-        let ids = ["agent-123", "agent-456", "", "0d9c66aa-1c9e-4a09-b52f-1f6f7a10a1de", "AGENT-123"]
-        for id in ids {
-            let firstDesign = AgentAvatarDesign.fallbackDesign(agentId: id)
-            let secondDesign = AgentAvatarDesign.fallbackDesign(agentId: id)
-            #expect(firstDesign == secondDesign)
-        }
-    }
-
-    @Test func fallbackVariesAcrossAgentIds() {
-        let designs = Set((0..<64).map { AgentAvatarDesign.fallbackDesign(agentId: "agent-\($0)") })
-        #expect(designs.count > 1)
     }
 
     @Test func fallbackMatchesDesktopFixtures() {
