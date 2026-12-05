@@ -2,10 +2,9 @@
 set -euo pipefail
 
 # Print the UDID of an iPhone 16 simulator on the newest installed iOS runtime
-# with the same major version as the selected Xcode's iOS simulator SDK (Xcode
-# 26.3 ships SDK 26.2 and pairs with the iOS 26.3.x runtime), creating one when
-# none exists. Used only on the self-hosted Mac, which also has other runtimes
-# installed (for example iOS 27 for the default Xcode). Unlike
+# with the same major version as the selected Xcode's iOS simulator SDK,
+# creating one when none exists. Used only on the self-hosted Mac, which also
+# has runtimes installed for other Xcode versions. Unlike
 # scripts/xcodebuild.sh pick-simulator, it pins the iPhone 16 model and creates
 # an owned device. Hosted runners keep pick-simulator.
 device_type='iPhone 16'
@@ -15,6 +14,7 @@ sdk_major=${sdk_version%%.*}
 runtime_json=$(xcrun simctl list runtimes -j | jq -c --arg major "$sdk_major" '
   [.runtimes[]
    | select(.platform == "iOS" and .isAvailable and (.version | split(".")[0]) == $major)]
+  | map(select(.supportedDeviceTypes == null or any(.supportedDeviceTypes[]; .identifier == "com.apple.CoreSimulator.SimDeviceType.iPhone-16")))
   | sort_by(.version | split(".") | map(tonumber)) | last // empty')
 if [ -z "$runtime_json" ]; then
   echo "::error::no iOS $sdk_major.x simulator runtime is installed for $DEVELOPER_DIR. Install it with: xcodebuild -downloadPlatform iOS" >&2

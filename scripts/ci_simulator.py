@@ -95,6 +95,10 @@ def choose_ci(document, family, sdk_version):
     runtimes = available_runtimes(document, sdk_major)
     device_type = next((item for item in document["devicetypes"]
                         if item["identifier"] == "com.apple.CoreSimulator.SimDeviceType.iPhone-16"), None)
+    runtimes = {key: item for key, item in runtimes.items()
+                if "supportedDeviceTypes" not in item or any(
+                    supported["identifier"] == "com.apple.CoreSimulator.SimDeviceType.iPhone-16"
+                    for supported in item["supportedDeviceTypes"])}
     if not runtimes or device_type is None:
         raise ValueError(f"No iPhone 16 device type or available iOS {sdk_major}.x simulator runtime for selected Xcode")
     runtime = max(runtimes.values(), key=lambda item: tuple(int(part) for part in item["version"].split(".")))

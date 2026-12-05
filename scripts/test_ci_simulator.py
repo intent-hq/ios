@@ -209,6 +209,23 @@ class OrdinaryCITests(unittest.TestCase):
                 self.assertEqual(plan["runtime"]["version"], "26.3.1")
                 self.assertIn(["xcrun", "--sdk", "iphonesimulator", "--show-sdk-version"], self.host.calls)
 
+    def test_iphone_runtime_must_support_requested_device(self):
+        self.host.sdk_version = "27.2"
+        compatible = dict(self.host.document["runtimes"][0], version="27.2",
+                          identifier="com.apple.CoreSimulator.SimRuntime.iOS-27-2",
+                          supportedDeviceTypes=[{"identifier": PHONE_TYPE}])
+        restricted = dict(compatible, identifier=compatible["identifier"] + "-iPhone19-4",
+                          supportedDeviceTypes=[{"identifier": PHONE_TYPE + "-Duo"}])
+        self.host.document["runtimes"] = [restricted, compatible]
+        env, directory = self.allocation()
+        route.prepare_ci(env, directory)
+        plan = json.loads((directory / "ownership.json").read_text())
+        self.assertEqual(plan["runtime"]["identifier"], compatible["identifier"])
+        for supported in (restricted["supportedDeviceTypes"], []):
+            self.host.document["runtimes"] = [dict(restricted, supportedDeviceTypes=supported)]
+            with self.assertRaises(ValueError):
+                route.choose_ci(self.host.document, "iphone", "27.2")
+
     def test_unusable_sdk_or_runtime_fails_before_creation_for_both_families(self):
         for family in ("iphone", "ipad"):
             for version in ("", "not-a-version", "27.0", "18.6"):

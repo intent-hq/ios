@@ -320,8 +320,9 @@ remain separate evidence for the prototype.
 
 - For app builds: macOS with Xcode and its command-line tools. Tests require an available iPhone
   simulator by default; use `SIM_UDID` to select an iPad. Every CI Mac selects its
-  newest installed GA Xcode 26 (betas and release candidates are skipped); the local
-  iPhone pool runs 26.3, and WarpBuild overflow Macs use their image's newest Xcode 26.
+  newest installed GA Xcode 27 (betas and release candidates are skipped), with
+  an iOS 27 simulator runtime. Local Macs use Xcode 27.2; WarpBuild overflow Macs
+  use their image's newest GA Xcode 27.
 - Network access for the first Swift package resolution and pinned Go tool download.
 - A Go toolchain compatible with the version in `TailcatKit/go.mod`. iOS commands
   automatically run `TailcatKit/build_xcframework.sh` when the gitignored framework
@@ -691,6 +692,11 @@ The 18 October 2026 validation used Xcode 26.5 on a Depot Mac (the hosted pool
 before the move to GitHub-hosted runners) for iPad and 26.3 on the local iPhone Mac.
 The pools do not guarantee the same toolchain or simulator runtime. Record the
 runner, Xcode, and runtime when comparing timings or investigating failures.
+A local Mac may run a newer macOS than its selected Xcode's SDK, so host-side
+scripts compile with `xcrun --sdk macosx clang`; bare `clang` would pick the
+Command Line Tools SDK, which the older Xcode linker cannot read. Provision each
+local Mac's iOS runtime with `xcodebuild -downloadPlatform iOS` under the selected
+Xcode so the runtime build matches that Xcode.
 Selectors (`.github/scripts/select-macos-runner.sh`) use `RUNNER_STATUS_TOKEN` to inspect the pools and fall back to
 WarpBuild `warp-macos-26-arm64-6x` (Apple Silicon) when every matching local runner is
 busy or offline, or runner status cannot be read. Selection uses a snapshot of
@@ -704,7 +710,7 @@ Each local registration must carry `intent-ios-runner-<id>`, using its GitHub
 runner ID. The selector verifies that label is unique and includes it in the
 job's routing labels, so GitHub schedules the service counted by the allocation.
 Missing or duplicate routing labels make that service ineligible for selection.
-The selected image needs Xcode 26;
+The selected image needs Xcode 27;
 runtime and Metal provisioning run as needed. Go and Swift package caches and
 Xcode Cloud distribution remain unchanged. Swift builds do not use sccache.
 
