@@ -228,26 +228,25 @@ final class DemoDesignFixtures {
         )
     }
 
-    func event(for method: String, params: [String: Any]) -> [String: Any]? { // swiftlint:disable:this discouraged_optional_collection
+    func events(for method: String, params: [String: Any]) -> [[String: Any]] {
         if let written = pendingGoalEvent {
             pendingGoalEvent = nil
             let data: [String: Any] = ["agentId": Self.agentId, "goal": written as Any? ?? NSNull()]
-            return ["type": "agent:updated", "data": data]
+            return [["type": "agent:updated", "data": data]]
         }
         if params["agentId"] as? String == Self.agentId,
            ["agent.sendMessage", "agent.dismissQuestions"].contains(method) {
-            return [
-                "type": "agent:updated", "data": [
-                    "agentId": Self.agentId,
-                    "pendingQuestionsMessageId": pendingQuestionId,
-                    "dismissedQuestionsMessageId": questionsDismissed ? Self.questionMessageId : ""
-                ]
+            let data: [String: Any] = [
+                "agentId": Self.agentId,
+                "pendingQuestionsMessageId": pendingQuestionId,
+                "dismissedQuestionsMessageId": questionsDismissed ? Self.questionMessageId : ""
             ]
+            return [["type": "agent:updated", "data": data]]
         }
         guard params["workspaceId"] as? String == Self.workspaceId,
               params["monitorId"] as? String == Self.monitorId,
-              ["prMonitor.cancel", "prMonitor.flush"].contains(method) else { return nil }
-        return ["type": method == "prMonitor.cancel" ? "prMonitor:cancelled" : "prMonitor:emitted", "data": monitor]
+              ["prMonitor.cancel", "prMonitor.flush"].contains(method) else { return [] }
+        return [["type": method == "prMonitor.cancel" ? "prMonitor:cancelled" : "prMonitor:emitted", "data": monitor]]
     }
 }
 #endif

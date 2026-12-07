@@ -10,14 +10,12 @@ extension DemoFixtures {
 
     static let truncatedOutputPreviewLength = 160
 
-    // swiftlint:disable discouraged_optional_collection
-    static func longConversationFullBlock(id blockId: String?) -> [String: Any]? {
+    static func longConversationBlockResponse(id blockId: String?) -> [String: Any] {
         guard let call = longConversationTruncatedToolCalls.first(where: { "\($0.id)-result" == blockId }) else {
-            return nil
+            return [:]
         }
-        return toolResultBlock(toolUseId: call.id, output: longConversationFullOutput(for: call))
+        return ["block": toolResultBlock(toolUseId: call.id, output: longConversationFullOutput(for: call))]
     }
-    // swiftlint:enable discouraged_optional_collection
 
     // swiftlint:disable large_tuple
     static func truncatedToolBlocks(

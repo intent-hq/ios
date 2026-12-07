@@ -218,7 +218,7 @@ extension DemoFixtures {
     }
 
     static func transcriptMessages(agentId: String?) -> [[String: Any]] {
-        if agentId == "demo-agent-implementor", let messages = DemoBrowserFixtures.conversationMessages { return messages }
+        if agentId == "demo-agent-implementor", DemoBrowserFixtures.replacesConversation { return DemoBrowserFixtures.conversationMessages }
         if usesStartupTranscript, agentId == longConversationAgentId { return startupTranscriptMessages }
         if let designScenario, agentId == DemoDesignFixtures.agentId { return designScenario.messages }
         if usesTranscriptVideo, agentId == "demo-agent-implementor" { return transcriptVideoMessages }
@@ -298,10 +298,7 @@ extension DemoFixtures {
         "agent.get": agentGetResponse,
         "agent.getConversation": conversationResponse,
         "chat.subscribe": { ["subscriptionId": chatSubscriptionId(agentId: $0["agentId"] as? String)] },
-        "agent.getMessageBlock": { params in
-            guard let block = longConversationFullBlock(id: params["blockId"] as? String) else { return [String: Any]() }
-            return ["block": block]
-        },
+        "agent.getMessageBlock": { longConversationBlockResponse(id: $0["blockId"] as? String) },
         "agent.sendMessage": sendMessageResponse,
         "agent.getQueue": { _ in ["queue": [[String: Any]]()] },
         "agent.getSubscriptions": subscriptionsResponse,

@@ -241,7 +241,7 @@ extension SpecialistInfo {
         let eventWorkspaceId = event["workspaceId"] as? String
         guard eventWorkspaceId == workspaceId || eventWorkspaceId == nil else { return }
 
-        switch Self.classify(type: eventType, data: event["data"] as? [String: Any]) {
+        switch Self.classify(type: eventType, data: event["data"] as? [String: Any] ?? [:]) {
         case .refetch:
             guard let workspaceId else { return }
             Task {
@@ -281,10 +281,7 @@ extension SpecialistInfo {
         "agent:session-stats-changed"
     ]
 
-    nonisolated static func classify(
-        type: String,
-        data _: [String: Any]? // swiftlint:disable:this discouraged_optional_collection
-    ) -> EventClassification? {
+    nonisolated static func classify(type: String, data _: [String: Any]) -> EventClassification? {
         if refetchEventTypes.contains(type) { return .refetch }
         if ignoredEventTypes.contains(type) { return .ignore }
         return nil

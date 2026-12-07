@@ -22,8 +22,7 @@ extension NoteStore {
     ]
     nonisolated static let ignoredEventTypes: Set<String> = ["note:presence"]
 
-    // swiftlint:disable:next discouraged_optional_collection
-    nonisolated static func classify(type: String, data _: [String: Any]?) -> EventClassification? {
+    nonisolated static func classify(type: String, data _: [String: Any]) -> EventClassification? {
         if refetchEventTypes.contains(type) { return .refetch }
         if ignoredEventTypes.contains(type) { return .ignore }
         return nil

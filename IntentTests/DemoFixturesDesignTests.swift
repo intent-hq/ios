@@ -208,7 +208,7 @@ private final class DesignFixtureConnection: FakeConnectionManager {
     ) async -> Any {
         let response = fixture.response(for: method, params: params) ?? DemoFixtures.response(for: method, params: params)
         if let push = fixture.subscriptionPush(for: method, params: params) { router.route(push) }
-        if let event = fixture.event(for: method, params: params) { deliverEvent(method: "event", params: event) }
+        for event in fixture.events(for: method, params: params) { deliverEvent(method: "event", params: event) }
         return response
     }
 
