@@ -4,7 +4,6 @@ import Foundation
 import Testing
 import UIKit
 
-// swiftlint:disable function_body_length
 // swiftlint:disable type_body_length
 
 @MainActor
@@ -290,45 +289,15 @@ struct DemoFixturesTests {
         let seekRows = try #require(served?["messages"] as? [[String: Any]])
         let sought = try #require(seekRows.first { ($0["id"] as? String) == soughtId })
 
-        let firstWorkspaces = try #require(DemoFixtures.response(
-            for: "workspace.list",
-            params: [:],
-            snapshotAnchor: firstAnchor
-        ) as? [String: Any])
-        let laterWorkspaces = try #require(DemoFixtures.response(
-            for: "workspace.list",
-            params: [:],
-            snapshotAnchor: laterAnchor
-        ) as? [String: Any])
-        let firstWorkspace = try #require((firstWorkspaces["workspaces"] as? [[String: Any]])?.first)
-        let laterWorkspace = try #require((laterWorkspaces["workspaces"] as? [[String: Any]])?.first)
+        let firstWorkspace = try firstRow("workspaces", from: "workspace.list", anchor: firstAnchor)
+        let laterWorkspace = try firstRow("workspaces", from: "workspace.list", anchor: laterAnchor)
 
         let agentParams = ["workspaceId": DemoFixtures.longConversationWorkspaceId]
-        let firstAgents = try #require(DemoFixtures.response(
-            for: "agent.list",
-            params: agentParams,
-            snapshotAnchor: firstAnchor
-        ) as? [String: Any])
-        let laterAgents = try #require(DemoFixtures.response(
-            for: "agent.list",
-            params: agentParams,
-            snapshotAnchor: laterAnchor
-        ) as? [String: Any])
-        let firstAgent = try #require((firstAgents["agents"] as? [[String: Any]])?.first)
-        let laterAgent = try #require((laterAgents["agents"] as? [[String: Any]])?.first)
+        let firstAgent = try firstRow("agents", from: "agent.list", anchor: firstAnchor, params: agentParams)
+        let laterAgent = try firstRow("agents", from: "agent.list", anchor: laterAnchor, params: agentParams)
 
-        let firstHooks = try #require(DemoFixtures.response(
-            for: "hook.list",
-            params: agentParams,
-            snapshotAnchor: firstAnchor
-        ) as? [String: Any])
-        let laterHooks = try #require(DemoFixtures.response(
-            for: "hook.list",
-            params: agentParams,
-            snapshotAnchor: laterAnchor
-        ) as? [String: Any])
-        let firstHook = try #require((firstHooks["hooks"] as? [[String: Any]])?.first)
-        let laterHook = try #require((laterHooks["hooks"] as? [[String: Any]])?.first)
+        let firstHook = try firstRow("hooks", from: "hook.list", anchor: firstAnchor, params: agentParams)
+        let laterHook = try firstRow("hooks", from: "hook.list", anchor: laterAnchor, params: agentParams)
         let laterNextRunString = try #require(laterHook["nextRunAt"] as? String)
         let laterNextRun = try #require(formatter.date(from: laterNextRunString))
 
@@ -343,6 +312,13 @@ struct DemoFixturesTests {
         #expect(firstHook["nextRunAt"] as? String == DemoFixtures.iso(minutesAgo: -8, relativeTo: firstAnchor))
         #expect(laterHook["nextRunAt"] as? String == DemoFixtures.iso(minutesAgo: -8, relativeTo: laterAnchor))
         #expect(laterNextRun > laterAnchor)
+    }
+
+    private func firstRow(
+        _ key: String, from method: String, anchor: Date, params: [String: Any] = [:]
+    ) throws -> [String: Any] {
+        let response = try #require(DemoFixtures.response(for: method, params: params, snapshotAnchor: anchor) as? [String: Any])
+        return try #require((response[key] as? [[String: Any]])?.first)
     }
 
     @Test func longConversationMixesToolCallsAgentMessagesAndMarkdown() throws {
@@ -606,14 +582,7 @@ extension DemoFixturesTests {
             let preview = try #require(slimResult.output?.value as? String)
             #expect(preview.count == DemoFixtures.truncatedOutputPreviewLength)
 
-            let hydrated = DemoFixtures.response(for: "agent.getMessageBlock", params: [
-                "agentId": DemoFixtures.longConversationAgentId,
-                "messageId": message.id,
-                "blockId": slimResult.id
-            ])
-            let dict = try #require(hydrated as? [String: Any])
-            let blockDict = try #require(dict["block"] as? [String: Any])
-            let full = try #require(ContentBlock.decode(blockDict))
+            let full = try hydratedBlock(messageId: message.id, blockId: slimResult.id)
             #expect(full.id == slimResult.id)
             #expect(full.type == .toolResult)
             #expect(full.resolvedToolUseId == call.id)
@@ -630,6 +599,17 @@ extension DemoFixturesTests {
             params: ["agentId": DemoFixtures.longConversationAgentId, "blockId": "demo-long-tool-1-view-result"]
         )
         #expect(try #require(unknown as? [String: Any]).isEmpty)
+    }
+
+    private func hydratedBlock(messageId: String, blockId: String) throws -> ContentBlock {
+        let hydrated = DemoFixtures.response(for: "agent.getMessageBlock", params: [
+            "agentId": DemoFixtures.longConversationAgentId,
+            "messageId": messageId,
+            "blockId": blockId
+        ])
+        let dict = try #require(hydrated as? [String: Any])
+        let blockDict = try #require(dict["block"] as? [String: Any])
+        return try #require(ContentBlock.decode(blockDict))
     }
 
     @Test func noteGetReturnsRequestedNote() throws {
@@ -678,4 +658,3 @@ extension DemoFixturesTests {
 }
 #endif
 // swiftlint:enable type_body_length
-// swiftlint:enable function_body_length

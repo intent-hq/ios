@@ -211,7 +211,6 @@ struct CreationPickerControlsTests {
         }
     }
 
-    // swiftlint:disable:next function_body_length
     private static func inspectRenderedFault(_ fault: String, host: UIView, window: UIWindow) throws {
         let providerRect = CGRect(x: 40, y: 20, width: 120, height: 60)
         let modelRect = providerRect.offsetBy(dx: 0, dy: 100)
@@ -220,20 +219,7 @@ struct CreationPickerControlsTests {
         Self.applyRenderedFault(fault, provider: provider, model: model, host: host)
         let rendered = try Self.settledRenderedFixture(in: window)
         let expectedFrames = [providerRect, modelRect].map { window.convert($0, from: host) }
-        let metadata = expectedFrames.enumerated().map { index, frame in
-            let element = UIAccessibilityElement(accessibilityContainer: host)
-            element.accessibilityIdentifier = index == 0 ? "creation.providerPicker" : "creation.modelPicker"
-            element.accessibilityLabel = index == 0 ? "Provider" : "Model"
-            element.accessibilityValue = "Valid selected value"
-            element.accessibilityTraits = .button
-            element.accessibilityFrame = window.convert(frame, to: nil)
-            return element
-        }
-        host.accessibilityElements = metadata
-        window.layoutIfNeeded()
-        let elements = try ["creation.providerPicker", "creation.modelPicker"].map { identifier in
-            try Self.pickerElement(identifier: identifier, in: host)
-        }
+        let elements = try Self.installPickerElements(frames: expectedFrames, host: host, window: window)
         let axFrames = elements.map { window.convert($0.accessibilityFrame, from: nil) }
         #expect(axFrames == expectedFrames)
         for element in elements {
@@ -272,6 +258,23 @@ struct CreationPickerControlsTests {
                     #expect(abs(actual.maxY - expected.maxY) <= 1)
                 }
             }
+        }
+    }
+
+    private static func installPickerElements(frames: [CGRect], host: UIView, window: UIWindow) throws -> [NSObject] {
+        let metadata = frames.enumerated().map { index, frame in
+            let element = UIAccessibilityElement(accessibilityContainer: host)
+            element.accessibilityIdentifier = index == 0 ? "creation.providerPicker" : "creation.modelPicker"
+            element.accessibilityLabel = index == 0 ? "Provider" : "Model"
+            element.accessibilityValue = "Valid selected value"
+            element.accessibilityTraits = .button
+            element.accessibilityFrame = window.convert(frame, to: nil)
+            return element
+        }
+        host.accessibilityElements = metadata
+        window.layoutIfNeeded()
+        return try ["creation.providerPicker", "creation.modelPicker"].map { identifier in
+            try Self.pickerElement(identifier: identifier, in: host)
         }
     }
 
@@ -324,7 +327,6 @@ struct CreationPickerControlsTests {
         }
     }
 
-    // swiftlint:disable:next function_body_length
     @Test func pickerGeometryContractRejectsInvalidClippedVisibleFrames() {
         let hostFrame = CGRect(x: 0, y: 0, width: 200, height: 200)
         let validAccessibilityFrame = CGRect(x: 40, y: 20, width: 120, height: 60)
@@ -363,7 +365,15 @@ struct CreationPickerControlsTests {
             provider: upper,
             model: modelStrip
         ).hasValidVisibleControlGeometry)
+    }
 
+    @Test func pickerGeometryContractRejectsNullAndOutsideHostVisibleFrames() {
+        let hostFrame = CGRect(x: 0, y: 0, width: 200, height: 200)
+        let validAccessibilityFrame = CGRect(x: 40, y: 20, width: 120, height: 60)
+        let lower = Self.geometrySnapshot(
+            accessibilityFrame: validAccessibilityFrame.offsetBy(dx: 0, dy: 100),
+            visibleControlFrame: CGRect(x: 40, y: 120, width: 120, height: 44)
+        )
         let invalidVisible = Self.geometrySnapshot(
             accessibilityFrame: validAccessibilityFrame,
             visibleControlFrame: .null
