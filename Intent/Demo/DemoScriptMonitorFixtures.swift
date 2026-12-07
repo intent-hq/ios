@@ -135,8 +135,7 @@ final class DemoScriptMonitorFixtures {
         eventTask = Task { [weak self] in
             while !Task.isCancelled {
                 for action in Action.allCases where FileManager.default.fileExists(atPath: directory.appendingPathComponent(action.rawValue).path) {
-                    guard let event = self?.consume(action) else { continue }
-                    deliver(event)
+                    for event in self?.consume(action) ?? [] { deliver(event) }
                 }
                 do { try await Task.sleep(for: Self.pollInterval) } catch { return }
             }
@@ -148,8 +147,8 @@ final class DemoScriptMonitorFixtures {
         eventTask = nil
     }
 
-    func consume(_ action: Action) -> [String: Any]? { // swiftlint:disable:this discouraged_optional_collection
-        guard active, consumed.insert(action).inserted else { return nil }
+    func consume(_ action: Action) -> [[String: Any]] {
+        guard active, consumed.insert(action).inserted else { return [] }
         if action == .rename { name = Self.updatedName }
         var monitor = ownedRow(full: true)
         let event = action == .rename ? "registered" : action.rawValue
@@ -157,10 +156,11 @@ final class DemoScriptMonitorFixtures {
             active = false
             monitor["state"] = action.rawValue
         }
-        return [
+        let payload: [String: Any] = [
             "type": "scriptMonitor:" + event, "workspaceId": DemoDesignFixtures.workspaceId,
             "data": ["monitor": monitor]
         ]
+        return [payload]
     }
 
     private func ownedRow(full: Bool) -> [String: Any] {

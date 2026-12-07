@@ -283,7 +283,7 @@ extension WorkspaceStore {
             updateWaiting(workspaceId: workspaceId, waiting: waiting)
         }
 
-        switch Self.classify(type: eventType, data: data) {
+        switch Self.classify(type: eventType, data: data ?? [:]) {
         case .refetch:
             if !liveSubscription.isLive || eventType == "host:members-changed" {
                 invalidateFetchForEvent()

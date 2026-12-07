@@ -2,8 +2,6 @@ import Foundation
 @testable import Intent
 import Testing
 
-// swiftlint:disable no_magic_numbers
-
 // MARK: - Registration generation (recovery and replies outliving their registration)
 
 extension ConversationStoreLiveStateTests {
@@ -18,8 +16,10 @@ extension ConversationStoreLiveStateTests {
     private func parkRetryOfAgentAInUnsubscribe() async throws -> (ConversationStore, FakeConnectionManager) {
         let fake = FakeConnectionManager()
         let store = ConversationStore(connectionManager: fake)
-        store.liveTranscript.snapshotTimeout = .milliseconds(20)
-        store.liveTranscript.initialRetryDelay = .milliseconds(10)
+        let snapshotTimeoutMilliseconds = 20
+        let retryDelayMilliseconds = 10
+        store.liveTranscript.snapshotTimeout = .milliseconds(snapshotTimeoutMilliseconds)
+        store.liveTranscript.initialRetryDelay = .milliseconds(retryDelayMilliseconds)
         fake.responseMap["chat.subscribe"] = ["subscriptionId": "sub-a"]
         fake.pendingMethods = ["chat.unsubscribe"]
 
@@ -164,7 +164,8 @@ extension ConversationStoreLiveStateTests {
 
         await store.subscribeLiveChat(agentId: "agent-a", workspaceId: "ws-1")
         #expect(store.messages.map(\.id) == ["msg-a1"])
-        fake.deliverSubscriptionPush(gapDelta(subscriptionId: "sub-a", seq: 5))
+        let gapSequence = 5
+        fake.deliverSubscriptionPush(gapDelta(subscriptionId: "sub-a", seq: gapSequence))
         try await fake.waitForPendingRequests("chat.unsubscribe")
         #expect(store.liveTranscript.resnapshotInProgress)
         return (store, fake)
@@ -259,7 +260,8 @@ extension ConversationStoreLiveStateTests {
     }
 
     private var notConnected: NSError {
-        NSError(domain: "WebSocket", code: -4, userInfo: [NSLocalizedDescriptionKey: "Not connected"])
+        let notConnectedCode = -4
+        return NSError(domain: "WebSocket", code: notConnectedCode, userInfo: [NSLocalizedDescriptionKey: "Not connected"])
     }
 
     @Test func resetReleasesTheAckedRegistrationWithoutTouchingTheNextBinding() async throws {
@@ -425,5 +427,3 @@ extension ConversationStoreLiveStateTests {
         try await expectNever("a registration opened by the release") { fake.paramsForMethod("chat.subscribe").count > 1 }
     }
 }
-
-// swiftlint:enable no_magic_numbers

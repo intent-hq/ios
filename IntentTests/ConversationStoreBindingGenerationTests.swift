@@ -2,8 +2,6 @@ import Foundation
 @testable import Intent
 import Testing
 
-// swiftlint:disable no_magic_numbers
-
 extension ConversationStoreLiveStateTests {
     var agentBRow: [String: Any] {
         [
@@ -184,9 +182,10 @@ extension ConversationStoreLiveStateTests {
     }
 
     private func definitiveNotFound(agentId: String) -> NSError {
-        NSError(
+        let invalidParamsCode = -32_602
+        return NSError(
             domain: "WebSocket",
-            code: -32_602,
+            code: invalidParamsCode,
             userInfo: [
                 NSLocalizedDescriptionKey: "unknown agent id: \(agentId)",
                 NSError.intentErrorDataCodeKey: "not-found"
@@ -313,5 +312,3 @@ extension ConversationStoreLiveStateTests {
         #expect(store.messages.map(\.id) == ["msg-b1"])
     }
 }
-
-// swiftlint:enable no_magic_numbers

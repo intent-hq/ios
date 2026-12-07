@@ -4,7 +4,8 @@ import WebKit
 @MainActor
 final class FileSyntaxHighlighter: NSObject, WKNavigationDelegate {
     static let shared = FileSyntaxHighlighter()
-    static let maxBytes = 512 * 1024 // swiftlint:disable:this no_magic_numbers
+    private static let maxKibibytes = 512
+    static let maxBytes = maxKibibytes * ByteCount.kibibyte
     private static let timeoutSeconds = 5
     private static let pollMilliseconds = 20
     private static let timeout: Duration = .seconds(timeoutSeconds)

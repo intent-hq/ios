@@ -5,9 +5,10 @@ enum DemoBrowserFixtures {
     private static var scriptRuntimes: [String: [String: [String: Any]]] = [:]
     private static var removedScripts: [String: Set<String>] = [:]
 
-    static var conversationMessages: [[String: Any]]? { // swiftlint:disable:this discouraged_optional_collection
-        guard LaunchOptions.current.contains("--demo-browsers") else { return nil }
-        return [
+    static var replacesConversation: Bool { LaunchOptions.current.contains("--demo-browsers") }
+
+    static var conversationMessages: [[String: Any]] {
+        [
             [
                 "id": "demo-browser-assistant",
                 "role": "assistant",

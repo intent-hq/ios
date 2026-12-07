@@ -175,7 +175,6 @@ enum SyntheticBadgeHost {
     private static let probeHeight: CGFloat = 100
     private static let callbackTimeout: TimeInterval = 5
 
-    // swiftlint:disable:next function_body_length
     static func render<Content: View, Result>(
         _ content: Content,
         width: CGFloat,
@@ -227,18 +226,30 @@ enum SyntheticBadgeHost {
             operationResult = .failure(error)
         }
 
-        let teardownResult: Swift.Result<Void, any Error>
-        do {
-            try await session.disappear()
-            teardownResult = .success(())
-        } catch {
-            diagnostics.record("teardown.error", fields: ["error": String(describing: error)])
-            teardownResult = .failure(error)
-        }
+        let teardownResult = await tearDown(session, diagnostics: diagnostics)
         if Task.isCancelled, case .success = operationResult {
             operationResult = .failure(CancellationError())
         }
+        return try resolve(operationResult, teardown: teardownResult)
+    }
 
+    private static func tearDown<Root: View>(
+        _ session: SyntheticBadgeHostSession<Root>,
+        diagnostics: SyntheticBadgeHostTrace
+    ) async -> Swift.Result<Void, any Error> {
+        do {
+            try await session.disappear()
+            return .success(())
+        } catch {
+            diagnostics.record("teardown.error", fields: ["error": String(describing: error)])
+            return .failure(error)
+        }
+    }
+
+    private static func resolve<Result>(
+        _ operationResult: Swift.Result<Result, any Error>,
+        teardown teardownResult: Swift.Result<Void, any Error>
+    ) throws -> Result {
         switch (operationResult, teardownResult) {
         case (.success(let result), .success):
             return result

@@ -108,7 +108,7 @@ extension NoteStore {
         let eventWorkspaceId = event.workspaceId
         guard eventWorkspaceId == workspaceId || eventWorkspaceId == nil else { return }
 
-        switch Self.classify(type: eventType, data: event.fields["data"] as? [String: Any]) {
+        switch Self.classify(type: eventType, data: event.fields["data"] as? [String: Any] ?? [:]) {
         case .refetch:
             if !liveSubscription.isLive, let workspaceId {
                 queueEventRefresh(workspaceId: workspaceId)

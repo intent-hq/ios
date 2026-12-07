@@ -235,10 +235,33 @@ nonisolated enum InviteJoinError: Error, Equatable {
 }
 
 extension InviteJoinModel {
-    // swiftlint:disable:next cyclomatic_complexity function_body_length
+    nonisolated private static let failedTitle = "Couldn’t Join"
+    nonisolated private static let newLink = "Ask the person who shared it for a new link."
+
+    nonisolated private static let refusalProblems: [String: InviteJoinProblem] = [
+        "invite-not-found": InviteJoinProblem(title: "Invite Not Found", message: "This invite link isn’t valid anymore. \(newLink)", retryable: false),
+        "invite-expired": InviteJoinProblem(title: "Invite Expired", message: "This invite link has expired. \(newLink)", retryable: false),
+        "invite-revoked": InviteJoinProblem(title: "Invite Cancelled", message: "The person who shared this workspace cancelled the invite. \(newLink)", retryable: false),
+        "invite-redeemed": InviteJoinProblem(title: "Invite Already Used", message: "This invite was for one person and has already been used. \(newLink)", retryable: false),
+        "invite-pin-mismatch": InviteJoinProblem(title: failedTitle, message: "This invite was made for a different GitHub or GitLab account.", retryable: false),
+        "workspace-full": InviteJoinProblem(title: "Workspace Full", message: "This workspace has no free guest seats. Ask its owner to make room.", retryable: false),
+        "workspace-archived": InviteJoinProblem(title: failedTitle, message: "This workspace has been archived.", retryable: false),
+        "owner-self-join": InviteJoinProblem(title: failedTitle, message: "This account owns the host, so it can’t join as a guest. Open the host from your saved connections instead.", retryable: false),
+        "github-identity-required": InviteJoinProblem(title: failedTitle, message: "The host can’t accept invites right now: its owner needs to reconnect GitHub or GitLab in Intent.", retryable: true),
+        "github-unreachable": InviteJoinProblem(title: failedTitle, message: "The host couldn’t check your account with GitHub or GitLab. Try again in a moment.", retryable: true),
+        "identity-unverifiable": InviteJoinProblem(title: failedTitle, message: "The host couldn’t check your account with GitHub or GitLab. Try again in a moment.", retryable: true),
+        "proof-invalid": InviteJoinProblem(title: failedTitle, message: "Your account check didn’t go through. Try again.", retryable: true),
+        "proof-expired": InviteJoinProblem(title: failedTitle, message: "Your account check didn’t go through. Try again.", retryable: true),
+        "invite-flow-busy": InviteJoinProblem(title: failedTitle, message: "The host is busy. Try again in a moment.", retryable: true)
+    ]
+
+    nonisolated private static let unsupportedResponse = InviteJoinProblem(
+        title: failedTitle,
+        message: "The host sent a response this version of Intent doesn’t understand. Update Intent and try again.",
+        retryable: false
+    )
+
     nonisolated static func problem(for error: any Error) -> InviteJoinProblem {
-        let failedTitle = "Couldn’t Join"
-        let newLink = "Ask the person who shared it for a new link."
         if case .ownMacUnreachable(let name) = error as? InviteJoinError {
             return InviteJoinProblem(
                 title: "Couldn’t Reach Your Mac",
@@ -250,30 +273,8 @@ extension InviteJoinModel {
             return problem(for: failure)
         }
         switch error as? InviteFailure {
-        case .refused("invite-not-found"):
-            return InviteJoinProblem(title: "Invite Not Found", message: "This invite link isn’t valid anymore. \(newLink)", retryable: false)
-        case .refused("invite-expired"):
-            return InviteJoinProblem(title: "Invite Expired", message: "This invite link has expired. \(newLink)", retryable: false)
-        case .refused("invite-revoked"):
-            return InviteJoinProblem(title: "Invite Cancelled", message: "The person who shared this workspace cancelled the invite. \(newLink)", retryable: false)
-        case .refused("invite-redeemed"):
-            return InviteJoinProblem(title: "Invite Already Used", message: "This invite was for one person and has already been used. \(newLink)", retryable: false)
-        case .refused("invite-pin-mismatch"):
-            return InviteJoinProblem(title: failedTitle, message: "This invite was made for a different GitHub or GitLab account.", retryable: false)
-        case .refused("workspace-full"):
-            return InviteJoinProblem(title: "Workspace Full", message: "This workspace has no free guest seats. Ask its owner to make room.", retryable: false)
-        case .refused("workspace-archived"):
-            return InviteJoinProblem(title: failedTitle, message: "This workspace has been archived.", retryable: false)
-        case .refused("owner-self-join"):
-            return InviteJoinProblem(title: failedTitle, message: "This account owns the host, so it can’t join as a guest. Open the host from your saved connections instead.", retryable: false)
-        case .refused("github-identity-required"):
-            return InviteJoinProblem(title: failedTitle, message: "The host can’t accept invites right now: its owner needs to reconnect GitHub or GitLab in Intent.", retryable: true)
-        case .refused("github-unreachable"), .refused("identity-unverifiable"):
-            return InviteJoinProblem(title: failedTitle, message: "The host couldn’t check your account with GitHub or GitLab. Try again in a moment.", retryable: true)
-        case .refused("proof-invalid"), .refused("proof-expired"):
-            return InviteJoinProblem(title: failedTitle, message: "Your account check didn’t go through. Try again.", retryable: true)
-        case .refused("invite-flow-busy"):
-            return InviteJoinProblem(title: failedTitle, message: "The host is busy. Try again in a moment.", retryable: true)
+        case .refused(let code):
+            return refusalProblems[code] ?? unsupportedResponse
         case .unreachable, .timedOut:
             return InviteJoinProblem(
                 title: "Couldn’t Reach the Host",
@@ -286,8 +287,8 @@ extension InviteJoinModel {
             return InviteJoinProblem(title: failedTitle, message: "This device can’t open remote connections. Open the link on your iPhone or Mac.", retryable: false)
         case .connectionClosed:
             return InviteJoinProblem(title: failedTitle, message: "The connection to the host closed. Try again.", retryable: true)
-        case .invalidResponse, .refused:
-            return InviteJoinProblem(title: failedTitle, message: "The host sent a response this version of Intent doesn’t understand. Update Intent and try again.", retryable: false)
+        case .invalidResponse:
+            return unsupportedResponse
         case nil:
             return InviteJoinProblem(title: failedTitle, message: "Something went wrong while joining. Try again.", retryable: true)
         }

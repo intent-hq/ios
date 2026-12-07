@@ -3,8 +3,9 @@ import Foundation
 import UIKit
 
 enum DemoFixtures {
-    // swiftlint:disable no_magic_numbers
-    nonisolated private static let statusImageSize = CGSize(width: 640, height: 360)
+    nonisolated private static let statusImageWidth: CGFloat = 640
+    nonisolated private static let statusImageHeight: CGFloat = 360
+    nonisolated private static let statusImageSize = CGSize(width: statusImageWidth, height: statusImageHeight)
     nonisolated private static let statusImageRowCount = 5
     nonisolated private static let statusImageRowStartY: CGFloat = 48
     nonisolated private static let statusImageRowStride: CGFloat = 60
@@ -24,7 +25,6 @@ enum DemoFixtures {
     private static let defaultHookListDelaySeconds = 4
     private static let defaultBlockHydrationDelaySeconds = 4
     private static let triggerFilePollMilliseconds = 100
-    // swiftlint:enable no_magic_numbers
     static let longConversationWorkspaceId = "demo-ws-flaky-tests"
 
     static let longConversationAgentId = "demo-agent-deflake"
@@ -218,7 +218,7 @@ extension DemoFixtures {
     }
 
     static func transcriptMessages(agentId: String?) -> [[String: Any]] {
-        if agentId == "demo-agent-implementor", let messages = DemoBrowserFixtures.conversationMessages { return messages }
+        if agentId == "demo-agent-implementor", DemoBrowserFixtures.replacesConversation { return DemoBrowserFixtures.conversationMessages }
         if usesStartupTranscript, agentId == longConversationAgentId { return startupTranscriptMessages }
         if let designScenario, agentId == DemoDesignFixtures.agentId { return designScenario.messages }
         if usesTranscriptVideo, agentId == "demo-agent-implementor" { return transcriptVideoMessages }
@@ -298,10 +298,7 @@ extension DemoFixtures {
         "agent.get": agentGetResponse,
         "agent.getConversation": conversationResponse,
         "chat.subscribe": { ["subscriptionId": chatSubscriptionId(agentId: $0["agentId"] as? String)] },
-        "agent.getMessageBlock": { params in
-            guard let block = longConversationFullBlock(id: params["blockId"] as? String) else { return [String: Any]() }
-            return ["block": block]
-        },
+        "agent.getMessageBlock": { longConversationBlockResponse(id: $0["blockId"] as? String) },
         "agent.sendMessage": sendMessageResponse,
         "agent.getQueue": { _ in ["queue": [[String: Any]]()] },
         "agent.getSubscriptions": subscriptionsResponse,

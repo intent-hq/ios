@@ -124,13 +124,7 @@ struct TaskStatusIconView: View {
                 .foregroundStyle(.white)
                 .accessibilityHidden(true)
         case .blocked:
-            // swiftlint:disable no_magic_numbers
-            Path { p in
-                p.move(to: point(12, 5.5))
-                p.addLine(to: point(12, 13.5))
-            }
-            // swiftlint:enable no_magic_numbers
-            .stroke(
+            scaled(Glyph.blocked).stroke(
                 .white,
                 style: StrokeStyle(lineWidth: Metrics.blockedGlyphStrokeWidth * scale, lineCap: .round)
             )
@@ -149,14 +143,7 @@ struct TaskStatusIconView: View {
                 .foregroundStyle(.white)
                 .accessibilityHidden(true)
         case .complete:
-            // swiftlint:disable no_magic_numbers
-            Path { p in
-                p.move(to: point(7, 12.5))
-                p.addLine(to: point(10.5, 16))
-                p.addLine(to: point(17, 9))
-            }
-            // swiftlint:enable no_magic_numbers
-            .stroke(
+            scaled(Glyph.complete).stroke(
                 .white,
                 style: StrokeStyle(
                     lineWidth: Metrics.completeGlyphStrokeWidth * scale,
@@ -165,18 +152,19 @@ struct TaskStatusIconView: View {
                 )
             )
         case .cancelled:
-            // swiftlint:disable no_magic_numbers
-            Path { p in
-                p.move(to: point(5, 19))
-                p.addLine(to: point(19, 5))
-            }
-            // swiftlint:enable no_magic_numbers
-            .stroke(neutralColor, style: StrokeStyle(lineWidth: statusStrokeWidth, lineCap: .round))
+            scaled(Glyph.cancelled)
+                .stroke(neutralColor, style: StrokeStyle(lineWidth: statusStrokeWidth, lineCap: .round))
         }
     }
 
-    private func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
-        CGPoint(x: x * scale, y: y * scale)
+    private enum Glyph {
+        static let blocked = Path(svgPathData: "M12 5.5L12 13.5")
+        static let complete = Path(svgPathData: "M7 12.5L10.5 16L17 9")
+        static let cancelled = Path(svgPathData: "M5 19L19 5")
+    }
+
+    private func scaled(_ glyph: Path) -> Path {
+        glyph.applying(CGAffineTransform(scaleX: scale, y: scale))
     }
 }
 

@@ -58,7 +58,7 @@ final class DemoConnectionTransport: ConnectionRequestTransport {
         if let push = DemoFixtures.subscriptionPush(for: method, params: params) {
             connection.subscriptionRouter.route(push)
         }
-        if let event = DemoFixtures.designScenario?.event(for: method, params: params) {
+        for event in DemoFixtures.designScenario?.events(for: method, params: params) ?? [] {
             for handler in Array(connection.eventHandlers.values) { handler("event", event) }
         }
         return response

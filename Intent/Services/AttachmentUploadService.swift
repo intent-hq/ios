@@ -20,13 +20,15 @@ final class AttachmentUploadService {
         case unreadableFile
     }
 
-    // swiftlint:disable no_magic_numbers
-    nonisolated static let maxSingleShotBytes = 25 * 1024 * 1024
-    nonisolated static let maxAttachmentBytes = 1024 * 1024 * 1024
-    nonisolated static let uploadChunkBytes = 16 * 1024 * 1024
-    nonisolated static let hashBlockBytes = 1024 * 1024
-    nonisolated static let transferTimeout: TimeInterval = 5 * 60
-    // swiftlint:enable no_magic_numbers
+    nonisolated private static let maxSingleShotMebibytes = 25
+    nonisolated private static let uploadChunkMebibytes = 16
+    nonisolated private static let transferTimeoutMinutes: TimeInterval = 5
+    nonisolated private static let secondsPerMinute: TimeInterval = 60
+    nonisolated static let maxSingleShotBytes = maxSingleShotMebibytes * ByteCount.mebibyte
+    nonisolated static let maxAttachmentBytes = ByteCount.gibibyte
+    nonisolated static let uploadChunkBytes = uploadChunkMebibytes * ByteCount.mebibyte
+    nonisolated static let hashBlockBytes = ByteCount.mebibyte
+    nonisolated static let transferTimeout = transferTimeoutMinutes * secondsPerMinute
 
     typealias ProgressCallback = @MainActor (Double) -> Void
 

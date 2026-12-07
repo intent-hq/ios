@@ -22,10 +22,10 @@ nonisolated enum HTMLFileResourcePolicy {
         }
     }
 
-    // swiftlint:disable no_magic_numbers
-    static let maxResourceBytes = 4 * 1024 * 1024
-    static let maxPageBytes = 16 * 1024 * 1024
-    // swiftlint:enable no_magic_numbers
+    private static let maxResourceMebibytes = 4
+    private static let maxPageMebibytes = 16
+    static let maxResourceBytes = maxResourceMebibytes * ByteCount.mebibyte
+    static let maxPageBytes = maxPageMebibytes * ByteCount.mebibyte
     static let maxPageRequests = 64
 
     enum Kind: Equatable {

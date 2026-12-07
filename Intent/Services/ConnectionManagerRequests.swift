@@ -331,7 +331,24 @@ extension ConnectionManager {
         connectionGeneration == generation && socket === currentSocket
     }
 
-    // swiftlint:disable:next function_body_length
+    private func requestGlobalSubscription(attempt: Int) async throws {
+        let owner = DiagnosticRequestContext.Owner(
+            operation: .subscriptionGlobal,
+            site: .connectionManager,
+            outcome: attempt >= Self.globalSubscriptionMaxAttempts ? .exhausted : .retrying,
+            kind: .subscriptionRecovery
+        )
+        _ = try await DiagnosticRequestContext.$owner.withValue(owner) {
+            try await request(
+                "events.subscribe",
+                params: [
+                    "eventTypes": Self.globalEventTypes,
+                    "replaceGroup": "global"
+                ]
+            )
+        }
+    }
+
     private func runGlobalSubscription(
         socket currentSocket: WebSocketConnection,
         generation: Int,
@@ -343,21 +360,7 @@ extension ConnectionManager {
                   isCurrentGlobalSubscription(socket: currentSocket, generation: generation)
             else { return }
             do {
-                let owner = DiagnosticRequestContext.Owner(
-                    operation: .subscriptionGlobal,
-                    site: .connectionManager,
-                    outcome: attempt >= Self.globalSubscriptionMaxAttempts ? .exhausted : .retrying,
-                    kind: .subscriptionRecovery
-                )
-                _ = try await DiagnosticRequestContext.$owner.withValue(owner) {
-                    try await request(
-                        "events.subscribe",
-                        params: [
-                            "eventTypes": Self.globalEventTypes,
-                            "replaceGroup": "global"
-                        ]
-                    )
-                }
+                try await requestGlobalSubscription(attempt: attempt)
                 guard !Task.isCancelled,
                       isCurrentGlobalSubscription(socket: currentSocket, generation: generation)
                 else { return }
