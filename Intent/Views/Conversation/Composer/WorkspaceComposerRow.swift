@@ -5,19 +5,20 @@ private enum WorkspaceComposerMetrics {
     static let lineFragmentPadding: CGFloat = 5
     static let disabledOpacity: Double = 0.4
     static let layoutAnimationDuration: Double = 0.2
+    static let singleLineHeightTolerance: CGFloat = 1.5
 }
 
 enum WorkspaceComposerLayoutPolicy {
     static func isStacked(text: String, font: UIFont, compactTextWidth: CGFloat) -> Bool {
         guard compactTextWidth > 0, !text.isEmpty else { return false }
         if text.contains(where: \.isNewline) { return true }
-        let bounds = (text as NSString).boundingRect(
+        let bounds = text.boundingRect(
             with: CGSize(width: compactTextWidth, height: .greatestFiniteMagnitude),
             options: [.usesLineFragmentOrigin, .usesFontLeading],
             attributes: [.font: font],
             context: nil
         )
-        return bounds.height > font.lineHeight * 1.5
+        return bounds.height > font.lineHeight * WorkspaceComposerMetrics.singleLineHeightTolerance
     }
 }
 
