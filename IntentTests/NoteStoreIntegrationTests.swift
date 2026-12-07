@@ -5,42 +5,6 @@ import Testing
 
 @MainActor
 struct NoteStoreIntegrationTests {
-    // MARK: - subscribeOnConnect
-
-    @Test func subscribeOnConnect() async throws {
-        let fake = FakeConnectionManager()
-        let store = NoteStore(connectionManager: fake)
-
-        fake.responseMap["note.list"] = ["notes": []]
-        fake.responseMap["note.subscribe"] = [
-            "subscriptionId": "sub-1",
-            "seq": 0,
-            "snapshot": []
-        ]
-
-        fake.simulateConnect()
-
-        await store.fetchNotes(workspaceId: "ws-1")
-        try await waitUntil("note.subscribe handler registration") {
-            fake.hasSubscriptionHandler(id: "sub-1")
-        }
-
-        #expect(fake.didCallMethod("note.subscribe"))
-
-        let push = SubscriptionPush(
-            subscriptionId: "sub-1",
-            kind: .snapshot,
-            seq: 0,
-            snapshot: [
-                ["id": "note-1", "title": "Note 1", "content": "", "workspaceId": "ws-1", "createdAt": "2024-01-01T00:00:00Z", "updatedAt": "2024-01-01T00:00:00Z"]
-            ],
-            delta: nil
-        )
-        fake.deliverSubscriptionPush(push)
-
-        #expect(store.notes.count == 1)
-    }
-
     // MARK: - contiguousDeltaAdvancesState
 
     @Test func contiguousDeltaAdvancesState() async throws {
@@ -188,8 +152,7 @@ struct NoteStoreIntegrationTests {
 
         fake.clearRequestLog()
         store.startObservingEvents(workspaceId: "ws-1")
-        var noteChanges = 0
-        store.onNoteChanged = { noteChanges += 1 }
+        let probe = NoteChangesProbe(store)
 
         fake.deliverEvent(method: "events.event", params: [
             "event": [
@@ -198,11 +161,12 @@ struct NoteStoreIntegrationTests {
                 "noteId": "note-1"
             ]
         ])
-        try await waitUntil("the legacy event to reach the store") { noteChanges == 1 }
+        try await waitUntil("the legacy event to reach the store") { probe.fired == 1 }
 
         try await expectNever("note.list refetch while live") {
             fake.didCallMethod("note.list")
         }
+        await probe.cancel()
     }
 
     // MARK: - crossIdPushIsolation

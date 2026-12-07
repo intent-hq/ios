@@ -132,18 +132,6 @@ extension AppCoordinatorTests {
         }
     }
 
-    @Test @MainActor func testNoteNavigationPreservesWorkspaceId() {
-        let wsId = "test-coord-preserve-wsid-\(UUID().uuidString)"
-        defer { cleanupLastScreen() }
-
-        let coordinator = AppCoordinator(persistence: persistence)
-        coordinator.onSelectWorkspace(wsId)
-        #expect(coordinator.selectedWorkspaceId == wsId, "selectedWorkspaceId should be set after onSelectWorkspace")
-
-        coordinator.onSelectNote("note-reg-3", workspaceId: wsId, noteTitle: "Preserve WS Note")
-        #expect(coordinator.selectedWorkspaceId == wsId, "selectedWorkspaceId must not become nil after onSelectNote (regression: SwiftUI popped the stack)")
-    }
-
     // MARK: - iPad back button after agent auto-restore regression tests
 
     @Test @MainActor func shouldRepushConversation_falseWhenUserNavigatedBack() {

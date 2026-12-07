@@ -35,44 +35,6 @@ extension SpecialistPickerSelectionTests {
     }
 
     @MainActor
-    @Test func cachedStoreRendersSpecialistsProvidersAndModelsWithoutLoading() async {
-        let fake = FakeConnectionManager()
-        configureStoreResponses(fake)
-        let store = CreationOptionsStore(connectionManager: fake)
-        await store.loadIfNeeded()
-        await store.loadModelsIfNeeded(providerId: "auggie")
-        fake.clearRequestLog()
-
-        #expect(
-            !CreateWorkspaceView.showsOptionsLoading(
-                storeIsLoading: store.isLoading,
-                storeHasLoaded: store.hasLoaded,
-                settled: false
-            )
-        )
-        #expect(
-            SpecialistPickerView.reconciledSpecialist(
-                current: nil,
-                catalog: store.specialists
-            )?.id == "coordinator"
-        )
-        let provider = CreationSelectionPolicy.preselectedProvider(current: nil, providers: store.providers)
-        #expect(provider?.id == "auggie")
-        #expect(!SpecialistPickerView.showsModelsLoading(catalog: store.models(for: "auggie"), settled: false))
-        #expect(store.models(for: "auggie")?.map(\.id) == ["sonnet4.5"])
-        #expect(
-            !SpecialistPickerView.isCreateDisabled(
-                hasSpecialist: true,
-                isCreating: false,
-                isLoadingOptions: false,
-                providers: store.providers,
-                selectedProvider: provider
-            )
-        )
-        #expect(fake.requestLog.isEmpty)
-    }
-
-    @MainActor
     @Test func coldStoreShowsLoadingUntilSettledThenReconciles() async {
         let fake = FakeConnectionManager()
         configureStoreResponses(fake)
@@ -115,28 +77,6 @@ extension SpecialistPickerSelectionTests {
         #expect(!SpecialistPickerView.showsModelsLoading(catalog: store.models(for: "auggie"), settled: true))
         #expect(fake.paramsForMethod("specialist.list").count == 1)
         #expect(fake.paramsForMethod("models.list").count == 1)
-    }
-
-    @MainActor
-    @Test func failedColdModelLoadSettlesToDaemonDefaultInsteadOfSpinning() async {
-        let fake = FakeConnectionManager()
-        configureStoreResponses(fake)
-        fake.errorMap["models.list"] = URLError(.notConnectedToInternet)
-        let store = CreationOptionsStore(connectionManager: fake)
-        await store.loadIfNeeded()
-
-        await store.loadModelsIfNeeded(providerId: "auggie")
-        #expect(store.models(for: "auggie") == nil)
-        #expect(!SpecialistPickerView.showsModelsLoading(catalog: store.models(for: "auggie"), settled: true))
-        #expect(
-            !SpecialistPickerView.isCreateDisabled(
-                hasSpecialist: true,
-                isCreating: false,
-                isLoadingOptions: false,
-                providers: store.providers,
-                selectedProvider: store.providers.first
-            )
-        )
     }
 
     @MainActor

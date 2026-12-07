@@ -230,10 +230,10 @@ Applies to: `NoteStore.updateTaskLineStatus(noteId:workspaceId:line:status:)`,
 
 ### 12. The change stream registers synchronously
 
-Applies to: `NoteStore.noteChanges()`, `NoteStore.onNoteChanged`
+Applies to: `NoteStore.noteChanges()`
 
 `noteChanges()` registers synchronously, so no event delivered after the call
-is missed. `note:deleted` fires it (and `onNoteChanged`), so the detail view
+is missed. `note:deleted` fires it, so the detail view
 re-validates. A new note changes list membership but can never be the open
 note, so it does not refresh the open note. A cancelled consumer stops
 receiving events and does not keep the store alive (ios#250).

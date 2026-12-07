@@ -42,7 +42,7 @@ mid-flight).
 ### 3. Idle alerts use a fast path and then a fresh agent list
 
 Applies to: `handleEvent(_:from:)`, `shouldSkipIdleEventFastPath(_:)`,
-`shouldSuppressIdleAlert(idleAgentId:agents:)`, `fetchWorkspaceAgents(workspaceId:from:)`
+`shouldSuppressIdleAlert(idleAgentId:agentList:)`, `fetchWorkspaceAgents(workspaceId:from:)`
 
 At emit time, the raw `agent:idle` payload skips background agents, muted agents
 (`notificationsMuted: true` is stamped on the event only when set, PROTOCOL

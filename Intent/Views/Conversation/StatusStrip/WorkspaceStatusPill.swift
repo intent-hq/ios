@@ -145,13 +145,6 @@ struct WorkspaceStatusPillsRow: View {
                 scrollingPills
             }
         }
-        .background {
-            #if DEBUG
-            if DemoMode.isEnabled, LaunchOptions.current.contains("--demo-script-monitor-hit-probe") {
-                DemoIPadPaneGeometry(identifier: "workspace-status-pills")
-            }
-            #endif
-        }
     }
 
     private var scrollingPills: some View {

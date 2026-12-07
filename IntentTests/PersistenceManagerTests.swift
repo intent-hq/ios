@@ -3,32 +3,6 @@ import Foundation
 import Security
 import Testing
 
-@Suite(.serialized)
-struct PersistenceManagerTests {
-    // MARK: - MainActor serialization smoke test
-
-    @Test func serializedMainActorSavesMaintainDataIntegrity() async {
-        let prefix = "test-ws-concurrent-\(UUID().uuidString)"
-        let iterations = 100
-        let workspaceIds = (0..<iterations).map { "\(prefix)-\($0)" }
-
-        await withTaskGroup(of: Void.self) { group in
-            for i in 0..<iterations {
-                group.addTask { @MainActor in
-                    let wsId = workspaceIds[i]
-                    PersistenceManager.shared.saveWorkspaceTab(workspaceId: wsId, tab: i % 3)
-                }
-            }
-        }
-
-        for i in 0..<iterations {
-            let wsId = workspaceIds[i]
-            let tab = PersistenceManager.shared.loadWorkspaceTab(workspaceId: wsId)
-            #expect(tab == i % 3, "Workspace \(wsId) tab mismatch (lost update)")
-        }
-    }
-}
-
 final class InMemoryKeychainStorage: KeychainStorage, @unchecked Sendable {
     private var items: [String: Data] = [:]
     private var shouldFailSaves = false

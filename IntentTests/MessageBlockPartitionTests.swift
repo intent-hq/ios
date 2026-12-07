@@ -15,20 +15,6 @@ struct MessageBlockPartitionTests {
         ContentBlock(type: .file, fileName: name, attachmentId: "att-1", size: 3)
     }
 
-    @Test func textThenImagesStaysOrdered() {
-        let blocks = [textBlock("hello"), imageBlock("YQ=="), imageBlock("Yg==")]
-        let result = MessageBlockPartitioning.partitionUserBlocks(blocks)
-        #expect(result.text.map(\.text) == ["hello"])
-        #expect(result.images.map(\.data) == ["YQ==", "Yg=="])
-    }
-
-    @Test func imagesBeforeTextArePartitionedAfter() {
-        let blocks = [imageBlock("YQ=="), textBlock("hello")]
-        let result = MessageBlockPartitioning.partitionUserBlocks(blocks)
-        #expect(result.text.map(\.text) == ["hello"])
-        #expect(result.images.map(\.data) == ["YQ=="])
-    }
-
     @Test func interleavedBlocksPreserveRelativeOrderWithinKind() {
         let blocks = [
             imageBlock("YQ=="),

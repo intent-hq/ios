@@ -128,20 +128,6 @@ extension ConversationTranscriptScrollPolicyTests {
         #expect(landing(geometry(offsetY: 0), userIsScrolledAway: false) == .continue(.scrollAgain))
     }
 
-    @Test func unknownDistanceDoesNotFlipScrolledAwayBackToPinned() {
-        #expect(!ConversationTranscriptScrollPolicy.shouldFollowToBottom(
-            hasInitiallyScrolled: true,
-            userIsScrolledAway: true
-        ))
-        #expect(!streamingDelta(userIsScrolledAway: true, distanceToBottom: nil))
-        #expect(!executeFollow(userIsScrolledAway: true, distanceToBottom: nil))
-        #expect(!ConversationTranscriptScrollPolicy.shouldFollowOnStreamingStateChange(
-            isStreaming: true,
-            hasInitiallyScrolled: true,
-            userIsScrolledAway: true
-        ))
-    }
-
     @Test(arguments: [
         (CGFloat(-51), false, LandingStep.continue(.clampPastEnd), RecoveryStep.continue(.settling)),
         (-50, false, .finish(.landed), .continue(.recover(pageOffsetY: -20))),

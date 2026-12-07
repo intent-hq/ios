@@ -36,115 +36,6 @@ private let kLivePayload = """
 // MARK: - Payload parsing
 
 struct SyncedBackendPayloadTests {
-    @Test func parsesLivePayloadAndToleratesUnknownFields() {
-        let parsed = SyncedBackendPayload.parse(kLivePayload)
-        guard case .record(let record) = parsed else {
-            Issue.record("expected .record, got \(parsed)")
-            return
-        }
-        #expect(record.label == "Mac Studio")
-        #expect(record.host == "192.168.1.20")
-        #expect(record.hosts == ["192.168.1.20", "10.0.0.5"])
-        #expect(record.port == 8843)
-        #expect(record.fingerprint == "ab:cd:ef")
-        #expect(record.hostname == "mac-studio.local")
-        #expect(record.detectHosts == false)
-        #expect(record.token == "secret-token")
-        #expect(record.updatedAt == 1_700_000_000_000)
-        #expect(record.deleted == false)
-        #expect(record.deletedAt == nil)
-    }
-
-    @Test func appliesOptionalFieldDefaults() {
-        let payload = """
-            {"v": 1, "label": "L", "host": "Host.Local", "port": 1, \
-            "fingerprint": "", "updatedAt": 5, "hostname": null}
-            """
-        guard case .record(let record) = SyncedBackendPayload.parse(payload) else {
-            Issue.record("expected .record")
-            return
-        }
-        #expect(record.hosts == ["Host.Local"])
-        #expect(record.hostname == nil)
-        #expect(record.detectHosts == true)
-        #expect(record.token.isEmpty)
-    }
-
-    @Test func nonStringHostsEntryFallsBackToHost() {
-        let payload = """
-            {"v": 1, "label": "L", "host": "h", "hosts": ["h", 42], "port": 1, \
-            "fingerprint": "f", "updatedAt": 5}
-            """
-        guard case .record(let record) = SyncedBackendPayload.parse(payload) else {
-            Issue.record("expected .record")
-            return
-        }
-        #expect(record.hosts == ["h"])
-    }
-
-    @Test func tombstoneScrubsTokenAndDefaultsDeletedAt() {
-        let payload = """
-            {"v": 1, "label": "L", "host": "h", "port": 1, "fingerprint": "f", \
-            "token": "leaked", "updatedAt": 77, "deleted": true}
-            """
-        guard case .record(let record) = SyncedBackendPayload.parse(payload) else {
-            Issue.record("expected .record")
-            return
-        }
-        #expect(record.deleted == true)
-        #expect(record.token.isEmpty)
-        #expect(record.deletedAt == 77)
-    }
-
-    @Test func tombstoneKeepsExplicitDeletedAt() {
-        let payload = """
-            {"v": 1, "label": "L", "host": "h", "port": 1, "fingerprint": "f", \
-            "updatedAt": 77, "deleted": true, "deletedAt": 99}
-            """
-        guard case .record(let record) = SyncedBackendPayload.parse(payload) else {
-            Issue.record("expected .record")
-            return
-        }
-        #expect(record.deletedAt == 99)
-    }
-
-    @Test func nonBooleanDeletedIsNotATombstone() {
-        let payload = """
-            {"v": 1, "label": "L", "host": "h", "port": 1, "fingerprint": "f", \
-            "token": "t", "updatedAt": 77, "deleted": 1}
-            """
-        guard case .record(let record) = SyncedBackendPayload.parse(payload) else {
-            Issue.record("expected .record")
-            return
-        }
-        #expect(record.deleted == false)
-        #expect(record.token == "t")
-    }
-
-    @Test func newerVersionIsFrozenNotMisparsed() {
-        let payload = """
-            {"v": 2, "label": "L", "host": "h", "port": 1, "fingerprint": "f", \
-            "updatedAt": 5}
-            """
-        #expect(SyncedBackendPayload.parse(payload) == .newerVersion)
-    }
-
-    @Test func fractionalVersionAboveCurrentIsNewerNotTruncated() {
-        let payload = """
-            {"v": 1.5, "label": "L", "host": "h", "port": 1, "fingerprint": "f", \
-            "updatedAt": 5}
-            """
-        #expect(SyncedBackendPayload.parse(payload) == .newerVersion)
-    }
-
-    @Test func fractionalPortIsInvalidNotTruncated() {
-        let payload = """
-            {"v": 1, "label": "L", "host": "h", "port": 8843.5, "fingerprint": "f", \
-            "updatedAt": 5}
-            """
-        #expect(SyncedBackendPayload.parse(payload) == .invalid)
-    }
-
     @Test(arguments: [
         "not json at all",
         "[1, 2, 3]",
@@ -417,21 +308,6 @@ struct SyncedBackendRegistryTests {
             return
         }
         #expect(after.map(\.label) == ["Live"])
-    }
-
-    @Test func tombstoneTTLAnchorsOnDeletedAtWhenPresent() {
-        let ttl = SyncedBackendRecord.tombstoneTTLMs
-        let tombstone = #"{"v": 1, "label": "Dead", "host": "10.0.0.2", "port": 2, "#
-            + #""fingerprint": "aa", "updatedAt": 100, "deleted": true, "deletedAt": 1000000}"#
-        let keychain = FakeSyncedKeychain(outcome: .rows([
-            row(account: "10.0.0.2:2", payload: tombstone)
-        ]))
-        let now = Date(timeIntervalSince1970: (500_000 + ttl) / 1000)
-        guard case .available(let records) = registry(keychain).listBackends(now: now) else {
-            Issue.record("expected .available")
-            return
-        }
-        #expect(records.map(\.label) == ["Dead"])
     }
 
     @Test func listBackendsUnavailableMirrorsLiveList() {

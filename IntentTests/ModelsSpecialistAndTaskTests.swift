@@ -109,14 +109,6 @@ extension ModelsTests {
         #expect(specialists.pickable.map(\.id) == ["spec-writer", "implementor"])
     }
 
-    @Test func pickableKeepsAllWhenNoneHidden() {
-        let specialists = [
-            SpecialistInfo(id: "spec-writer", name: "Coordinator", description: "Plans"),
-            SpecialistInfo(id: "implementor", name: "Implementor", description: "Implements")
-        ]
-        #expect(specialists.pickable.map(\.id) == ["spec-writer", "implementor"])
-    }
-
     @Test func modalPickableDropsHiddenAndInternalSpecialists() {
         let specialists = [
             SpecialistInfo(id: "spec-writer", name: "Coordinator", description: "Plans", role: "orchestrator"),

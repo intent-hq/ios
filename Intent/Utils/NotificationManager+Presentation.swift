@@ -43,17 +43,6 @@ extension NotificationManager {
 
     // MARK: - Alert presentation
 
-    func presentIdleAlert(agentId: String, workspaceId: String, agentName: String) {
-        guard let connectionId = activeConnectionId() else { return }
-        presentIdleAlert(
-            agentId: agentId,
-            workspaceId: workspaceId,
-            agentName: agentName,
-            connectionId: connectionId,
-            sourceBackendID: nil
-        )
-    }
-
     func presentIdleAlert(
         agentId: String,
         workspaceId: String,

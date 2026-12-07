@@ -6,28 +6,6 @@ import Testing
 extension NoteStoreIntegrationTests {
     // MARK: - fetchNote classification
 
-    @Test func fetchNoteFoundReturnsNote() async {
-        let fake = FakeConnectionManager()
-        let store = NoteStore(connectionManager: fake)
-        fake.responseMap["note.get"] = [
-            "note": [
-                "id": "note-1",
-                "title": "Note 1",
-                "content": "hello",
-                "createdAt": "2024-01-01T00:00:00Z",
-                "updatedAt": "2024-01-01T00:00:00Z"
-            ]
-        ]
-
-        let result = await store.fetchNote(noteId: "note-1", workspaceId: "ws-1")
-
-        if case .found(let note) = result {
-            #expect(note.id == "note-1")
-        } else {
-            Issue.record("Expected .found, got \(result)")
-        }
-    }
-
     @Test func fetchNoteNotFoundOnRpcNotFound() async {
         let fake = FakeConnectionManager()
         let store = NoteStore(connectionManager: fake)

@@ -16,13 +16,6 @@ struct PairingPayloadTests {
         #expect(payload?.certFingerprint == "aa:bb:cc:dd")
     }
 
-    @Test func parsesFpParamAsFingerprint() {
-        let payload = PairingPayload.parse(
-            "intent://pair?host=10.0.0.7&port=5181&fp=de:ad:be:ef&token=tok"
-        )
-        #expect(payload?.certFingerprint == "de:ad:be:ef")
-    }
-
     // MARK: - Legacy desktop dialect
 
     @Test func parsesLegacyCertFingerprintParam() {

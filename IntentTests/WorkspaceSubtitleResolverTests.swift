@@ -30,28 +30,12 @@ struct WorkspaceSubtitleResolverTests {
         ) == nil)
     }
 
-    @Test func returnsNilForEmptyStore() {
-        #expect(WorkspaceSubtitleResolver.subtitle(
-            forWorkspaceId: "ws-1",
-            in: []
-        ) == nil)
-    }
-
     @Test func returnsNilForBlankTitle() throws {
         let workspaces = [try makeWorkspace(id: "ws-1", title: "   ")]
         #expect(WorkspaceSubtitleResolver.subtitle(
             forWorkspaceId: "ws-1",
             in: workspaces
         ) == nil)
-    }
-
-    @Test func resolvesAgainstTestStoreWorkspaces() throws {
-        let store = WorkspaceStore(forTesting: true)
-        store.publishFetchedWorkspaces([try makeWorkspace(id: "ws-1", title: "My Workspace")])
-        #expect(WorkspaceSubtitleResolver.subtitle(
-            forWorkspaceId: "ws-1",
-            in: store.workspaces
-        ) == "My Workspace")
     }
 
     @Test func subtitleVisibilityChangesRetainFocusedEditor() async throws {

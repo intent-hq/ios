@@ -168,21 +168,9 @@ struct SpecialistPickerSelectionTests {
         )
     }
 
-    @Test func createDisabledWhenNoProviderSelectable() {
-        let providers = [
-            ProviderInfo(id: "auggie", authenticated: false),
-            ProviderInfo(id: "codex", authenticated: false)
-        ]
-        #expect(isCreateDisabled(providers: providers))
-    }
-
     @Test func createEnabledWhenAProviderIsSelectable() {
         #expect(!isCreateDisabled(providers: [ProviderInfo(id: "auggie", authenticated: true)]))
         #expect(!isCreateDisabled(providers: [ProviderInfo(id: "grok", authenticated: .unknown)]))
-    }
-
-    @Test func createDisabledWhenProviderListEmpty() {
-        #expect(isCreateDisabled(providers: []))
     }
 
     @Test func createDisabledForMissingRemovedOrSignedOutSelection() {

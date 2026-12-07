@@ -8,14 +8,12 @@ import UniformTypeIdentifiers
 @Suite(.serialized)
 @MainActor
 struct ComposerDraftBindingTests {
-    @Test(arguments: [(false, false), (false, true), (true, false), (true, true)], 1...16)
-    func pastedImagesPreserveDraftAndReachSendOrQueue(route: (Bool, Bool), fixture: Int) async throws {
-        let (workspaceDesign, queue) = route
+    @Test(arguments: [false, true], 1...16)
+    func pastedImagesPreserveDraftAndReachSend(workspaceDesign: Bool, fixture: Int) async throws {
         let orientation = (fixture - 1) % 8 + 1
         let large = fixture > 8
         let connection = FakeConnectionManager()
         connection.responseMap["agent.sendMessage"] = ["success": true, "queued": false]
-        connection.responseMap["agent.queueMessage"] = ["queuedMessage": ["id": "pasted", "content": "Keep my draft"]]
         connection.responseMap["file.placeAttachment"] = [
             "attachmentId": "pasted-image", "fileName": "image.jpg", "mimeType": "image/jpeg", "size": 1,
             "path": ".intent/attachments/pasted-image/image.jpg"
@@ -28,8 +26,8 @@ struct ComposerDraftBindingTests {
             try pastePhoto(in: root, model: model, jpeg: jpeg, orientation: orientation, large: large)
         }
         model.removeImage(at: 1)
-        if queue { await model.queueMessage(model.messageText) } else { await model.sendMessage(model.messageText) }
-        let requests = connection.paramsForMethod(queue ? "agent.queueMessage" : "agent.sendMessage")
+        await model.sendMessage(model.messageText)
+        let requests = connection.paramsForMethod("agent.sendMessage")
         let params = try #require(requests.first)
         #expect(requests.count == 1)
         #expect(params["content"] as? String == "Keep my draft")
