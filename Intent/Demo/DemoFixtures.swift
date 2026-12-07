@@ -3,8 +3,9 @@ import Foundation
 import UIKit
 
 enum DemoFixtures {
-    // swiftlint:disable no_magic_numbers
-    nonisolated private static let statusImageSize = CGSize(width: 640, height: 360)
+    nonisolated private static let statusImageWidth: CGFloat = 640
+    nonisolated private static let statusImageHeight: CGFloat = 360
+    nonisolated private static let statusImageSize = CGSize(width: statusImageWidth, height: statusImageHeight)
     nonisolated private static let statusImageRowCount = 5
     nonisolated private static let statusImageRowStartY: CGFloat = 48
     nonisolated private static let statusImageRowStride: CGFloat = 60
@@ -24,7 +25,6 @@ enum DemoFixtures {
     private static let defaultHookListDelaySeconds = 4
     private static let defaultBlockHydrationDelaySeconds = 4
     private static let triggerFilePollMilliseconds = 100
-    // swiftlint:enable no_magic_numbers
     static let longConversationWorkspaceId = "demo-ws-flaky-tests"
 
     static let longConversationAgentId = "demo-agent-deflake"

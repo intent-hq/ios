@@ -22,57 +22,20 @@ struct LoadingView: View {
 nonisolated struct IntentLogo: Shape {
     private typealias Metrics = Constants.IntentLogo
 
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
+    private static let artwork = Path(svgPathData: """
+    M12 15.82L12 23.76\
+    M4.44 21L8.35 16.35C10.16 14.95 8.51 12.12 6.4 12.99L0.42 14.04\
+    M1.82 6.12L7.08 9.16C8.77 10.73 11.31 8.6 10.06 6.66L7.98 0.95\
+    M16.02 0.95L13.94 6.66C12.69 8.6 15.23 10.73 16.92 9.16L22.18 6.12\
+    M23.58 14.04L17.6 12.99C15.49 12.12 13.84 14.95 15.65 16.35L19.56 21
+    """)
 
+    func path(in rect: CGRect) -> Path {
         let scaleX = rect.width / Metrics.viewBoxSize
         let scaleY = rect.height / Metrics.viewBoxSize
-        let transform = CGAffineTransform(scaleX: scaleX, y: scaleY)
-
-        // swiftlint:disable no_magic_numbers
-        path.move(to: CGPoint(x: 12, y: 15.82))
-        path.addLine(to: CGPoint(x: 12, y: 23.76))
-
-        path.move(to: CGPoint(x: 4.44, y: 21))
-        path.addLine(to: CGPoint(x: 8.35, y: 16.35))
-        path.addCurve(
-            to: CGPoint(x: 6.4, y: 12.99),
-            control1: CGPoint(x: 10.16, y: 14.95),
-            control2: CGPoint(x: 8.51, y: 12.12)
-        )
-        path.addLine(to: CGPoint(x: 0.42, y: 14.04))
-
-        path.move(to: CGPoint(x: 1.82, y: 6.12))
-        path.addLine(to: CGPoint(x: 7.08, y: 9.16))
-        path.addCurve(
-            to: CGPoint(x: 10.06, y: 6.66),
-            control1: CGPoint(x: 8.77, y: 10.73),
-            control2: CGPoint(x: 11.31, y: 8.6)
-        )
-        path.addLine(to: CGPoint(x: 7.98, y: 0.95))
-
-        path.move(to: CGPoint(x: 16.02, y: 0.95))
-        path.addLine(to: CGPoint(x: 13.94, y: 6.66))
-        path.addCurve(
-            to: CGPoint(x: 16.92, y: 9.16),
-            control1: CGPoint(x: 12.69, y: 8.6),
-            control2: CGPoint(x: 15.23, y: 10.73)
-        )
-        path.addLine(to: CGPoint(x: 22.18, y: 6.12))
-
-        path.move(to: CGPoint(x: 23.58, y: 14.04))
-        path.addLine(to: CGPoint(x: 17.6, y: 12.99))
-        path.addCurve(
-            to: CGPoint(x: 15.65, y: 16.35),
-            control1: CGPoint(x: 15.49, y: 12.12),
-            control2: CGPoint(x: 13.84, y: 14.95)
-        )
-        path.addLine(to: CGPoint(x: 19.56, y: 21))
-        // swiftlint:enable no_magic_numbers
-
-        return path
+        return Self.artwork
             .strokedPath(StrokeStyle(lineWidth: Metrics.strokeWidth, lineCap: .butt, lineJoin: .round))
-            .applying(transform)
+            .applying(CGAffineTransform(scaleX: scaleX, y: scaleY))
     }
 }
 

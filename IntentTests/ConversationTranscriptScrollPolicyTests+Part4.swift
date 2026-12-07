@@ -3,7 +3,7 @@ import Foundation
 import Testing
 import UIKit
 
-// swiftlint:disable no_magic_numbers number_separator
+// swiftlint:disable number_separator
 
 extension ConversationTranscriptScrollPolicyTests {
     typealias RecoveryStep = ConversationTranscriptScrollPolicy.UnrealizedEndRecoveryStep
@@ -22,7 +22,8 @@ extension ConversationTranscriptScrollPolicyTests {
         previousPageOffsetY: CGFloat? = nil,
         timedOut: Bool = false
     ) -> RecoveryStep {
-        ConversationTranscriptScrollPolicy.unrealizedEndRecoveryStep(
+        let atBottomThreshold: CGFloat = 50
+        return ConversationTranscriptScrollPolicy.unrealizedEndRecoveryStep(
             geometry: geometry,
             previous: previous ?? geometry,
             isEndRealized: isEndRealized,
@@ -34,7 +35,7 @@ extension ConversationTranscriptScrollPolicyTests {
             correctionsSpent: correctionsSpent,
             previousPageOffsetY: previousPageOffsetY,
             timedOut: timedOut,
-            atBottomThreshold: 50,
+            atBottomThreshold: atBottomThreshold,
             landingTolerance: 1
         )
     }
@@ -296,4 +297,4 @@ extension ConversationTranscriptScrollPolicyTests {
         #expect(scrollView.contentOffset.y == 1_600)
     }
 }
-// swiftlint:enable no_magic_numbers number_separator
+// swiftlint:enable number_separator

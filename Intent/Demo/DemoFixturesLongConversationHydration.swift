@@ -2,7 +2,6 @@
 import Foundation
 
 extension DemoFixtures {
-    // swiftlint:disable no_magic_numbers
     // swiftlint:disable:next large_tuple
     static let longConversationTruncatedToolCalls: [(id: String, file: String, symbol: String)] = [
         ("demo-long-slim-tool-1", "tests/payments/evidence/final_evidence_table.py", "render_final_evidence"),
@@ -59,8 +58,10 @@ extension DemoFixtures {
             "  13 | def \(call.symbol)(samples: list[RunSample]) -> str:",
             "  14 |     rows = [\"| Run | Workers | Duration | Failures |\", \"|-----|---------|----------|----------|\"]"
         ]
-        for run in 1 ... 40 {
-            let line = 14 + run
+        let headerLineCount = lines.count - 1
+        let sampleRunCount = 40
+        for run in 1 ... sampleRunCount {
+            let line = headerLineCount + run
             let index = run - 1
             lines.append(
                 "  \(line) |     rows.append(f\"| \(run) | {samples[\(index)].workers} | "
@@ -77,6 +78,5 @@ extension DemoFixtures {
         return lines.joined(separator: "\n")
     }
     // swiftlint:enable large_tuple
-    // swiftlint:enable no_magic_numbers
 }
 #endif

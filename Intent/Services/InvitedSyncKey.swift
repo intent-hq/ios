@@ -8,6 +8,7 @@ nonisolated enum InvitedSyncKey {
     static let removalPrefix = "invited-v2-r:"
     private static let pinBytes = 32
     private static let hexWidth = 2
+    private static let hexRadix = 16
 
     static func fingerprint(_ value: String) throws -> String {
         let parts = value.split(separator: ":", omittingEmptySubsequences: false)
@@ -67,7 +68,7 @@ nonisolated enum InvitedSyncKey {
         var index = hex.startIndex
         while index < hex.endIndex {
             let end = hex.index(index, offsetBy: hexWidth)
-            if let byte = UInt8(hex[index..<end], radix: 16) { bytes.append(byte) } // swiftlint:disable:this no_magic_numbers
+            if let byte = UInt8(hex[index..<end], radix: hexRadix) { bytes.append(byte) }
             index = end
         }
         return bytes

@@ -36,8 +36,10 @@ extension SyncedBackendRecord {
         return accountKey > other.accountKey
     }
 
-    static let tombstoneTTLMs: Double = 30 * 24 * 60 * 60 * 1000 // swiftlint:disable:this no_magic_numbers
+    private static let tombstoneTTLDays: Double = 30
+    private static let secondsPerDay: Double = 86_400
     private static let millisecondsPerSecond: Double = 1000
+    static let tombstoneTTLMs = tombstoneTTLDays * secondsPerDay * millisecondsPerSecond
 
     func isExpiredTombstone(now: Date) -> Bool {
         deleted && (deletedAt ?? updatedAt) + Self.tombstoneTTLMs

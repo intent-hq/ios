@@ -340,6 +340,7 @@ $(SRCROOT)/Intent/DesignSystem/InterFontModifier.swift
 $(SRCROOT)/Intent/DesignSystem/Layout.swift
 $(SRCROOT)/Intent/DesignSystem/MarkdownLayout.swift
 $(SRCROOT)/Intent/DesignSystem/PairingColors.swift
+$(SRCROOT)/Intent/DesignSystem/Path+SVGPathData.swift
 $(SRCROOT)/Intent/DesignSystem/QuestionWizardLayout.swift
 $(SRCROOT)/Intent/DesignSystem/SavedConnectionStyle.swift
 $(SRCROOT)/Intent/DesignSystem/TerminalAppearance.swift
@@ -643,6 +644,7 @@ $(SRCROOT)/Intent/Services/WorkspaceVideo.swift
 $(SRCROOT)/Intent/Utils
 $(SRCROOT)/Intent/Utils/AppLog.swift
 $(SRCROOT)/Intent/Utils/BackgroundTaskManager.swift
+$(SRCROOT)/Intent/Utils/ByteCount.swift
 $(SRCROOT)/Intent/Utils/ConversationTrace.swift
 $(SRCROOT)/Intent/Utils/Date+Relative.swift
 $(SRCROOT)/Intent/Utils/DiagnosticCoverage.swift
