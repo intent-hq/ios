@@ -123,13 +123,13 @@ modifier only decides placement, size and visibility.
 6. `MessageInputView` draws `Color.clear` behind the legacy design on visionOS,
    because the floating ornament host supplies the glass.
 
-### 8. The ornament alignment type depends on the SDK
+### 8. The ornament aligns with `Alignment3D`
 
 Applies to: `FloatingComposerOrnament.ornamentAlignment`
 
 Xcode 27 replaces the public 2D ornament overload with a back-deployed 3D one,
-so `compiler(>=6.4)` uses `Alignment3D`. Earlier SDKs require `Alignment` to
-support the visionOS 2 minimum.
+so the ornament uses `Alignment3D.topBack`. CI and Xcode Cloud build with
+Xcode 27, so the 2D fallback for older SDKs is gone (#1066).
 
 ### 9. `ComposerCoverage` tracks covering layers by depth
 

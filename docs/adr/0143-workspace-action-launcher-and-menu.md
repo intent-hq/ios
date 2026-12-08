@@ -71,9 +71,8 @@ the screen.
 Applies to: `WorkspaceActionLauncherToolbar`
 
 The navigation content owns the toolbar. Its outer launcher still owns the
-menu overlay. The modifier itself is gated by
-`canImport(SwiftUI, _version: 8.0.85)`, because older SDKs cannot build an
-empty toolbar closure.
+menu overlay. The vertical toolbar is iOS-only and needs iOS 27.1 at run
+time; CI and Xcode Cloud build with Xcode 27, so no SDK gate remains (#1095).
 
 ### 8. The input's top edge shares the overlay's coordinate space
 

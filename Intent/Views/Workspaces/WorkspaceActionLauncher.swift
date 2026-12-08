@@ -233,7 +233,7 @@ struct WorkspaceActionLauncherToolbar: ViewModifier {
     @Environment(\.workspaceActionMenuPresented) private var menuPresented
 
     func body(content: Content) -> some View {
-        #if os(iOS) && canImport(SwiftUI, _version: 8.0.85)
+        #if os(iOS)
         if #available(iOS 27.1, *), usesVerticalBar {
             content.toolbar {
                 if isEnabled, let menuPresented, !menuPresented.wrappedValue {
@@ -274,14 +274,14 @@ extension EnvironmentValues {
     }
 
     var workspaceVerticalBarEdge: HorizontalEdge? {
-        #if os(iOS) && canImport(SwiftUI, _version: 8.0.85)
+        #if os(iOS)
         if #available(iOS 27.1, *) { return self[WorkspaceVerticalBarKey.self] }
         #endif
         return nil
     }
 }
 
-#if os(iOS) && canImport(SwiftUI, _version: 8.0.85)
+#if os(iOS)
 @available(iOS 27.1, *)
 private struct WorkspaceVerticalBarKey: UITraitBridgedEnvironmentKey {
     nonisolated static let defaultValue: HorizontalEdge? = nil
