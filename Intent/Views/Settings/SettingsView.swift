@@ -111,10 +111,7 @@ private struct SettingsContent: View {
         }
         SettingsPairingSection(onScanQR: onScanQR, onManualPairing: onManualPairing)
         #if os(iOS)
-        SettingsSection(title: "Notifications") {
-            SettingsLiveActivityRow()
-                .background(SettingsStyle.card(for: colorScheme), in: .rect(cornerRadius: SettingsStyle.cardRadius))
-        }
+        SettingsSection(title: "Notifications") { SettingsNotificationsSection() }
         #endif
         SettingsSection(title: "Support") { SettingsSupportSection() }
     }

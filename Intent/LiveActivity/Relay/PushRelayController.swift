@@ -105,8 +105,14 @@ final class PushRelayController {
         scheduleDeviceSync()
     }
 
+    static let quietWhileDesktopActiveKey = "quietWhileDesktopActive"
+
     private var isEnabled: Bool {
         defaults.object(forKey: AgentLiveActivityController.enabledKey) as? Bool ?? true
+    }
+
+    private var quietWhileDesktopActive: Bool {
+        defaults.object(forKey: Self.quietWhileDesktopActiveKey) as? Bool ?? true
     }
 
     private func currentDevice() -> RelayDeviceInfo {
@@ -117,7 +123,10 @@ final class PushRelayController {
             osVersion: UIDevice.current.systemVersion,
             pushToken: pushToken ?? state.sentDevice?.pushToken,
             pushToStartToken: pushToStartToken ?? state.sentDevice?.pushToStartToken,
-            preferences: RelayDeviceInfo.Preferences(liveActivity: isEnabled)
+            preferences: RelayDeviceInfo.Preferences(
+                liveActivity: isEnabled,
+                quietWhileDesktopActive: quietWhileDesktopActive
+            )
         )
     }
 

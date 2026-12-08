@@ -4,6 +4,8 @@ import Foundation
 nonisolated struct RelayDeviceInfo: Codable, Equatable, Sendable {
     nonisolated struct Preferences: Codable, Equatable, Sendable {
         var liveActivity: Bool
+        /// Optional so device state saved before it existed still decodes.
+        var quietWhileDesktopActive: Bool?
     }
 
     var bundleId: String?
