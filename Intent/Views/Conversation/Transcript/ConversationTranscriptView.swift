@@ -135,6 +135,7 @@ private extension ConversationTranscriptView {
                 }
             }
             .onChange(of: userIsScrolledAway) { _, scrolledAway in
+                pinEagerTail(scrolledAway: scrolledAway)
                 let goToEndRequested = scrollState.goToEndRequested
                 scrollState.goToEndRequested = false
                 if scrolledAway {
@@ -276,6 +277,7 @@ private extension ConversationTranscriptView {
             scrollState.isScrollingToBottom = false
             scrollState.isUserScrollPhase = false
             scrollState.goToEndRequested = false
+            scrollState.pinnedTailFirstMessageID = nil
             scrollState.cancelSettleChecks()
             scrollState.trace.stop()
         }

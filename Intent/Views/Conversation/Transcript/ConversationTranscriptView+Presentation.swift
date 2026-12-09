@@ -2,6 +2,22 @@ import SwiftUI
 
 extension ConversationTranscriptView {
     static let eagerTailMessageLimit = 12
+    static let pinnedTailMessageMaximum = 48
+
+    var eagerTailCount: Int {
+        ConversationTranscriptScrollPolicy.eagerTailCount(
+            messageIDs: viewModel.transcriptRowIDs,
+            pinnedFirstID: scrollState.pinnedTailFirstMessageID,
+            limit: Self.eagerTailMessageLimit,
+            maximum: Self.pinnedTailMessageMaximum
+        )
+    }
+
+    func pinEagerTail(scrolledAway: Bool) {
+        scrollState.pinnedTailFirstMessageID = scrolledAway
+            ? viewModel.transcriptRowIDs.suffix(Self.eagerTailMessageLimit).first
+            : nil
+    }
 
     @ViewBuilder
     func transcriptRows(proxy: ScrollViewProxy, dividerAnchorId: String?) -> some View {
@@ -44,11 +60,12 @@ extension ConversationTranscriptView {
                 ownershipRevision: ownershipRevision
             ))
         }
-        ForEach(rows.dropLast(Self.eagerTailMessageLimit), id: \.id) { @Sendable row in
+        let tailCount = eagerTailCount
+        ForEach(rows.dropLast(tailCount), id: \.id) { @Sendable row in
             row.content
         }
         VStack(spacing: transcriptRowSpacing) {
-            ForEach(rows.suffix(Self.eagerTailMessageLimit), id: \.id) { @Sendable row in
+            ForEach(rows.suffix(tailCount), id: \.id) { @Sendable row in
                 row.content
             }
             transcriptEndRows(proxy: proxy)
@@ -72,11 +89,12 @@ extension ConversationTranscriptView {
                 ownershipRevision: ownershipRevision
             ))
         }
-        ForEach(rows.dropLast(Self.eagerTailMessageLimit), id: \.id) { @Sendable row in
+        let tailCount = eagerTailCount
+        ForEach(rows.dropLast(tailCount), id: \.id) { @Sendable row in
             row.content
         }
         VStack(spacing: transcriptRowSpacing) {
-            ForEach(rows.suffix(Self.eagerTailMessageLimit), id: \.id) { @Sendable row in
+            ForEach(rows.suffix(tailCount), id: \.id) { @Sendable row in
                 row.content
             }
             transcriptEndRows(proxy: proxy)
