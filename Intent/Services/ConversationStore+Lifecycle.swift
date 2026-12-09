@@ -105,14 +105,14 @@ extension ConversationStore {
         if nsError.isEntityNotFound {
             AppLog.conversation.warning(
                 "[ConversationStore] not-found for agent \(agentId ?? "?") — "
-                    + "treating as deleted: \(nsError.localizedDescription)"
+                    + "treating as deleted: \(nsError.rawErrorText)"
             )
             agentNotFound = true
         } else if nsError.domain == "WebSocket", nsError.code == Self.invalidParametersErrorCode {
             AppLog.conversation.error(
                 "[ConversationStore] UNEXPECTED -32602 without data.code == \"not-found\" for "
                     + "agent \(agentId ?? "?") (data.code: \(nsError.intentErrorDataCode ?? "absent")) — "
-                    + "NOT treating as deletion: \(nsError.localizedDescription)"
+                    + "NOT treating as deletion: \(nsError.rawErrorText)"
             )
         }
     }
@@ -211,7 +211,7 @@ extension ConversationStore {
             }
             AppLog.conversation.warning(
                 "[ConversationStore] marked question message \(messageId) unknown to the daemon: "
-                    + nsError.localizedDescription
+                    + nsError.rawErrorText
             )
             settlePendingQuestionRecovery(messageId, status: .notFound)
             return false

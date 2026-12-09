@@ -57,7 +57,7 @@ extension ConnectionManager {
                 return
             }
             AppLog.connection.debug(
-                "[ConnectionManager] Heartbeat probe failed: \(error.localizedDescription), "
+                "[ConnectionManager] Heartbeat probe failed: \(String(describing: error)), "
                     + "triggering reconnection"
             )
             handleDisconnection(cause: .heartbeatFailure, failure: TransportDiagnosticFailure.classify(error))

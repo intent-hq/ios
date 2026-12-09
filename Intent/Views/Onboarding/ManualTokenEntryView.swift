@@ -54,6 +54,8 @@ enum ManualConnectionInput: Equatable {
 }
 
 struct ManualTokenEntryView: View {
+    private static let tailcatUnreachableMessage =
+        "Couldn’t reach that Tailcat address. Check the address, and make sure Intent is running on that computer."
     @Environment(AppCoordinator.self) var coordinator
     @Environment(BackendSession.self) var session
     @Environment(\.dismiss) var dismiss
@@ -312,7 +314,7 @@ struct ManualTokenEntryView: View {
                 } catch {
                     guard !Task.isCancelled else { return }
                     PairingDiagnostics.phase(.probe, .failed, failure: TransportDiagnosticFailure.classify(error))
-                    showError("Could not reach the Tailcat address: \(error.localizedDescription)")
+                    showError((error as? WebSocketTransportError)?.localizedDescription ?? Self.tailcatUnreachableMessage)
                     isValidating = false
                     return
                 }
@@ -365,7 +367,7 @@ struct ManualTokenEntryView: View {
             }
         } catch {
             guard !Task.isCancelled else { return }
-            showError("Connection failed: \(error.localizedDescription)")
+            showError(error.localizedDescription)
             isValidating = false
         }
     }

@@ -17,6 +17,7 @@ enum DemoDesignScenario: String, CaseIterable {
     case context
     case conversation
     case empty
+    case errorRow = "error-row"
     case goal
     case history
     case inlineVisual = "inline-visual"

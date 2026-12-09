@@ -303,7 +303,7 @@ struct QRScannerView: View {
                 }
             } catch {
                 guard !Task.isCancelled else { return }
-                scannerState.fail("Connection failed: \(error.localizedDescription)")
+                scannerState.fail(error.localizedDescription)
             }
         }
     }

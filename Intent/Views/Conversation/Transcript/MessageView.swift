@@ -70,7 +70,7 @@ struct MessageRowContent: View, Equatable {
                     onHydrateBlock: onHydrateBlock
                 )
             } else if message.role == .error {
-                ErrorMessageView(message: message)
+                TurnFailureNoticeView(summary: TurnFailureSummary(reason: message.error ?? ""), onLayoutChange: onLayoutChange)
             } else if message.role == .system {
                 systemMessage
             }

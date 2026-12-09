@@ -125,28 +125,3 @@ struct AssistantMessageView: View {
         }
     }
 }
-
-struct ErrorMessageView: View {
-    private typealias Layout = Constants.Conversation.ErrorMessage
-
-    let message: ConversationMessage
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        HStack(spacing: Layout.spacing) {
-            Image(.attentionCircleFill)
-                .resizable()
-                .scaledToFit()
-                .frame(width: Constants.Conversation.Design.toolIconSize, height: Constants.Conversation.Design.toolIconSize)
-                .foregroundStyle(Theme.destructive(for: colorScheme))
-                .accessibilityHidden(true)
-            Text(message.error ?? "An error occurred")
-                .interFont(Constants.Typography.bodyS)
-                .foregroundStyle(Theme.destructive(for: colorScheme))
-        }
-        .padding(Layout.padding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.destructive(for: colorScheme).opacity(Layout.backgroundOpacity))
-        .clipShape(RoundedRectangle(cornerRadius: Layout.cornerRadius))
-    }
-}

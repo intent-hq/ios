@@ -108,7 +108,7 @@ extension ConversationLiveTranscript {
     private static func rejectsDeltaEncoding(_ error: Error) -> Bool {
         let error = error as NSError
         guard error.domain == "WebSocket", error.code == invalidParametersCode else { return false }
-        let message = error.localizedDescription.lowercased()
+        let message = error.rawErrorText.lowercased()
         let field = #"(?:`deltaencoding`|"deltaencoding"|'deltaencoding'|deltaencoding(?=$|[\s,;:()]|\.(?:\s|$)))"#
         return [
             #"\b(?:unknown|unrecognized|unsupported|unexpected)\s+(?:field|parameter)(?:\s*:\s*|\s+)\#(field)"#,

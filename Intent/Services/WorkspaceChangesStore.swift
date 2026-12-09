@@ -318,7 +318,7 @@ extension WorkspaceChangesStore {
             }
         } catch {
             guard owns(requestRevision), !Task.isCancelled, !(error is CancellationError) else { return }
-            repositoryErrorMessage = "Could not load repositories: \(error.localizedDescription)"
+            repositoryErrorMessage = "Couldn’t load repositories. \(error.localizedDescription)"
         }
     }
 }

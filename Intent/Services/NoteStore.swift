@@ -263,7 +263,7 @@ import Observation
             AppLog.notes.error(
                 "[NoteStore] UNEXPECTED -32602 without data.code == \"not-found\" for "
                     + "note \(noteId) (data.code: \(error.intentErrorDataCode ?? "absent")) — "
-                    + "NOT treating as deletion: \(error.localizedDescription)"
+                    + "NOT treating as deletion: \(error.rawErrorText)"
             )
             return .transientError
         } catch {

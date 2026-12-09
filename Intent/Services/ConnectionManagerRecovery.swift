@@ -392,7 +392,7 @@ extension ConnectionManager {
             connectionState = .disconnected
             return true
         }
-        AppLog.connection.debug("[ConnectionManager] Reconnect attempt \(attempt) failed: \(error.localizedDescription)")
+        AppLog.connection.debug("[ConnectionManager] Reconnect attempt \(attempt) failed: \(String(describing: error))")
         return false
     }
 
