@@ -13,12 +13,6 @@ extension ConversationTranscriptView {
         )
     }
 
-    func pinEagerTail(scrolledAway: Bool) {
-        scrollState.pinnedTailFirstMessageID = scrolledAway
-            ? viewModel.filteredMessages.suffix(Self.eagerTailMessageLimit).first?.id
-            : nil
-    }
-
     @ViewBuilder
     func transcriptRows(proxy: ScrollViewProxy, dividerAnchorId: String?) -> some View {
         let generation = scrollState.initialScrollGeneration
