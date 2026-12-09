@@ -45,6 +45,10 @@ enum DemoConnectionLoss {
         return URL(fileURLWithPath: String(argument.dropFirst(directoryPrefix.count)))
     }
 
+    static var rejectsRequestsWhileDropped: Bool {
+        directory != nil && LaunchOptions.current.contains("--demo-connection-loss-rejects-requests")
+    }
+
     static var initialDataGate: DemoFixtures.ResponseGate? {
         guard let directory,
               LaunchOptions.current.contains("--demo-connection-loss-pending-startup") else { return nil }

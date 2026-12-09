@@ -45,6 +45,9 @@ final class DemoConnectionTransport: ConnectionRequestTransport {
         if DemoStartupConnection.isEnabled, connection.connectionState != .connected {
             throw ConnectionManager.notConnectedRequestError()
         }
+        if Self.isDropped, DemoConnectionLoss.rejectsRequestsWhileDropped {
+            throw ConnectionManager.notConnectedRequestError()
+        }
         scriptMonitors?.startEvents(for: method, params: params) { [weak connection] event in
             guard let connection else { return }
             for handler in Array(connection.eventHandlers.values) { handler("event", event) }
