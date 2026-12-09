@@ -194,6 +194,7 @@ final class ConversationTranscriptScrollState {
     @ObservationIgnored var historyPaging = HistoryPaging()
     var followReport = FollowReport()
     var userIsScrolledAway = false
+    var pinnedTailFirstMessageID: String?
     var isUserScrollPhase = false
     @ObservationIgnored var forcedFollowTakenOverByGesture = false
 
