@@ -139,6 +139,26 @@ struct TurnFailureSummaryTests {
         }
     }
 
+    @Test func unreachableProviderPointsAtTheComputerRunningIntent() {
+        let reason = #"internal error: session/prompt failed: JSON-RPC error -32603: Internal error: "#
+            + #"API Error: Can't reach the API server — check your internet or DNS (ENOTFOUND): {"errorKind":"server_error"}"#
+        let summary = TurnFailureSummary(reason: reason)
+        #expect(summary.category == .unreachable)
+        #expect(summary.title == "Can’t reach the provider")
+        #expect(summary.message == "The computer running Intent couldn’t connect to the provider. "
+            + "Check that computer’s internet connection, then send your message again.")
+        #expect(summary.rawDetails == reason)
+        for other in ["getaddrinfo EAI_AGAIN api.anthropic.com", "Unable to connect to API (ConnectionRefused)"] {
+            #expect(TurnFailureSummary(reason: other).category == .unreachable, "reason: \(other)")
+        }
+    }
+
+    @Test func apiErrorWrapperAndTrailingColonArePeeled() {
+        let summary = TurnFailureSummary(reason: #"API Error: 500 Internal server error: {"errorKind":"server_error"}"#)
+        #expect(summary.category == .generic)
+        #expect(summary.message == "500 Internal server error")
+    }
+
     @Test func retryHintKeepsMeridiemAbbreviations() {
         #expect(TurnFailureSummary(reason: "Try again at 3 p.m. tomorrow").retryHint == "Try again at 3 p.m. tomorrow")
         #expect(TurnFailureSummary(reason: "Limit hit. Try again at 9 a.m. tomorrow. Thanks.").retryHint == "Try again at 9 a.m. tomorrow")
