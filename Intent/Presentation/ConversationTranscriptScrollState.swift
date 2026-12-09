@@ -193,8 +193,30 @@ final class ConversationTranscriptScrollState {
     @ObservationIgnored var settleChecks: [SettleCheck: Task<Void, Never>] = [:]
     @ObservationIgnored var historyPaging = HistoryPaging()
     var followReport = FollowReport()
-    var userIsScrolledAway = false
-    var pinnedTailFirstMessageID: String?
+
+    enum ReadingPosition: Equatable {
+        case atEnd
+        case scrolledAway(pinnedTailFirstMessageID: String?)
+    }
+
+    var readingPosition = ReadingPosition.atEnd
+    @ObservationIgnored var eagerTailFirstMessageID: String?
+
+    var userIsScrolledAway: Bool {
+        get {
+            if case .scrolledAway = readingPosition { return true }
+            return false
+        }
+        set {
+            guard newValue != userIsScrolledAway else { return }
+            readingPosition = newValue ? .scrolledAway(pinnedTailFirstMessageID: eagerTailFirstMessageID) : .atEnd
+        }
+    }
+
+    var pinnedTailFirstMessageID: String? {
+        if case .scrolledAway(let pinned) = readingPosition { return pinned }
+        return nil
+    }
     var isUserScrollPhase = false
     @ObservationIgnored var forcedFollowTakenOverByGesture = false
 
