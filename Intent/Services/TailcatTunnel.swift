@@ -20,7 +20,8 @@ nonisolated struct UnavailableTunnelDialer: TunnelDialing {
     func open(tcAddress _: String, remotePort _: Int) throws -> any TunnelSession {
         throw WebSocketTransportError.failed(
             host: ConnectionManager.tunnelCandidateLabel,
-            message: Self.unavailableMessage
+            message: Self.unavailableMessage,
+            diagnosticFailure: DiagnosticFailure(origin: .transport, classification: .unavailable)
         )
     }
 }

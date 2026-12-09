@@ -37,9 +37,11 @@ struct TurnFailureNoticeView: View {
                 if let url = summary.linkURL, !hasInlineLink {
                     linkButton(url)
                 }
-                detailsButton
-                if isExpanded {
-                    details
+                if !summary.rawDetails.isEmpty {
+                    detailsButton
+                    if isExpanded {
+                        details
+                    }
                 }
             }
             .padding(.leading, iconSize + Card.contentSpacing)

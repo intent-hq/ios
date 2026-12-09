@@ -206,7 +206,7 @@ final class SpeechDictationController {
             teardownAudio()
             recognitionRequest = nil
             recognitionTask = nil
-            unavailabilityHint = "Could not start dictation: \(error.localizedDescription)"
+            unavailabilityHint = "Dictation couldn’t start. Another app might be using the microphone. Try again in a moment."
         }
     }
 

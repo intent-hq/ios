@@ -98,13 +98,6 @@ extension Constants.Conversation {
         static let verticalPadding: CGFloat = 4
     }
 
-    enum ErrorMessage {
-        static let spacing: CGFloat = 6
-        static let padding: CGFloat = 10
-        static let backgroundOpacity: Double = 0.1
-        static let cornerRadius: CGFloat = 8
-    }
-
     enum NewMessagesDivider {
         static let contentSpacing: CGFloat = 8
         static let labelSpacing: CGFloat = 6

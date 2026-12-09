@@ -14,7 +14,7 @@ enum DemoFailureFixtures {
     private static var fired: Set<String> = []
     private static var failedReads: [String: Int] = [:]
     private static let requestTimedOut = NSError(
-        domain: "DemoFailureFixtures", code: 0, userInfo: [NSLocalizedDescriptionKey: "Request timed out"]
+        domain: "DemoFailureFixtures", code: 0, userInfo: [NSLocalizedDescriptionKey: UserFacingErrorText.timedOut(host: "")]
     )
 
     private static var enabled: Set<String> {

@@ -7,7 +7,7 @@ extension ConnectionManager {
     private static let notConnectedErrorCode = -4
 
     static func notConnectedRequestError() -> NSError {
-        localRequestError(code: notConnectedErrorCode, message: "Not connected", classification: .notConnected)
+        localRequestError(code: notConnectedErrorCode, message: "Not connected to \(UserFacingErrorText.hostComputer).", classification: .notConnected)
     }
 
     // MARK: - Public API
@@ -95,7 +95,7 @@ extension ConnectionManager {
             if let continuation = self?.pendingRequests.removeValue(forKey: id) {
                 continuation.resume(throwing: Self.localRequestError(
                     code: Self.requestTimedOutErrorCode,
-                    message: "Request timed out",
+                    message: UserFacingErrorText.timedOut(host: ""),
                     classification: .requestTimeout
                 ))
             }
@@ -170,9 +170,14 @@ extension ConnectionManager {
             let errorData = error["data"] as? [String: Any]
             let dataMessage = (error["data"] as? String) ?? (errorData?["message"] as? String)
             let effectiveMessage = dataMessage.flatMap { $0.isEmpty ? nil : $0 } ?? topMessage
-            let description = parsedCode == nil ? effectiveMessage : "\(effectiveMessage) (\(code))"
-            var userInfo: [String: Any] = [NSLocalizedDescriptionKey: description]
-            if let dataCode = errorData?["code"] as? String {
+            let dataCode = errorData?["code"] as? String
+            var userInfo: [String: Any] = [
+                NSLocalizedDescriptionKey: UserFacingErrorText.remote(
+                    message: effectiveMessage, code: parsedCode, dataCode: dataCode
+                ),
+                NSDebugDescriptionErrorKey: parsedCode == nil ? effectiveMessage : "\(effectiveMessage) (\(code))"
+            ]
+            if let dataCode {
                 userInfo[NSError.intentErrorDataCodeKey] = dataCode
             }
             return .error(

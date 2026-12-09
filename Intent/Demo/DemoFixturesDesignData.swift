@@ -85,6 +85,7 @@ extension DemoDesignFixtures {
     changes will be attempted.
     """
 
+    static let errorRowText = "API Error: Unable to connect to API (ENOTFOUND):"
     static let turnFailureText = #"internal error: session/prompt failed: JSON-RPC error -32603: Internal error: "#
         + #"{"message":"You've hit your usage limit. Visit https://chatgpt.com/settings/usage to purchase more credits "#
         + #"or try again at Nov 14th, 2026 8:07 AM.","codexErrorInfo":"usageLimitExceeded"}"#
@@ -222,6 +223,11 @@ extension DemoDesignFixtures {
             rows.append(Self.message(id: "demo-design-blocker", role: "system", blocks: [
                 ["type": "text", "text": Self.blockerText, "meta": ["kind": "blocker-report"]]
             ]))
+        }
+        if scenario == .errorRow {
+            var row = Self.message(id: "demo-design-error-row", role: "error", blocks: [])
+            row["error"] = Self.errorRowText
+            rows.append(row)
         }
         if scenario == .turnFailure {
             rows.append(Self.message(id: "demo-design-turn-failure", role: "system", blocks: [

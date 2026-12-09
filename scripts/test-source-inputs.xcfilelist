@@ -407,6 +407,7 @@ $(SRCROOT)/Intent/Models/ScriptMonitorWakeAttribution.swift
 $(SRCROOT)/Intent/Models/SkillInfo.swift
 $(SRCROOT)/Intent/Models/TaskDisplayStatus.swift
 $(SRCROOT)/Intent/Models/TurnFailureSummary.swift
+$(SRCROOT)/Intent/Models/UserFacingErrorText.swift
 $(SRCROOT)/Intent/Models/WatchedAgentRow.swift
 $(SRCROOT)/Intent/Models/WorkspaceAction.swift
 $(SRCROOT)/Intent/Models/WorkspaceBrowser.swift

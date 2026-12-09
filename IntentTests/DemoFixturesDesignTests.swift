@@ -47,16 +47,7 @@ extension DemoFixturesTests {
             let script = try #require(viewModel.messages.first { $0.id == "demo-design-script-wake" })
             #expect(script.scriptMonitorWakeAttribution?.reason == .finished)
         }
-        if scenario == .blocker {
-            let notice = try #require(viewModel.messages.last?.attentionNotice)
-            #expect(notice.kind == .blockerReport)
-            #expect(notice.reason.contains("runner inventory returns 403"))
-        }
-        if scenario == .turnFailure {
-            let summary = try #require(viewModel.messages.last?.attentionNotice?.turnFailureSummary)
-            #expect(summary.category == .usageLimit)
-            #expect(summary.rawDetails == DemoDesignFixtures.turnFailureText)
-        }
+        try assertFailureRows(scenario, viewModel)
         if scenario == .questions || scenario == .questionFlow || scenario == .questionCards {
             let questions = try #require(viewModel.pendingQuestions)
             let expectedQuestion = scenario == .questionCards ? "What should happen next?" : "Can I access the repository?"
@@ -69,6 +60,25 @@ extension DemoFixturesTests {
             #expect(viewModel.pendingQuestions == nil)
         }
         #expect(viewModel.monitoredPrStore.activeMonitors.count == ([.conversation, .goal].contains(scenario) ? 1 : 0))
+    }
+
+    private func assertFailureRows(_ scenario: DemoDesignScenario, _ viewModel: ConversationViewModel) throws {
+        switch scenario {
+        case .blocker:
+            let notice = try #require(viewModel.messages.last?.attentionNotice)
+            #expect(notice.kind == .blockerReport)
+            #expect(notice.reason.contains("runner inventory returns 403"))
+        case .errorRow:
+            let row = try #require(viewModel.messages.last)
+            #expect(row.role == .error)
+            #expect(row.error == DemoDesignFixtures.errorRowText)
+        case .turnFailure:
+            let summary = try #require(viewModel.messages.last?.attentionNotice?.turnFailureSummary)
+            #expect(summary.category == .usageLimit)
+            #expect(summary.rawDetails == DemoDesignFixtures.turnFailureText)
+        default:
+            break
+        }
     }
 
     private func assertClaudeToolDetails(_ viewModel: ConversationViewModel) throws {

@@ -47,7 +47,7 @@ nonisolated struct TurnFailureSummary: Equatable, Sendable {
 
     init(reason: String) {
         rawDetails = reason
-        let peeled = Self.peelWrappers(reason)
+        let peeled = UserFacingErrorText.peelWrappers(reason)
         let embedded = EmbeddedError(peeledText: peeled)
         category = Self.classify(reason: reason, hints: embedded.hints)
         let human = category.replacementMessage
@@ -67,15 +67,6 @@ extension AttentionNotice {
 // MARK: - Parsing
 
 nonisolated private extension TurnFailureSummary {
-    static func peelWrappers(_ reason: String) -> String {
-        var text = Substring(reason.trimmingCharacters(in: .whitespacesAndNewlines))
-        let prefix = #/^\s*(?:internal error|session/prompt failed|json-rpc error\s*-?\d+|api error)\s*:\s*/#.ignoresCase()
-        while let match = text.prefixMatch(of: prefix), !match.output.isEmpty {
-            text = text[match.range.upperBound...]
-        }
-        return text.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
     static func classify(reason: String, hints: [String]) -> TurnFailureCategory {
         let hints = hints.map { $0.lowercased() }
         if hints.contains(where: { ["usagelimitexceeded", "ratelimitexceeded", "rate_limit", "billing_error"].contains($0) }) {
@@ -130,7 +121,7 @@ nonisolated private extension TurnFailureSummary {
     }
 }
 
-nonisolated private enum EmbeddedError {
+nonisolated enum EmbeddedError {
     case object(leading: String, text: String?, hints: [String])
     case plain
     case unparsed(message: String?, hints: [String])

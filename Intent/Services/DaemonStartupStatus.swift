@@ -72,8 +72,17 @@ nonisolated enum DaemonStartupState: Equatable, Sendable {
     case unavailable
 }
 
-nonisolated enum DaemonStartupError: Error {
+nonisolated enum DaemonStartupError: LocalizedError {
     case failed
     case notReady(DaemonStartupStatus?)
     case reconnect
+
+    var errorDescription: String? {
+        switch self {
+        case .failed:
+            "Intent couldn’t start on \(UserFacingErrorText.hostComputer). Open Intent there to see what went wrong."
+        case .notReady, .reconnect:
+            "Intent is still starting on \(UserFacingErrorText.hostComputer). Try again in a moment."
+        }
+    }
 }

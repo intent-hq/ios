@@ -139,7 +139,7 @@ struct ConnectionManagerTests {
 
         await pending.value
         if let error = capture.error {
-            #expect(error.localizedDescription.contains("timed out"))
+            #expect(error.localizedDescription.contains("didn’t respond in time"))
         } else {
             Issue.record("Expected timeout error but got success")
         }
