@@ -997,6 +997,7 @@ $(SRCROOT)/Intent/Views/Workspaces/WorkspaceTitle.swift
 $(SRCROOT)/Intent/Views/Workspaces/WorkspaceTitleEditingControls.swift
 $(SRCROOT)/Intent/Views/Workspaces/WorkspaceTitleEditor.swift
 $(SRCROOT)/Intent/Views/Workspaces/WorkspaceTransferSheet.swift
+$(SRCROOT)/Intent/Views/Workspaces/WorkspaceViewerLoadPhase.swift
 $(SRCROOT)/IntentTests
 $(SRCROOT)/IntentTests/AgentActivityContentTests.swift
 $(SRCROOT)/IntentTests/AgentAvatarDesignTests.swift
