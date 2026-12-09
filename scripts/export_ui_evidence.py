@@ -153,6 +153,11 @@ CAPTURES = {
             "questions-custom-answer-next", "questions-custom-answer-send", "questions-submitted-transcript",
         ),
     },
+    "ConversationTranscriptLiveAppendUITests": {
+        "testRowsAppendedWhileScrolledUpLeaveTheReadingPositionInPlace": (
+            "Transcript-Live-Append-Before", "Transcript-Live-Append-After",
+        ),
+    },
     "TranscriptVideoUITests": {
         "testSentVideoOffersCopyAndShare": (
             "Sent video copy and share menu", "Sent video full-screen share button",
