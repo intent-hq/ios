@@ -256,11 +256,16 @@ extension ConnectionManagerTests {
             diagnosticFailure: DiagnosticFailure(origin: .transport, classification: .transportUnknown, code: .connectionRefused)
         ), "Intent isn’t accepting connections at 192.168.1.42:5179. Make sure Intent is open on that computer."),
         (.timedOut(host: ConnectionManager.tunnelCandidateLabel),
-         "The computer running Intent didn’t respond in time. Make sure that computer is awake and online."),
+         "Intent didn’t hear back from the computer running Intent in time. Make sure that computer is awake and online."),
         (.disconnected(host: "mac.local:5179", code: 1006, reason: ""),
          "The connection to mac.local:5179 dropped. Try again."),
         (.failed(host: "mac.local:5179", message: "TailcatKit client init failed"),
-         "Couldn’t connect to mac.local:5179. Try again.")
+         "Couldn’t connect to mac.local:5179. Try again."),
+        (.failed(
+            host: "mac.local:5179",
+            message: "WebSocket upgrade failed with HTTP 401",
+            diagnosticFailure: DiagnosticFailure(origin: .transport, classification: .httpFailure)
+        ), "The connection was refused by mac.local:5179. Check the address and port. If they’re right, pair this device again.")
     ])
     func transportErrorDescriptionIsReadable(error: WebSocketTransportError, expected: String) {
         #expect(error.localizedDescription == expected)

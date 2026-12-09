@@ -60,10 +60,14 @@ nonisolated enum UserFacingErrorText {
         case .requestTimeout:
             return timedOut(host: host)
         case .noCertificate:
-            return "\(capitalized(place)) didn’t offer a security certificate, so Intent didn’t connect. "
+            return "Intent didn’t connect because \(place) didn’t offer a security certificate. "
                 + "Check that the address belongs to \(hostComputer)."
-        case .httpFailure, .malformedResponse:
-            return "Something answered at \(place), but it isn’t Intent. Check the address and port."
+        case .httpFailure:
+            return "The connection was refused by \(place). Check the address and port. "
+                + "If they’re right, pair this device again."
+        case .malformedResponse:
+            return "Couldn’t set up a connection with \(place). Check the address and port, "
+                + "and make sure Intent is up to date on that computer."
         case .encodingFailed:
             return "Intent couldn’t send this request. Try again."
         case .unavailable:
@@ -74,7 +78,7 @@ nonisolated enum UserFacingErrorText {
     }
 
     static func timedOut(host: String) -> String {
-        "\(capitalized(displayHost(host))) didn’t respond in time. Make sure that computer is awake and online."
+        "Intent didn’t hear back from \(displayHost(host)) in time. Make sure that computer is awake and online."
     }
 
     static func dropped(host: String) -> String {
