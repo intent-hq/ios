@@ -137,7 +137,6 @@ struct WorkspaceCreateMenuTiles: View {
                 tile(action)
             }
         }
-        .accessibilityIdentifier("workspace.create.tiles")
     }
 
     @ViewBuilder private func tile(_ action: Action) -> some View {
