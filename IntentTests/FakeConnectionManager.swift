@@ -13,15 +13,23 @@ private let kConditionPollIntervalMilliseconds = 5
 private let kConditionPollInterval: Duration = .milliseconds(kConditionPollIntervalMilliseconds)
 
 nonisolated final class ConditionChanges: Sendable {
-    private let signals: AsyncStream<Void>
-    private let continuation: AsyncStream<Void>.Continuation
-
-    init() {
-        (signals, continuation) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
+    private struct State {
+        var hasUnseenChange = false
+        var waiter: CheckedContinuation<Void, Never>?
     }
 
+    private let state = Mutex(State())
+
     func signal() {
-        continuation.yield()
+        let waiter = state.withLock { state -> CheckedContinuation<Void, Never>? in
+            guard let waiter = state.waiter else {
+                state.hasUnseenChange = true
+                return nil
+            }
+            state.waiter = nil
+            return waiter
+        }
+        waiter?.resume()
     }
 
     @MainActor
@@ -30,22 +38,43 @@ nonisolated final class ConditionChanges: Sendable {
         recheckingEvery interval: Duration? = nil,
         of condition: () -> Bool
     ) async throws -> Bool {
-        let timer = Task { [continuation] in
-            let deadline = ContinuousClock.now + window
+        let deadline = ContinuousClock.now + window
+        let timer = Task {
             if let interval {
                 while ContinuousClock.now + interval < deadline {
                     try await Task.sleep(for: interval)
-                    continuation.yield()
+                    self.signal()
                 }
             }
             try await Task.sleep(until: deadline)
-            continuation.finish()
+            self.signal()
         }
         defer { timer.cancel() }
-        if condition() { return true }
-        for await _ in signals where condition() { return true }
-        try Task.checkCancellation()
-        return condition()
+        while !condition() {
+            guard ContinuousClock.now < deadline else { return false }
+            await withTaskCancellationHandler {
+                await nextSignal()
+            } onCancel: {
+                signal()
+            }
+            try Task.checkCancellation()
+        }
+        return true
+    }
+
+    @MainActor
+    private func nextSignal() async {
+        await withCheckedContinuation { continuation in
+            let alreadySignalled = state.withLock { state in
+                guard state.hasUnseenChange else {
+                    state.waiter = continuation
+                    return false
+                }
+                state.hasUnseenChange = false
+                return true
+            }
+            if alreadySignalled { continuation.resume() }
+        }
     }
 }
 
