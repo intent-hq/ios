@@ -63,7 +63,7 @@ struct AssistantLaunchButton: View {
                 .resizable()
                 .scaledToFit()
                 .id(identifier)
-                .transition(reduceMotion ? .opacity : GlyphSwap(rotation: Layout.iconRotation, hiddenScale: Layout.hiddenIconScale))
+                .transition(GlyphSwap(rotation: reduceMotion ? 0 : Layout.iconRotation, hiddenScale: reduceMotion ? 1 : Layout.hiddenIconScale))
                 .rotationEffect(.degrees(isOpen && !reduceMotion ? Layout.iconRotation : 0))
                 .scaleEffect(isOpen && !reduceMotion ? Layout.hiddenIconScale : 1)
                 .opacity(isOpen ? 0 : 1)
