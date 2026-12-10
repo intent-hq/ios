@@ -1,8 +1,8 @@
 import SwiftUI
 
 enum FloatingMenu: Hashable {
-    case home
     case create
+    case home
 
     var glyph: ImageResource {
         switch self {

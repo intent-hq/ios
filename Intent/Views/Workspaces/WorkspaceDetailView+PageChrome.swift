@@ -56,8 +56,8 @@ extension WorkspaceDetailView {
             workspaceId: workspaceId,
             isTerminalDisabled: isTerminalDisabled,
             onCreateAgent: { presentation.showSpecialistPicker = true },
-            onCreateTerminal: createTerminal,
-            onCreateBrowser: { presentation.showNewBrowser = true }
+            onCreateBrowser: { presentation.showNewBrowser = true },
+            onCreateTerminal: createTerminal
         ))
     }
 

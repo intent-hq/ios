@@ -6,8 +6,8 @@ struct WorkspaceCreateMenu: ViewModifier {
     let workspaceId: String
     let isTerminalDisabled: Bool
     let onCreateAgent: () -> Void
-    let onCreateTerminal: () -> Void
     let onCreateBrowser: () -> Void
+    let onCreateTerminal: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.floatingLaunch) private var floatingLaunch
