@@ -84,8 +84,7 @@ struct WorkspaceCreateMenu: ViewModifier {
                 ) { setOpen(!isOpen) }
                 .floatingLaunchPlaceholder(floatingLaunch != nil)
             }
-            .padding(.bottom, isOpen ? layout.menuBottomInset : layout.launcherBottomInset)
-            .ignoresSafeArea(.container, edges: isOpen ? .bottom : [])
+            .modifier(FloatingLaunchBottomInset(isOpen: isOpen))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
         .accessibilityElement(children: .contain)

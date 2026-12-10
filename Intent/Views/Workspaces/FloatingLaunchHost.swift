@@ -88,7 +88,6 @@ struct FloatingLaunchHost: ViewModifier {
     }
 
     private var buttonLayer: some View {
-        let layout = AssistantLauncherLayout.current
         let isOpen = model.openMenu != nil
         return ZStack(alignment: .bottomTrailing) {
             if let menu {
@@ -99,8 +98,7 @@ struct FloatingLaunchHost: ViewModifier {
                     label: menu.label,
                     identifier: menu.identifier
                 ) { model.setOpen(menu, !isOpen) }
-                .padding(.bottom, isOpen ? layout.menuBottomInset : layout.launcherBottomInset)
-                .ignoresSafeArea(.container, edges: isOpen ? .bottom : [])
+                .modifier(FloatingLaunchBottomInset(isOpen: isOpen))
                 .transition(reduceMotion ? .opacity : .scale(scale: Layout.hiddenScale).combined(with: .opacity))
             }
         }
@@ -115,5 +113,24 @@ extension View {
         opacity(isHosted ? 0 : 1)
             .allowsHitTesting(!isHosted)
             .accessibilityHidden(isHosted)
+    }
+}
+
+struct FloatingLaunchBottomInset: ViewModifier {
+    let isOpen: Bool
+    var extraInset: CGFloat = 0
+    @State private var containerBottom: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        let layout = AssistantLauncherLayout.current
+        let opensFlush = isOpen && extraInset == 0
+        content
+            .padding(.bottom, extraInset + (opensFlush ? layout.menuBottomInset : containerBottom + layout.launcherBottomInset))
+            .ignoresSafeArea(.container, edges: .bottom)
+            .background {
+                Color.clear
+                    .ignoresSafeArea(.container, edges: .bottom)
+                    .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { containerBottom = $0 }
+            }
     }
 }

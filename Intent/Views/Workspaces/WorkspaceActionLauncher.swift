@@ -110,8 +110,7 @@ struct WorkspaceActionLauncher: ViewModifier {
             }
             if isEnabled, !isSearching {
                 actionControls
-                    .padding(.bottom, bottomInset + (isOpen && bottomInset == 0 ? AssistantLauncherLayout.current.menuBottomInset : AssistantLauncherLayout.current.launcherBottomInset))
-                    .ignoresSafeArea(.container, edges: isOpen && bottomInset == 0 ? .bottom : [])
+                    .modifier(FloatingLaunchBottomInset(isOpen: isOpen, extraInset: bottomInset))
                     .animation(
                         reduceMotion ? nil : .spring(response: Layout.springResponse, dampingFraction: Layout.springDamping),
                         value: bottomInset
