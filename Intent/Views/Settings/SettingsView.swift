@@ -116,6 +116,12 @@ private struct SettingsContent: View {
                 .background(SettingsStyle.card(for: colorScheme), in: .rect(cornerRadius: SettingsStyle.cardRadius))
         }
         #endif
+        if isEmbedded {
+            SettingsSection(title: "Chat") {
+                SettingsKeyboardTranscriptRow()
+                    .background(SettingsStyle.card(for: colorScheme), in: .rect(cornerRadius: SettingsStyle.cardRadius))
+            }
+        }
         SettingsSection(title: "Support") { SettingsSupportSection() }
     }
 
