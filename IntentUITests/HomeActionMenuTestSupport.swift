@@ -28,6 +28,7 @@ extension XCUIElementQuery {
 private enum HomeActionMenuTestSupport {
     static let timeout: TimeInterval = 30
     static let maximumSwipes = 12
+    static let indexProbe: TimeInterval = 2
     static let dragHoldDuration: TimeInterval = 0.1
     static let bytesPerPixel = 4
     static let bitsPerChannel = 8
@@ -83,7 +84,7 @@ extension XCUIApplication {
 
     @MainActor
     func openFirstAssistantThreadIfIndexed(file: StaticString = #filePath, line: UInt = #line) {
-        guard assistantIndexTitle().waitForExistence(timeout: 2) else { return }
+        guard assistantIndexTitle().appears(timeout: HomeActionMenuTestSupport.indexProbe) else { return }
         let thread = firstAssistantThreadRow()
         XCTAssertTrue(thread.appears(timeout: HomeActionMenuTestSupport.timeout), file: file, line: line)
         thread.tap()

@@ -33,15 +33,12 @@ nonisolated final class AssistantNavigationUITests: XCTestCase {
         let launcher = app.buttons["intent.menu.open"]
         XCTAssertTrue(launcher.isHittable)
         XCTAssertFalse(app.tabBars.firstMatch.exists)
-        let workspaceScreenshot = XCTAttachment(screenshot: app.screenshot())
-        workspaceScreenshot.name = "Workspace list with Assistant button"
-        workspaceScreenshot.lifetime = .keepAlways
-        add(workspaceScreenshot)
+        keepScreenshot(of: app, named: "Workspace list with Assistant button")
         launcher.tap()
         let assistantTile = app.buttons["intent.menu.assistant"]
         XCTAssertTrue(assistantTile.appears(timeout: Fixture.timeout))
         assistantTile.tap()
-        let isIndexed = app.assistantIndexTitle().waitForExistence(timeout: Fixture.indexProbe)
+        let isIndexed = app.assistantIndexTitle().appears(timeout: Fixture.indexProbe)
         app.openFirstAssistantThreadIfIndexed()
         let actions = app.buttons["assistant.actions"]
         XCTAssertTrue(actions.appears(timeout: Fixture.timeout))
@@ -58,10 +55,7 @@ nonisolated final class AssistantNavigationUITests: XCTestCase {
             XCTAssertFalse(app.navigationBars["Assistant"].exists)
             XCTAssertEqual(header.staticTexts.matching(NSPredicate(format: "label == %@", "Assistant")).count, 1)
         }
-        let assistantScreenshot = XCTAttachment(screenshot: app.screenshot())
-        assistantScreenshot.name = "Global Assistant on iOS"
-        assistantScreenshot.lifetime = .keepAlways
-        add(assistantScreenshot)
+        keepScreenshot(of: app, named: "Global Assistant on iOS")
 
         let sheetTop = header.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
         sheetTop.press(forDuration: Fixture.dismissDuration, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: Fixture.dismissEnd)))
@@ -82,6 +76,14 @@ nonisolated final class AssistantNavigationUITests: XCTestCase {
     }
 
     @MainActor
+    private func keepScreenshot(of app: XCUIApplication, named name: String) {
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = name
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
+    @MainActor
     private func showWorkspaceList(in app: XCUIApplication) {
         XCTAssertTrue(app.buttons["intent.menu.open"].appears(timeout: Fixture.timeout))
         let sidebar = app.navigationBars.buttons["Show Sidebar"]
@@ -99,7 +101,7 @@ nonisolated final class AssistantNavigationUITests: XCTestCase {
         XCTAssertTrue(launcher.appears(timeout: Fixture.timeout))
         launcher.tap()
         app.buttons["intent.menu.assistant"].tap()
-        try XCTSkipUnless(app.assistantIndexTitle().waitForExistence(timeout: Fixture.indexProbe), "The Assistant page is iPhone only")
+        try XCTSkipUnless(app.assistantIndexTitle().appears(timeout: Fixture.indexProbe), "The Assistant page is iPhone only")
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "assistant.list.thread."))
         XCTAssertTrue(rows.firstMatch.appears(timeout: Fixture.timeout))
         let initialCount = rows.count
