@@ -17,6 +17,10 @@ struct AssistantLaunchButton: View {
     static let scrollClearance = AssistantLauncherLayout.current.scrollClearance
     let isOpen: Bool
     var isInVerticalBar = false
+    var glyph: ImageResource = .intentDandelion
+    var iconSize: CGFloat?
+    var label = "Intent menu"
+    var identifier = "intent.menu"
     var layout = AssistantLauncherLayout.current
     let action: () -> Void
 
@@ -36,11 +40,13 @@ struct AssistantLaunchButton: View {
             radius: Layout.shadowRadius,
             y: Layout.shadowOffset
         )
-        .accessibilityLabel(isOpen ? "Close Intent menu" : "Intent menu")
-        .accessibilityIdentifier(isOpen ? "intent.menu.close" : "intent.menu.open")
+        .accessibilityLabel(isOpen ? "Close \(label)" : label)
+        .accessibilityIdentifier(isOpen ? "\(identifier).close" : "\(identifier).open")
         .keepsReadOnlyPillAbove()
         .padding(.horizontal, isInVerticalBar ? 0 : layout.horizontalInset)
     }
+
+    private var resolvedIconSize: CGFloat { iconSize ?? Layout.iconSize }
 
     private var size: CGFloat { isOpen || isInVerticalBar ? layout.closeSize : layout.diameter }
 
@@ -53,7 +59,7 @@ struct AssistantLaunchButton: View {
 
     private var icon: some View {
         ZStack {
-            Image(.intentDandelion)
+            Image(glyph)
                 .resizable()
                 .scaledToFit()
                 .rotationEffect(.degrees(isOpen && !reduceMotion ? Layout.iconRotation : 0))
@@ -68,7 +74,7 @@ struct AssistantLaunchButton: View {
                 .opacity(isOpen ? 1 : 0)
                 .accessibilityHidden(true)
         }
-        .frame(width: isOpen ? Layout.closeIconSize : Layout.iconSize, height: isOpen ? Layout.closeIconSize : Layout.iconSize)
+        .frame(width: isOpen ? Layout.closeIconSize : resolvedIconSize, height: isOpen ? Layout.closeIconSize : resolvedIconSize)
     }
 }
 
