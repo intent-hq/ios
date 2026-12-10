@@ -711,6 +711,7 @@ $(SRCROOT)/Intent/Views/Workspaces/WorkspaceTitle.swift
 $(SRCROOT)/Intent/Views/Workspaces/WorkspaceTitleEditingControls.swift
 $(SRCROOT)/Intent/Views/Workspaces/WorkspaceTitleEditor.swift
 $(SRCROOT)/Intent/Views/Workspaces/WorkspaceTransferSheet.swift
+$(SRCROOT)/Intent/Views/Workspaces/WorkspaceViewerLoadPhase.swift
 $(SRCROOT)/IntentTests/AgentActivityContentTests.swift
 $(SRCROOT)/IntentTests/AgentAvatarDesignTests.swift
 $(SRCROOT)/IntentTests/AgentAvatarPulseTests.swift
@@ -1240,6 +1241,7 @@ $(SRCROOT)/IntentUITests/AssistantNavigationUITests.swift
 $(SRCROOT)/IntentUITests/AssistantProposalUITests.swift
 $(SRCROOT)/IntentUITests/AutomatedMessageUITests.swift
 $(SRCROOT)/IntentUITests/ConnectionFailureRecoveryUITests.swift
+$(SRCROOT)/IntentUITests/ConnectionLossChangesUITests.swift
 $(SRCROOT)/IntentUITests/ConnectionLossContrastAssertions.swift
 $(SRCROOT)/IntentUITests/ConnectionLossReadOnlyPresentationUITests.swift
 $(SRCROOT)/IntentUITests/ConnectionLossReadOnlyUITests.swift

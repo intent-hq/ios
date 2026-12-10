@@ -83,9 +83,10 @@ import Observation
             pageFailure = nil
             loadPhase = .loaded(Date())
         } catch {
-            guard owns(requestRevision), !Task.isCancelled, !(error is CancellationError) else { return }
+            guard owns(requestRevision), !Task.isCancelled, !(error is CancellationError),
+                  let message = DiagnosticErrorOwnership.alertMessage(for: error) else { return }
             pageFailure = nil
-            loadPhase = loadPhase.failingVisibly(error.localizedDescription)
+            loadPhase = loadPhase.failingVisibly(message)
         }
     }
 
@@ -124,8 +125,9 @@ import Observation
             pageFailure = nil
             loadPhase = loadPhase.clearingFailure()
         } catch {
-            guard owns(requestRevision), !Task.isCancelled, !(error is CancellationError) else { return }
-            pageFailure = error.localizedDescription
+            guard owns(requestRevision), !Task.isCancelled, !(error is CancellationError),
+                  let message = DiagnosticErrorOwnership.alertMessage(for: error) else { return }
+            pageFailure = message
         }
     }
 
@@ -317,8 +319,9 @@ extension WorkspaceChangesStore {
                 loadPhase = .loading(lastLoadedAt: nil)
             }
         } catch {
-            guard owns(requestRevision), !Task.isCancelled, !(error is CancellationError) else { return }
-            repositoryErrorMessage = "Couldn’t load repositories. \(error.localizedDescription)"
+            guard owns(requestRevision), !Task.isCancelled, !(error is CancellationError),
+                  let message = DiagnosticErrorOwnership.alertMessage(for: error) else { return }
+            repositoryErrorMessage = "Couldn’t load repositories. \(message)"
         }
     }
 }
