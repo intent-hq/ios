@@ -81,6 +81,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       build-runs-on: ${{ steps.select-build.outputs.runs-on || '"warp-macos-26-arm64-6x"' }}
+      visionos-runs-on: ${{ steps.select-visionos.outputs.runs-on || steps.select-build.outputs.runs-on || '"warp-macos-26-arm64-6x"' }}
       runs-on: ${{ steps.select.outputs.runs-on || '"warp-macos-26-arm64-6x"' }}
       fixture-capture-repetitions: ${{ steps.capture-contract.outputs.repetitions || '2' }}
       ui-matrix: ${{ steps.ui-lanes.outputs.matrix }}
@@ -127,6 +128,15 @@ jobs:
           done < <(jq -c '.include[]' <<< "$matrix")
           matrix=$(jq -cn --argjson lanes "$lanes" '{include: $lanes}')
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+      # After the UI lanes so it never takes a simulator Mac; with no idle
+      # build Mac left, the visionOS build shares the UI test build's runner.
+      - name: Check visionOS build Mac status
+        id: select-visionos
+        env:
+          RUNNER_STATUS_TOKEN: ${{ secrets.RUNNER_STATUS_TOKEN }}
+          RUNNER_POOL_LABEL: intent-ios-build
+          RUNNER_POOL_ONLY: '1'
+        run: bash .github/scripts/select-macos-runner.sh
 
   go-test:
     name: Go unit tests (TailcatKit)
@@ -1043,7 +1053,7 @@ jobs:
     # dispatch to save runner time.
     if: ${{ !cancelled() && !(github.event_name == 'workflow_dispatch' && inputs.only_testing != '') }}
     needs: select-macos-runner
-    runs-on: ${{ fromJSON(needs.select-macos-runner.outputs.build-runs-on || '"warp-macos-26-arm64-6x"') }}
+    runs-on: ${{ fromJSON(needs.select-macos-runner.outputs.visionos-runs-on || '"warp-macos-26-arm64-6x"') }}
     timeout-minutes: 45
     env:
       GIT_TERMINAL_PROMPT: '0'

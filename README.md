@@ -685,9 +685,11 @@ version/build-number checks and the human-controlled upload and release policy.
 ### GitHub Actions runners
 
 Script and Go jobs use GitHub-hosted `ubuntu-24.04`. All macOS jobs prefer
-self-hosted Macs: iOS builds and every iPhone/iPad UI lane use the `intent-ios`
-pool; visionOS builds and cache warming prefer `intent-ios-build`, then
-`intent-ios`. Each pool selects its installed Xcode independently.
+self-hosted Macs: the iOS build and every iPhone/iPad UI lane use the `intent-ios`
+pool; the UI test build and cache warming prefer `intent-ios-build`, then
+`intent-ios`. The visionOS build is allocated last and takes only an idle
+`intent-ios-build` Mac; with none left it shares the UI test build's runner, so
+it never takes a simulator Mac. Each pool selects its installed Xcode independently.
 The 18 October 2026 validation used Xcode 26.5 on a Depot Mac (the hosted pool
 before the move to GitHub-hosted runners) for iPad and 26.3 on the local iPhone Mac.
 The pools do not guarantee the same toolchain or simulator runtime. Record the
