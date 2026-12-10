@@ -12,6 +12,7 @@ struct WorkspaceCreateMenu: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.floatingLaunch) private var floatingLaunch
     @State private var localOpen = false
+    @State private var safeBottom: CGFloat = 0
 
     private enum Layout {
         static let blurRadius: CGFloat = 15
@@ -84,9 +85,10 @@ struct WorkspaceCreateMenu: ViewModifier {
                 ) { setOpen(!isOpen) }
                 .floatingLaunchPlaceholder(floatingLaunch != nil)
             }
-            .modifier(FloatingLaunchBottomInset(isOpen: isOpen))
+            .modifier(FloatingLaunchBottomInset(isOpen: isOpen, safeBottom: safeBottom))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+        .readsBottomSafeArea(into: $safeBottom)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(isOpen && floatingLaunch == nil ? .isModal : [])
         .accessibilityAction(.escape) { setOpen(false) }

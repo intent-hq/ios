@@ -23,6 +23,7 @@ struct WorkspaceActionLauncher: ViewModifier {
     @State private var localOpen = false
     @State private var connectionCount = 0
     @State private var overlayBottom: CGFloat = 0
+    @State private var safeBottom: CGFloat = 0
 
     private enum Layout {
         static let blurRadius: CGFloat = 15
@@ -110,13 +111,14 @@ struct WorkspaceActionLauncher: ViewModifier {
             }
             if isEnabled, !isSearching {
                 actionControls
-                    .modifier(FloatingLaunchBottomInset(isOpen: isOpen, extraInset: bottomInset))
+                    .modifier(FloatingLaunchBottomInset(isOpen: isOpen, safeBottom: safeBottom, extraInset: bottomInset))
                     .animation(
                         reduceMotion ? nil : .spring(response: Layout.springResponse, dampingFraction: Layout.springDamping),
                         value: bottomInset
                     )
             }
         }
+        .readsBottomSafeArea(into: $safeBottom)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(isOpen && floatingLaunch == nil ? .isModal : [])
         .accessibilityAction(.escape) { setOpen(false) }

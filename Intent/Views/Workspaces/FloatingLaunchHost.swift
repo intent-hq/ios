@@ -67,6 +67,7 @@ struct FloatingLaunchHost: ViewModifier {
     let preferredMenu: FloatingMenu?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var model = FloatingLaunchModel()
+    @State private var safeBottom: CGFloat = 0
 
     private enum Layout {
         static let springResponse = 0.35
@@ -98,11 +99,12 @@ struct FloatingLaunchHost: ViewModifier {
                     label: menu.label,
                     identifier: menu.identifier
                 ) { model.setOpen(menu, !isOpen) }
-                .modifier(FloatingLaunchBottomInset(isOpen: isOpen))
+                .modifier(FloatingLaunchBottomInset(isOpen: isOpen, safeBottom: safeBottom))
                 .transition(reduceMotion ? .opacity : .scale(scale: Layout.hiddenScale).combined(with: .opacity))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+        .readsBottomSafeArea(into: $safeBottom)
         .animation(reduceMotion ? nil : .spring(response: Layout.springResponse, dampingFraction: Layout.springDamping), value: menu)
         .animation(reduceMotion ? nil : .spring(response: Layout.springResponse, dampingFraction: Layout.springDamping), value: model.openMenu)
     }
@@ -118,19 +120,25 @@ extension View {
 
 struct FloatingLaunchBottomInset: ViewModifier {
     let isOpen: Bool
+    let safeBottom: CGFloat
     var extraInset: CGFloat = 0
-    @State private var containerBottom: CGFloat = 0
 
     func body(content: Content) -> some View {
         let layout = AssistantLauncherLayout.current
         let opensFlush = isOpen && extraInset == 0
+        let gap = extraInset + (opensFlush ? layout.menuBottomInset - safeBottom : layout.launcherBottomInset)
         content
-            .padding(.bottom, extraInset + (opensFlush ? layout.menuBottomInset : containerBottom + layout.launcherBottomInset))
-            .ignoresSafeArea(.container, edges: .bottom)
-            .background {
-                Color.clear
-                    .ignoresSafeArea(.container, edges: .bottom)
-                    .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { containerBottom = $0 }
-            }
+            .padding(.bottom, max(0, gap))
+            .offset(y: max(0, -gap))
+    }
+}
+
+extension View {
+    func readsBottomSafeArea(into value: Binding<CGFloat>) -> some View {
+        background {
+            Color.clear
+                .ignoresSafeArea(.container, edges: .bottom)
+                .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { value.wrappedValue = $0 }
+        }
     }
 }
