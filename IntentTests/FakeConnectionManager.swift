@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 @testable import Intent
+import Observation
 import Synchronization
 import Testing
 
@@ -11,6 +12,72 @@ struct ConditionWaitFailure: Error, CustomStringConvertible {
 private let kConditionPollIntervalMilliseconds = 5
 private let kConditionPollInterval: Duration = .milliseconds(kConditionPollIntervalMilliseconds)
 
+nonisolated final class ConditionChanges: Sendable {
+    private struct State {
+        var hasUnseenChange = false
+        var waiter: CheckedContinuation<Void, Never>?
+    }
+
+    private let state = Mutex(State())
+
+    func signal() {
+        let waiter = state.withLock { state -> CheckedContinuation<Void, Never>? in
+            guard let waiter = state.waiter else {
+                state.hasUnseenChange = true
+                return nil
+            }
+            state.waiter = nil
+            return waiter
+        }
+        waiter?.resume()
+    }
+
+    @MainActor
+    func firstHold(
+        within window: Duration,
+        recheckingEvery interval: Duration? = nil,
+        of condition: () -> Bool
+    ) async throws -> Bool {
+        let deadline = ContinuousClock.now + window
+        let timer = Task {
+            if let interval {
+                while ContinuousClock.now + interval < deadline {
+                    try await Task.sleep(for: interval)
+                    self.signal()
+                }
+            }
+            try await Task.sleep(until: deadline)
+            self.signal()
+        }
+        defer { timer.cancel() }
+        while !condition() {
+            guard ContinuousClock.now < deadline else { return false }
+            await withTaskCancellationHandler {
+                await nextSignal()
+            } onCancel: {
+                signal()
+            }
+            try Task.checkCancellation()
+        }
+        return true
+    }
+
+    @MainActor
+    private func nextSignal() async {
+        await withCheckedContinuation { continuation in
+            let alreadySignalled = state.withLock { state in
+                guard state.hasUnseenChange else {
+                    state.waiter = continuation
+                    return false
+                }
+                state.hasUnseenChange = false
+                return true
+            }
+            if alreadySignalled { continuation.resume() }
+        }
+    }
+}
+
 @MainActor
 func waitUntil(
     _ description: String,
@@ -18,15 +85,15 @@ func waitUntil(
     sourceLocation: SourceLocation = #_sourceLocation,
     _ condition: () -> Bool
 ) async throws {
-    let deadline = ContinuousClock.now + timeout
-    while ContinuousClock.now < deadline {
-        if condition() { return }
-        try await Task.sleep(for: kConditionPollInterval)
+    let changes = ConditionChanges()
+    let held = try await changes.firstHold(within: timeout, recheckingEvery: kConditionPollInterval) {
+        withObservationTracking(condition) { changes.signal() }
     }
-    if condition() { return }
-    throw ConditionWaitFailure(
-        description: "Timed out waiting for \(description) (\(sourceLocation.fileName):\(sourceLocation.line))"
-    )
+    guard held else {
+        throw ConditionWaitFailure(
+            description: "Timed out waiting for \(description) (\(sourceLocation.fileName):\(sourceLocation.line))"
+        )
+    }
 }
 
 @MainActor
@@ -36,16 +103,11 @@ func expectNever(
     sourceLocation: SourceLocation = #_sourceLocation,
     _ forbidden: () -> Bool
 ) async throws {
-    let deadline = ContinuousClock.now + window
-    repeat {
-        if forbidden() {
-            throw ConditionWaitFailure(
-                description: "Unexpected \(description) (\(sourceLocation.fileName):\(sourceLocation.line))"
-            )
-        }
-        try await Task.sleep(for: kConditionPollInterval)
-    } while ContinuousClock.now < deadline
-    if forbidden() {
+    let changes = ConditionChanges()
+    let appeared = try await changes.firstHold(within: window, recheckingEvery: kConditionPollInterval) {
+        withObservationTracking(forbidden) { changes.signal() }
+    }
+    if appeared {
         throw ConditionWaitFailure(
             description: "Unexpected \(description) (\(sourceLocation.fileName):\(sourceLocation.line))"
         )
@@ -268,11 +330,17 @@ class FakeConnectionManager: SessionConnectionManaging {
 
     var errorQueueMap: [String: [Error]] = [:]
 
-    var requestLog: [RequestLogEntry] = []
+    var requestLog: [RequestLogEntry] = [] {
+        didSet { signalRequestChanges() }
+    }
 
     var pendingMethods: Set<String> = []
     var failsCancelledRequests = false
-    private var pendingContinuations: [String: [(id: UUID, continuation: CheckedContinuation<Any, Error>)]] = [:]
+    private var pendingContinuations: [String: [(id: UUID, continuation: CheckedContinuation<Any, Error>)]] = [:] {
+        didSet { signalRequestChanges() }
+    }
+
+    private var requestWaits: [UUID: ConditionChanges] = [:]
 
     func resolvePending(_ method: String, with response: sending Any) {
         guard var queue = pendingContinuations[method], !queue.isEmpty else { return }
@@ -425,13 +493,21 @@ class FakeConnectionManager: SessionConnectionManaging {
         pendingContinuations[method]?.count ?? 0
     }
 
+    var eventHandlerIDs: Set<UUID> { Set(eventHandlers.keys) }
+
+    var eventHandlerCount: Int {
+        eventHandlers.count
+    }
+}
+
+extension FakeConnectionManager {
     func waitForPendingRequests(
         _ method: String,
         count: Int = 1,
         timeout: Duration = .seconds(2),
         sourceLocation: SourceLocation = #_sourceLocation
     ) async throws {
-        try await waitUntil(
+        try await waitForRequestState(
             "\(count) suspended request(s) to \(method)",
             timeout: timeout,
             sourceLocation: sourceLocation
@@ -446,7 +522,7 @@ class FakeConnectionManager: SessionConnectionManaging {
         timeout: Duration = .seconds(2),
         sourceLocation: SourceLocation = #_sourceLocation
     ) async throws {
-        try await waitUntil(
+        try await waitForRequestState(
             "\(count) request(s) to \(method)",
             timeout: timeout,
             sourceLocation: sourceLocation
@@ -455,10 +531,25 @@ class FakeConnectionManager: SessionConnectionManaging {
         }
     }
 
-    var eventHandlerIDs: Set<UUID> { Set(eventHandlers.keys) }
+    private func waitForRequestState(
+        _ description: String,
+        timeout: Duration,
+        sourceLocation: SourceLocation,
+        _ holds: () -> Bool
+    ) async throws {
+        let id = UUID()
+        let changes = ConditionChanges()
+        requestWaits[id] = changes
+        defer { requestWaits[id] = nil }
+        guard try await changes.firstHold(within: timeout, of: holds) else {
+            throw ConditionWaitFailure(
+                description: "Timed out waiting for \(description) (\(sourceLocation.fileName):\(sourceLocation.line))"
+            )
+        }
+    }
 
-    var eventHandlerCount: Int {
-        eventHandlers.count
+    private func signalRequestChanges() {
+        for changes in requestWaits.values { changes.signal() }
     }
 }
 

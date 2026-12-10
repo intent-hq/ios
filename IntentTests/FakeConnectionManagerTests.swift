@@ -200,6 +200,21 @@ struct FakeConnectionManagerTests {
         #expect(fake.pendingRequestCount("agent.get") == 0)
     }
 
+    @Test func waitForRequestsThrowsOnTimeoutInsteadOfContinuing() async {
+        let fake = FakeConnectionManager()
+
+        await #expect(throws: ConditionWaitFailure.self) {
+            try await fake.waitForRequests("agent.get", timeout: .milliseconds(Self.shortTimeoutMilliseconds))
+        }
+    }
+
+    @Test func cancelledWaitThrowsCancellationInsteadOfATimeoutFailure() async {
+        let waiter = Task { try await waitUntil("a condition that never holds") { false } }
+        waiter.cancel()
+
+        await #expect(throws: CancellationError.self) { try await waiter.value }
+    }
+
     @Test func testGateOpensOnTestTaskCancellationButNotOnCandidateCancellation() async throws {
         let gate = TestGate()
         let candidateFinished = Mutex(false)
