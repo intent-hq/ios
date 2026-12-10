@@ -53,6 +53,9 @@ struct IndexMenuButton: View {
     }
 
     private var surface: Color {
-        isOpen ? Color(.assistantAccent) : Constants.Conversation.Design.Palette.raisedSurface(for: colorScheme)
+        if isOpen { return Color(.assistantAccent) }
+        return colorScheme == .dark
+            ? Constants.Conversation.Design.Palette.raisedSurface(for: colorScheme)
+            : Constants.WorkspaceList.controlSurface(for: colorScheme)
     }
 }
