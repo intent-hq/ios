@@ -20,6 +20,8 @@ struct HomeActionTiles: View {
     var allowsAssistant = true
     var showsWorkspaceList = false
     var showsPullRequests = false
+    var hiddenActions: Set<Action> = []
+    var opensAssistantPage = false
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.workspaceUsesVerticalBar) private var usesVerticalBar
@@ -124,6 +126,7 @@ struct HomeActionTiles: View {
         Action.allCases.filter { action in
             (action != .workspace || allowsWorkspaceCreation) && (action != .assistant || allowsAssistant)
                 && (action != .workspaces || showsWorkspaceList) && (action != .pullRequests || showsPullRequests)
+                && !hiddenActions.contains(action)
         }
     }
 
@@ -218,7 +221,7 @@ struct HomeActionTiles: View {
 
     private func title(_ action: Action) -> String {
         switch action {
-        case .assistant: "Chat With\nAssistant"
+        case .assistant: opensAssistantPage ? "Assistant" : "Chat With\nAssistant"
         case .workspaces: "Workspaces"
         case .pullRequests: "Pull\nRequests"
         case .workspace: "New\nWorkspace"

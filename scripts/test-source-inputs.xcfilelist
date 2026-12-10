@@ -706,6 +706,7 @@ $(SRCROOT)/Intent/Views/Components/CopyConfirmation.swift
 $(SRCROOT)/Intent/Views/Components/EdgeDrawer.swift
 $(SRCROOT)/Intent/Views/Components/EdgeDrawerGesture.swift
 $(SRCROOT)/Intent/Views/Components/ForEach+Snapshots.swift
+$(SRCROOT)/Intent/Views/Components/IndexMenuButton.swift
 $(SRCROOT)/Intent/Views/Components/IntentLoadingIndicator.swift
 $(SRCROOT)/Intent/Views/Components/LoadFailureView.swift
 $(SRCROOT)/Intent/Views/Components/NavigationBackGesture.swift
@@ -748,6 +749,7 @@ $(SRCROOT)/Intent/Views/Conversation/AssistantEmptyState.swift
 $(SRCROOT)/Intent/Views/Conversation/AssistantErrorBanner.swift
 $(SRCROOT)/Intent/Views/Conversation/AssistantHistorySheet.swift
 $(SRCROOT)/Intent/Views/Conversation/AssistantStateContent.swift
+$(SRCROOT)/Intent/Views/Conversation/AssistantThreadList.swift
 $(SRCROOT)/Intent/Views/Conversation/AssistantView.swift
 $(SRCROOT)/Intent/Views/Conversation/Composer
 $(SRCROOT)/Intent/Views/Conversation/Composer/ComposerCoverage.swift

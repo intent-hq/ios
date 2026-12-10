@@ -72,6 +72,24 @@ extension XCUIApplication {
     }
 
     @MainActor
+    func assistantIndexTitle() -> XCUIElement {
+        staticTexts.matching(NSPredicate(format: "identifier == %@ AND label == %@", "workspaces.title", "Assistant")).firstMatch
+    }
+
+    @MainActor
+    func firstAssistantThreadRow() -> XCUIElement {
+        buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "assistant.list.thread.")).firstMatch
+    }
+
+    @MainActor
+    func openFirstAssistantThreadIfIndexed(file: StaticString = #filePath, line: UInt = #line) {
+        guard assistantIndexTitle().waitForExistence(timeout: 2) else { return }
+        let thread = firstAssistantThreadRow()
+        XCTAssertTrue(thread.appears(timeout: HomeActionMenuTestSupport.timeout), file: file, line: line)
+        thread.tap()
+    }
+
+    @MainActor
     func openHomeAction(_ action: String, file: StaticString = #filePath, line: UInt = #line) {
         let launcher = buttons["intent.menu.open"]
         XCTAssertTrue(launcher.appears(timeout: HomeActionMenuTestSupport.timeout), file: file, line: line)

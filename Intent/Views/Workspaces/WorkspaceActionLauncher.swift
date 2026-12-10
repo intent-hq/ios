@@ -8,6 +8,9 @@ struct WorkspaceActionLauncher: ViewModifier {
     var hostsVerticalBarButton = true
     var floatingVerticalBarButtonOffset: CGFloat?
     var floatingVerticalBarButtonEdge: HorizontalEdge = .trailing
+    var hiddenActions: Set<HomeActionTiles.Action> = []
+    var opensAssistantPage = false
+    var createAction: FloatingCreateAction?
     var onWorkspaces: (() -> Void)?
     var onAssistant: (() -> Void)?
     var onPullRequests: (() -> Void)?
@@ -51,9 +54,17 @@ struct WorkspaceActionLauncher: ViewModifier {
             if open { connectionCount = PersistenceManager.shared.loadConnections().count }
             HapticManager.impact(open ? .medium : .light)
         }
-        .onAppear { floatingLaunch?.setAvailable(.home, showsLaunchButton) }
+        .onAppear {
+            floatingLaunch?.setAvailable(.home, showsLaunchButton)
+            floatingLaunch?.createAction = createAction
+        }
         .onChange(of: showsLaunchButton) { _, shows in floatingLaunch?.setAvailable(.home, shows) }
+        .onChange(of: createActionKey) { _, _ in floatingLaunch?.createAction = createAction }
     }
+
+    private var isHosted: Bool { floatingLaunch != nil }
+    private var controlAlignment: HorizontalAlignment { isHosted ? .leading : alignment }
+    private var createActionKey: String? { createAction.map { "\($0.identifier):\($0.isEnabled)" } }
 
     private var isOpen: Bool { floatingLaunch?.isOpen(.home) ?? localOpen }
     private var showsLaunchButton: Bool { isEnabled && !isSearching }
@@ -99,7 +110,7 @@ struct WorkspaceActionLauncher: ViewModifier {
     }
 
     private func actionOverlay(bottomInset: CGFloat) -> some View {
-        ZStack(alignment: Alignment(horizontal: alignment, vertical: .bottom)) {
+        ZStack(alignment: Alignment(horizontal: controlAlignment, vertical: .bottom)) {
             if isOpen {
                 Layout.shade
                     .opacity(backdropOpacity)
@@ -111,7 +122,7 @@ struct WorkspaceActionLauncher: ViewModifier {
             }
             if isEnabled, !isSearching {
                 actionControls
-                    .modifier(FloatingLaunchBottomInset(isOpen: isOpen, safeBottom: safeBottom, extraInset: bottomInset))
+                    .modifier(FloatingLaunchBottomInset(isOpen: isOpen && !isHosted, safeBottom: safeBottom, extraInset: bottomInset))
                     .animation(
                         reduceMotion ? nil : .spring(response: Layout.springResponse, dampingFraction: Layout.springDamping),
                         value: bottomInset
@@ -130,7 +141,7 @@ struct WorkspaceActionLauncher: ViewModifier {
     }
 
     private var actionControls: some View {
-        VStack(alignment: alignment, spacing: Layout.footerSpacing) {
+        VStack(alignment: controlAlignment, spacing: Layout.footerSpacing) {
             Spacer(minLength: 0)
             if isOpen {
                 HomeActionTiles(
@@ -141,7 +152,9 @@ struct WorkspaceActionLauncher: ViewModifier {
                     allowsWorkspaceCreation: coordinator.canCreateWorkspace,
                     allowsAssistant: coordinator.canUseAssistant,
                     showsWorkspaceList: onWorkspaces != nil,
-                    showsPullRequests: onPullRequests != nil
+                    showsPullRequests: onPullRequests != nil,
+                    hiddenActions: hiddenActions,
+                    opensAssistantPage: opensAssistantPage
                 )
                     .padding(.horizontal, AssistantLauncherLayout.current.tileExtraInset)
                     .visionActionMenuDepth()
@@ -151,11 +164,13 @@ struct WorkspaceActionLauncher: ViewModifier {
                 if isOpen || floatingVerticalBarButtonOffset != nil {
                     verticalBarButton
                 }
+            } else if isHosted {
+                IndexMenuButton(isOpen: isOpen) { setOpen(!isOpen) }
             } else {
-                AssistantLaunchButton(isOpen: isOpen, isPlaceholder: floatingLaunch != nil) { setOpen(!isOpen) }
+                AssistantLaunchButton(isOpen: isOpen) { setOpen(!isOpen) }
             }
         }
-        .frame(maxWidth: .infinity, alignment: Alignment(horizontal: alignment, vertical: .bottom))
+        .frame(maxWidth: .infinity, alignment: Alignment(horizontal: controlAlignment, vertical: .bottom))
     }
 
     private var verticalBarButton: some View {

@@ -171,6 +171,7 @@ CAPTURES = {
     "AssistantNavigationUITests": {
         "testWorkspaceBlockOpensWorkspaceOverview": ("Assistant workspace links",),
         "testAssistantButtonOpensAndReturnsToWorkspaces": ("Global Assistant on iOS",),
+        "testAssistantPageListsChatsAndPlusStartsNewChat": ("Assistant conversation list",),
     },
     "AutomatedMessageUITests": {
         "testAgentMessageCollapsesAndScriptWakeRendersAsACard": (

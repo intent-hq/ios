@@ -23,6 +23,7 @@ struct AssistantLaunchButton: View {
     var identifier = "intent.menu"
     var layout = AssistantLauncherLayout.current
     var isPlaceholder = false
+    var togglesMenu = true
     let action: () -> Void
 
     var body: some View {
@@ -53,7 +54,7 @@ struct AssistantLaunchButton: View {
             y: Layout.shadowOffset
         )
         .accessibilityLabel(isOpen ? "Close \(label)" : label)
-        .accessibilityIdentifier(isOpen ? "\(identifier).close" : "\(identifier).open")
+        .accessibilityIdentifier(togglesMenu ? (isOpen ? "\(identifier).close" : "\(identifier).open") : identifier)
         .keepsReadOnlyPillAbove()
         .padding(.horizontal, isInVerticalBar ? 0 : layout.horizontalInset)
     }
@@ -74,7 +75,7 @@ struct AssistantLaunchButton: View {
             Image(glyph)
                 .resizable()
                 .scaledToFit()
-                .id(identifier)
+                .id(glyph)
                 .transition(GlyphSwap(rotation: reduceMotion ? 0 : Layout.iconRotation, hiddenScale: reduceMotion ? 1 : Layout.hiddenIconScale))
                 .rotationEffect(.degrees(isOpen && !reduceMotion ? Layout.iconRotation : 0))
                 .scaleEffect(isOpen && !reduceMotion ? Layout.hiddenIconScale : 1)
