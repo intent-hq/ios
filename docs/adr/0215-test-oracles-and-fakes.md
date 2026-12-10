@@ -46,6 +46,7 @@ Store tests spawn async work and race fakes against each other. Fixed `Task.slee
    6. The loopback pairing server retains every accepted `NWConnection` for its lifetime. An unreferenced `NWConnection` deallocates and drops the socket, and can cancel the handshake before a probe reads the certificate.
    7. Test servers listen on 127.0.0.1 only (`loopback(using:)`, ios#981). A listener on `.any` is dual-stack, and macOS then lets another process bind 127.0.0.1 on the same port with `SO_REUSEADDR` and answer the test's requests (for example with HTTP 401).
    8. The Debug plaintext loopback override is process-global, so suites that use it (for example `WebSocketCompressionTests`) are nested in the serialized `ConnectionManagerTests`.
+   9. A test does not yield a guessed number of turns to let a detail read settle (ios#1101). `AgentDetailStore.isReading(agentId:)` reports whether the store holds a read for the agent. A test waits for it to become false after it cancels the last interest, because the store retires the read one main-actor hop later and a new interest that arrives first joins the old read. A test waits for it to become true before it resets a read that must exist but cannot be sent yet. To check that a late reply is not published, use `expectNever` on `cached(agentId:)`.
 6. **Conversation startup RPC budgets.**
    1. Budget tests count every frame at the connection boundary (`RPCTraffic`), including deferred completions and cleanup, and assert exact byte totals. A request change that adds bytes (for example an explicit `limit`) must update the total on purpose.
    2. A scripted daemon rejection (`RPCFixtureRejection`) carries a JSON error and stays in the ledger. A local cancellation or error has no JSON response and adds no bytes.
@@ -80,3 +81,4 @@ Store tests spawn async work and race fakes against each other. Fixed `Task.slee
 - `RPCRecordingConnection`, `RPCFixtureJSON`, `RPCTraffic`, `RPCFixtureRejection`, `ConversationBudgetEvidence`, `ConversationBudgetFixture`; `ConversationCatalogLifecycleTests`, `ConversationDesignTests`
 - `TestKeychainStorage`, `BackgroundPresentationClock`, `ConnectionManagerTests.awaitParkedReplacement(on:timeout:sourceLocation:after:)`; `AppCoordinatorTests`, `AppCoordinatorAutoOpenTests`, `AppCoordinatorBackgroundRecoveryTests`
 - `AttachmentImageLoaderTests`, `AgentStoreTests`, `AgentStoreScopedLifecycleTests`, `BackendSessionRegistryTests`
+- `AgentDetailStore`: `isReading(agentId:)`, `cached(agentId:)`; `ConversationWatchedAgentsTests`
