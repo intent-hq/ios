@@ -215,6 +215,18 @@ struct WorkspaceListView: View {
                 }
             }
         }
+        .overlay(alignment: .bottom) {
+            if usesIndexMenus, !isSearching { indexBottomFade }
+        }
+    }
+
+    private var indexBottomFade: some View {
+        let canvas = Constants.WorkspaceList.canvas(for: colorScheme)
+        return LinearGradient(colors: [canvas.opacity(0), canvas], startPoint: .top, endPoint: .bottom)
+            .frame(height: AssistantLaunchButton.scrollClearance)
+            .ignoresSafeArea(.container, edges: .bottom)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     private func prepareConnectionSwitcher() {
@@ -318,6 +330,7 @@ private struct WorkspaceListDuoLeadingInset: ViewModifier {
 private extension WorkspaceListView {
     var titleBottomSpacing: CGFloat {
         if isSearching { return Constants.WorkspaceList.searchTitleSpacing }
+        if showsAssistant { return Constants.WorkspaceList.titleBottomSpacing - Constants.WorkspaceRow.spaciousPadding }
         return usesVerticalBar ? Constants.WorkspaceList.pageInset : Constants.WorkspaceList.titleBottomSpacing
     }
 
