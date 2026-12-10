@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 @testable import Intent
+import Observation
 import Synchronization
 import Testing
 
@@ -200,6 +201,45 @@ struct FakeConnectionManagerTests {
         #expect(fake.pendingRequestCount("agent.get") == 0)
     }
 
+    @Test func waitForRequestsThrowsOnTimeoutInsteadOfContinuing() async {
+        let fake = FakeConnectionManager()
+
+        await #expect(throws: ConditionWaitFailure.self) {
+            try await fake.waitForRequests("agent.get", timeout: .milliseconds(Self.shortTimeoutMilliseconds))
+        }
+    }
+
+    @Test func waitForPendingRequestsSeesARequestCancelledRightAfterItParks() async throws {
+        let fake = FakeConnectionManager()
+        fake.pendingMethods.insert("agent.get")
+        let waiter = Task { try await fake.waitForPendingRequests("agent.get") }
+        let request = Task { _ = try? await fake.request("agent.get") }
+        Task { request.cancel() }
+
+        try await waiter.value
+        await request.value
+        #expect(fake.pendingRequestCount("agent.get") == 0)
+    }
+
+    @Test func expectNeverFailsOnAnObservedStateThatClearsBeforeTheNextRecheck() async {
+        let flag = ObservedFlag()
+        Task {
+            flag.isSet = true
+            Task { flag.isSet = false }
+        }
+
+        await #expect(throws: ConditionWaitFailure.self) {
+            try await expectNever("observed flag") { flag.isSet }
+        }
+    }
+
+    @Test func cancelledWaitThrowsCancellationInsteadOfATimeoutFailure() async {
+        let waiter = Task { try await waitUntil("a condition that never holds") { false } }
+        waiter.cancel()
+
+        await #expect(throws: CancellationError.self) { try await waiter.value }
+    }
+
     @Test func testGateOpensOnTestTaskCancellationButNotOnCandidateCancellation() async throws {
         let gate = TestGate()
         let candidateFinished = Mutex(false)
@@ -220,4 +260,10 @@ struct FakeConnectionManagerTests {
         await candidate.value
         #expect(candidateFinished.withLock { $0 })
     }
+}
+
+@Observable
+@MainActor
+private final class ObservedFlag {
+    var isSet = false
 }

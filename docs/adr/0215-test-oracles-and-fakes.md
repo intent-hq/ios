@@ -27,12 +27,15 @@ Store tests spawn async work and race fakes against each other. Fixed `Task.slee
    8. `subscription.push` never goes through the legacy event handlers. It routes only to the handler registered for its subscription id.
    9. `stubChatSnapshot` stands in for the seq-0 snapshot that a live `chat.subscribe` owes after its ack. Every registration for the id receives it.
 4. **Synchronization: bounded waits and gates, not sleeps.**
-   1. After spawning store work, a test waits with `waitUntil`, a bounded poll. On timeout it throws `ConditionWaitFailure` and names the call site, so a missed state transition aborts the test instead of letting it continue against a fake that never reached the state.
-   2. To assert that work was NOT spawned, use `expectNever`. It polls the forbidden condition for the whole window and fails the first time it holds. Positive assertions must use `waitUntil`.
-   3. To script the order of racing fakes, use `TestGate`. `wait()` suspends until `open()` and ignores cancellation, so a fake that must outlive its cancellation holds its lane until the test releases it.
-   4. A time-limited race test wraps its body in `opening(onCancellationOf:)`. Cancelling the test task opens the gate, so a regression that awaits the gated fake fails the time limit instead of hanging the runner. Cancelling a candidate that waits on the gate does not open it.
-   5. A raced loser that only waits to be cut short uses `suspendUntilCancelled()`, not a long sleep.
-   6. Hosted accessibility lookups observe the run loop with a deadline until SwiftUI publishes the element; they never sleep.
+   1. After spawning store work, a test waits with `waitUntil`, a bounded wait. On timeout it throws `ConditionWaitFailure` and names the call site, so a missed state transition aborts the test instead of letting it continue against a fake that never reached the state.
+   2. To assert that work was NOT spawned, use `expectNever`. It checks the forbidden condition for the whole window and fails the first time it holds. Positive assertions must use `waitUntil`.
+   3. Every bounded wait checks its condition when a change signal arrives (`ConditionChanges`), and one last time at the deadline. A wait returns only while its condition holds, so a state that is gone when the waiting test runs is not a success (ios#1079).
+      1. `FakeConnectionManager.waitForRequests` and `waitForPendingRequests` are signalled by the fake when its request log or its suspended requests change. They do not poll.
+      2. `waitUntil` and `expectNever` are signalled by Observation when a property that the condition read changes. They also recheck every 5 ms, because a condition can read state that sends no change notification: an `@ObservationIgnored` property, a local variable, a `Mutex`, a weak reference or UIKit state. Do not remove the recheck unless every call site reads only state that signals.
+   4. To script the order of racing fakes, use `TestGate`. `wait()` suspends until `open()` and ignores cancellation, so a fake that must outlive its cancellation holds its lane until the test releases it.
+   5. A time-limited race test wraps its body in `opening(onCancellationOf:)`. Cancelling the test task opens the gate, so a regression that awaits the gated fake fails the time limit instead of hanging the runner. Cancelling a candidate that waits on the gate does not open it.
+   6. A raced loser that only waits to be cut short uses `suspendUntilCancelled()`, not a long sleep.
+   7. Hosted accessibility lookups observe the run loop with a deadline until SwiftUI publishes the element; they never sleep.
 5. **Concurrency proofs.**
    1. To prove that a second call joins an in-flight one, the second task sets a main-actor mark as its first statement. Same-actor calls do not suspend before the join's `await`, so the mark proves the join happened before the first read resolves.
    2. Before the final count, a test resolves every suspended request and answers later ones at once. A regression then fails the count; it does not hang the suite.
@@ -71,8 +74,8 @@ Store tests spawn async work and race fakes against each other. Fixed `Task.slee
 - `BrowserTunnelFrame`; `BrowserTunnelFrameTests`, `BrowserTunnelRelayTests`, `BrowserTunnelURLTests`
 - `AttachmentUploadService`; `AttachmentUploadServiceTests`
 - `BackendKeychainFixtures`, `BackendKeychainConformanceSupport`, `MemorySyncedKeychain`
-- `FakeConnectionManager`: `pendingMethods`, `resolvePending(_:with:)`, `stubChatSnapshot(subscriptionId:messages:meta:)`, `failsCancelledRequests`, `deliverEvent(method:params:)`, `deliverSubscriptionPush(_:)`
-- `waitUntil`, `expectNever`, `ConditionWaitFailure`, `TestGate`, `suspendUntilCancelled()`
+- `FakeConnectionManager`: `pendingMethods`, `resolvePending(_:with:)`, `stubChatSnapshot(subscriptionId:messages:meta:)`, `failsCancelledRequests`, `deliverEvent(method:params:)`, `deliverSubscriptionPush(_:)`, `waitForRequests(_:count:timeout:sourceLocation:)`, `waitForPendingRequests(_:count:timeout:sourceLocation:)`
+- `waitUntil`, `expectNever`, `ConditionChanges`, `ConditionWaitFailure`, `TestGate`, `suspendUntilCancelled()`
 - `RPCRecordingConnection`, `RPCFixtureJSON`, `RPCTraffic`, `RPCFixtureRejection`, `ConversationBudgetEvidence`, `ConversationBudgetFixture`; `ConversationCatalogLifecycleTests`, `ConversationDesignTests`
 - `TestKeychainStorage`, `BackgroundPresentationClock`, `ConnectionManagerTests.awaitParkedReplacement(on:timeout:sourceLocation:after:)`; `AppCoordinatorTests`, `AppCoordinatorAutoOpenTests`, `AppCoordinatorBackgroundRecoveryTests`
 - `AttachmentImageLoaderTests`, `AgentStoreTests`, `AgentStoreScopedLifecycleTests`, `BackendSessionRegistryTests`
