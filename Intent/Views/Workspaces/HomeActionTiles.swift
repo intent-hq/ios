@@ -12,16 +12,21 @@ struct HomeActionTiles: View {
         case settings
     }
 
+    enum AssistantTile {
+        case chat
+        case hidden
+        case page
+    }
+
     let connectionCount: Int
     let appearance: String
     let themePreference: String
     let onSelect: (Action) -> Void
     var allowsWorkspaceCreation = true
-    var allowsAssistant = true
+    var assistant = AssistantTile.chat
     var showsWorkspaceList = false
     var showsPullRequests = false
     var hiddenActions: Set<Action> = []
-    var opensAssistantPage = false
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.workspaceUsesVerticalBar) private var usesVerticalBar
@@ -124,7 +129,7 @@ struct HomeActionTiles: View {
 
     private var actions: [Action] {
         Action.allCases.filter { action in
-            (action != .workspace || allowsWorkspaceCreation) && (action != .assistant || allowsAssistant)
+            (action != .workspace || allowsWorkspaceCreation) && (action != .assistant || assistant != .hidden)
                 && (action != .workspaces || showsWorkspaceList) && (action != .pullRequests || showsPullRequests)
                 && !hiddenActions.contains(action)
         }
@@ -221,7 +226,7 @@ struct HomeActionTiles: View {
 
     private func title(_ action: Action) -> String {
         switch action {
-        case .assistant: opensAssistantPage ? "Assistant" : "Chat With\nAssistant"
+        case .assistant: assistant == .page ? "Assistant" : "Chat With\nAssistant"
         case .workspaces: "Workspaces"
         case .pullRequests: "Pull\nRequests"
         case .workspace: "New\nWorkspace"

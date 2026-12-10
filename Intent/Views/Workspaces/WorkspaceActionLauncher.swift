@@ -9,7 +9,6 @@ struct WorkspaceActionLauncher: ViewModifier {
     var floatingVerticalBarButtonOffset: CGFloat?
     var floatingVerticalBarButtonEdge: HorizontalEdge = .trailing
     var hiddenActions: Set<HomeActionTiles.Action> = []
-    var opensAssistantPage = false
     var createAction: FloatingCreateAction?
     var onWorkspaces: (() -> Void)?
     var onAssistant: (() -> Void)?
@@ -64,6 +63,11 @@ struct WorkspaceActionLauncher: ViewModifier {
 
     private var isHosted: Bool { floatingLaunch != nil }
     private var controlAlignment: HorizontalAlignment { isHosted ? .leading : alignment }
+    private var assistantTile: HomeActionTiles.AssistantTile {
+        guard coordinator.canUseAssistant else { return .hidden }
+        return isHosted ? .page : .chat
+    }
+
     private var createActionKey: String? { createAction.map { "\($0.identifier):\($0.isEnabled)" } }
 
     private var isOpen: Bool { floatingLaunch?.isOpen(.home) ?? localOpen }
@@ -150,11 +154,10 @@ struct WorkspaceActionLauncher: ViewModifier {
                     themePreference: themePreference,
                     onSelect: select,
                     allowsWorkspaceCreation: coordinator.canCreateWorkspace,
-                    allowsAssistant: coordinator.canUseAssistant,
+                    assistant: assistantTile,
                     showsWorkspaceList: onWorkspaces != nil,
                     showsPullRequests: onPullRequests != nil,
-                    hiddenActions: hiddenActions,
-                    opensAssistantPage: opensAssistantPage
+                    hiddenActions: hiddenActions
                 )
                     .padding(.horizontal, AssistantLauncherLayout.current.tileExtraInset)
                     .visionActionMenuDepth()

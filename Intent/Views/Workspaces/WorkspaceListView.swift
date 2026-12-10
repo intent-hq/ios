@@ -74,7 +74,6 @@ struct WorkspaceListView: View {
         .modifier(WorkspaceActionLauncher(
             isSearching: isSearching,
             hiddenActions: indexHiddenActions,
-            opensAssistantPage: usesIndexMenus,
             createAction: indexCreateAction,
             onWorkspaces: content == .workspaces ? nil : { listContent = .workspaces },
             onAssistant: usesIndexMenus ? { listContent = .assistant } : nil,
