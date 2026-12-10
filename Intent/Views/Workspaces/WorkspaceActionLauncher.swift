@@ -19,7 +19,8 @@ struct WorkspaceActionLauncher: ViewModifier {
     @Environment(\.workspaceUsesVerticalBar) private var usesVerticalBar
     @Environment(\.workspaceVerticalBarEdge) private var verticalBarEdge
     @AppStorage("appThemePreference") private var themePreference = "system"
-    @State private var isOpen = false
+    @Environment(\.floatingLaunch) private var floatingLaunch
+    @State private var localOpen = false
     @State private var connectionCount = 0
     @State private var overlayBottom: CGFloat = 0
 
@@ -37,18 +38,32 @@ struct WorkspaceActionLauncher: ViewModifier {
         Group {
             if usesVerticalBar {
                 floatingMenu(content: content)
-                    .onChange(of: isOpen) { _, open in
-                        if open { connectionCount = PersistenceManager.shared.loadConnections().count }
-                    }
                     .modifier(WorkspaceActionLauncherToolbar(
                         isEnabled: isEnabled && hostsVerticalBarButton && floatingVerticalBarButtonOffset == nil && !isSearching
                     ))
-                    .environment(\.workspaceActionMenuPresented, $isOpen)
+                    .environment(\.workspaceActionMenuPresented, openBinding)
             } else {
                 floatingMenu(content: content)
             }
         }
-        .onChange(of: isOpen) { _, open in HapticManager.impact(open ? .medium : .light) }
+        .onChange(of: isOpen) { _, open in
+            if open { connectionCount = PersistenceManager.shared.loadConnections().count }
+            HapticManager.impact(open ? .medium : .light)
+        }
+        .onAppear { floatingLaunch?.setAvailable(.home, showsLaunchButton) }
+        .onChange(of: showsLaunchButton) { _, shows in floatingLaunch?.setAvailable(.home, shows) }
+    }
+
+    private var isOpen: Bool { floatingLaunch?.isOpen(.home) ?? localOpen }
+    private var showsLaunchButton: Bool { isEnabled && !isSearching }
+    private var openBinding: Binding<Bool> { Binding(get: { isOpen }, set: setOpen) }
+
+    private func setOpen(_ open: Bool) {
+        if let floatingLaunch {
+            floatingLaunch.setOpen(.home, open)
+        } else {
+            localOpen = open
+        }
     }
 
     private func floatingMenu(content: Content) -> some View {
@@ -72,13 +87,13 @@ struct WorkspaceActionLauncher: ViewModifier {
                 value: isOpen
             )
             .onChange(of: isSearching) { _, searching in
-                if searching { isOpen = false }
+                if searching { setOpen(false) }
             }
             .onChange(of: isEnabled) { _, enabled in
-                if !enabled { isOpen = false }
+                if !enabled { setOpen(false) }
             }
-            .onChange(of: coordinator.selectedWorkspaceId) { _, _ in isOpen = false }
-            .onDisappear { isOpen = false }
+            .onChange(of: coordinator.selectedWorkspaceId) { _, _ in setOpen(false) }
+            .onDisappear { setOpen(false) }
             .coversConversationComposers(while: isOpen)
     }
 
@@ -89,7 +104,7 @@ struct WorkspaceActionLauncher: ViewModifier {
                     .opacity(backdropOpacity)
                     .ignoresSafeArea()
                     .contentShape(Rectangle())
-                    .onTapGesture { isOpen = false }
+                    .onTapGesture { setOpen(false) }
                     .accessibilityHidden(true)
                     .transition(.opacity)
             }
@@ -104,8 +119,8 @@ struct WorkspaceActionLauncher: ViewModifier {
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityAddTraits(isOpen ? .isModal : [])
-        .accessibilityAction(.escape) { isOpen = false }
+        .accessibilityAddTraits(isOpen && floatingLaunch == nil ? .isModal : [])
+        .accessibilityAction(.escape) { setOpen(false) }
     }
 
     private var backdropOpacity: Double {
@@ -136,10 +151,8 @@ struct WorkspaceActionLauncher: ViewModifier {
                     verticalBarButton
                 }
             } else {
-                AssistantLaunchButton(isOpen: isOpen) {
-                    if !isOpen { connectionCount = PersistenceManager.shared.loadConnections().count }
-                    isOpen.toggle()
-                }
+                AssistantLaunchButton(isOpen: isOpen) { setOpen(!isOpen) }
+                    .floatingLaunchPlaceholder(floatingLaunch != nil)
             }
         }
         .frame(maxWidth: .infinity, alignment: Alignment(horizontal: alignment, vertical: .bottom))
@@ -170,8 +183,7 @@ struct WorkspaceActionLauncher: ViewModifier {
     }
 
     private func toggleMenu() {
-        if !isOpen { connectionCount = PersistenceManager.shared.loadConnections().count }
-        isOpen.toggle()
+        setOpen(!isOpen)
     }
 
     private func select(_ action: HomeActionTiles.Action) {
@@ -179,7 +191,7 @@ struct WorkspaceActionLauncher: ViewModifier {
             themePreference = ["light": "dark", "dark": "system"][themePreference] ?? "light"
             return
         }
-        isOpen = false
+        setOpen(false)
         switch action {
         case .assistant:
             if let onAssistant { onAssistant() } else { coordinator.onSelectAssistant() }

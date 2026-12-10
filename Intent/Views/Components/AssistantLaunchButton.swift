@@ -62,6 +62,8 @@ struct AssistantLaunchButton: View {
             Image(glyph)
                 .resizable()
                 .scaledToFit()
+                .id(identifier)
+                .transition(reduceMotion ? .opacity : GlyphSwap(rotation: Layout.iconRotation, hiddenScale: Layout.hiddenIconScale))
                 .rotationEffect(.degrees(isOpen && !reduceMotion ? Layout.iconRotation : 0))
                 .scaleEffect(isOpen && !reduceMotion ? Layout.hiddenIconScale : 1)
                 .opacity(isOpen ? 0 : 1)
@@ -75,6 +77,18 @@ struct AssistantLaunchButton: View {
                 .accessibilityHidden(true)
         }
         .frame(width: isOpen ? Layout.closeIconSize : resolvedIconSize, height: isOpen ? Layout.closeIconSize : resolvedIconSize)
+    }
+}
+
+private struct GlyphSwap: Transition {
+    let rotation: Double
+    let hiddenScale: Double
+
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        content
+            .rotationEffect(.degrees(phase == .willAppear ? -rotation : phase == .didDisappear ? rotation : 0))
+            .scaleEffect(phase.isIdentity ? 1 : hiddenScale)
+            .opacity(phase.isIdentity ? 1 : 0)
     }
 }
 

@@ -105,6 +105,7 @@ struct RootView: View {
                     .modifier(WorkspaceCompactActionLauncher(showsWorkspaceDetail: navigation.showingWorkspaceDetail))
             } else {
                 compactNavigationView
+                    .modifier(FloatingLaunchHost(preferredMenu: compactFloatingMenu))
             }
         } else {
             WorkspaceConnectionSwitcher(

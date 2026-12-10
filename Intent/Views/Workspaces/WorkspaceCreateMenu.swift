@@ -10,7 +10,8 @@ struct WorkspaceCreateMenu: ViewModifier {
     let onCreateBrowser: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @State private var isOpen = false
+    @Environment(\.floatingLaunch) private var floatingLaunch
+    @State private var localOpen = false
 
     private enum Layout {
         static let blurRadius: CGFloat = 15
@@ -34,11 +35,26 @@ struct WorkspaceCreateMenu: ViewModifier {
             .animation(reduceMotion ? nil : .spring(response: Layout.springResponse, dampingFraction: Layout.springDamping), value: isOpen)
             .onChange(of: isOpen) { _, open in HapticManager.impact(open ? .medium : .light) }
             .onChange(of: isEnabled) { _, enabled in
-                if !enabled { isOpen = false }
+                if !enabled { setOpen(false) }
+                floatingLaunch?.setAvailable(.create, enabled)
             }
-            .onChange(of: workspaceId) { _, _ in isOpen = false }
-            .onDisappear { isOpen = false }
+            .onChange(of: workspaceId) { _, _ in setOpen(false) }
+            .onAppear { floatingLaunch?.setAvailable(.create, isEnabled) }
+            .onDisappear {
+                setOpen(false)
+                floatingLaunch?.setAvailable(.create, true)
+            }
             .coversConversationComposers(while: isOpen)
+    }
+
+    private var isOpen: Bool { floatingLaunch?.isOpen(.create) ?? localOpen }
+
+    private func setOpen(_ open: Bool) {
+        if let floatingLaunch {
+            floatingLaunch.setOpen(.create, open)
+        } else {
+            localOpen = open
+        }
     }
 
     private var menuOverlay: some View {
@@ -49,7 +65,7 @@ struct WorkspaceCreateMenu: ViewModifier {
                     .opacity(reduceTransparency ? 1 : Layout.shadeOpacity)
                     .ignoresSafeArea()
                     .contentShape(Rectangle())
-                    .onTapGesture { isOpen = false }
+                    .onTapGesture { setOpen(false) }
                     .accessibilityHidden(true)
                     .transition(.opacity)
             }
@@ -65,19 +81,20 @@ struct WorkspaceCreateMenu: ViewModifier {
                     iconSize: WorkspaceCreateMenuTiles.iconSize,
                     label: "Create menu",
                     identifier: "workspace.create"
-                ) { isOpen.toggle() }
+                ) { setOpen(!isOpen) }
+                .floatingLaunchPlaceholder(floatingLaunch != nil)
             }
             .padding(.bottom, isOpen ? layout.menuBottomInset : layout.launcherBottomInset)
             .ignoresSafeArea(.container, edges: isOpen ? .bottom : [])
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
         .accessibilityElement(children: .contain)
-        .accessibilityAddTraits(isOpen ? .isModal : [])
-        .accessibilityAction(.escape) { isOpen = false }
+        .accessibilityAddTraits(isOpen && floatingLaunch == nil ? .isModal : [])
+        .accessibilityAction(.escape) { setOpen(false) }
     }
 
     private func select(_ action: WorkspaceCreateMenuTiles.Action) {
-        isOpen = false
+        setOpen(false)
         switch action {
         case .agent: onCreateAgent()
         case .terminal: onCreateTerminal()
