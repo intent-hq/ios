@@ -23,6 +23,7 @@ struct WorkspaceListView: View {
     @State private var isFilterPinned = false
     @State private var pageHeaderHeight: CGFloat = 0
     @AppStorage("workspaceList.content") private var listContent: WorkspaceListContentKind = .workspaces
+    @State private var sessionContent: WorkspaceListContentKind?
     @AppStorage("pullRequests.filter") private var pullRequestFilter: PullRequestListStore.Filter = .created
     @AppStorage("pullRequests.groupsByProject") private var groupsPullRequestsByProject = false
     @State private var showsClosedPullRequests = false
@@ -75,9 +76,9 @@ struct WorkspaceListView: View {
             isSearching: isSearching,
             hiddenActions: indexHiddenActions,
             createAction: indexCreateAction,
-            onWorkspaces: content == .workspaces ? nil : { listContent = .workspaces },
-            onAssistant: usesIndexMenus ? { listContent = .assistant } : nil,
-            onPullRequests: content == .pullRequests ? nil : { listContent = .pullRequests },
+            onWorkspaces: content == .workspaces ? nil : { show(.workspaces) },
+            onAssistant: usesIndexMenus ? { show(.assistant) } : nil,
+            onPullRequests: content == .pullRequests ? nil : { show(.pullRequests) },
             onCreateWorkspace: createWorkspace
         ) {
             presentation.setPresenting(.connections, true)
@@ -392,7 +393,17 @@ private extension WorkspaceListView {
     var showsHeaderMenu: Bool { !usesVerticalBar && !usesIndexMenus }
 
     var content: WorkspaceListContentKind {
-        listContent == .assistant && !(usesIndexMenus && coordinator.canUseAssistant) ? .workspaces : listContent
+        if sessionContent == .assistant, usesIndexMenus, coordinator.canUseAssistant { return .assistant }
+        return listContent == .assistant ? .workspaces : listContent
+    }
+
+    func show(_ kind: WorkspaceListContentKind) {
+        if kind == .assistant {
+            sessionContent = .assistant
+        } else {
+            sessionContent = nil
+            listContent = kind
+        }
     }
 
     var showsPullRequests: Bool { content == .pullRequests }
