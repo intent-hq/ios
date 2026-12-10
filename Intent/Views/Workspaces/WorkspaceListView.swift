@@ -73,7 +73,7 @@ struct WorkspaceListView: View {
         }
         .modifier(WorkspaceActionLauncher(
             isSearching: isSearching,
-            hiddenActions: showsAssistant ? [.assistant] : [],
+            hiddenActions: indexHiddenActions,
             opensAssistantPage: usesIndexMenus,
             createAction: indexCreateAction,
             onWorkspaces: content == .workspaces ? nil : { listContent = .workspaces },
@@ -405,6 +405,11 @@ private extension WorkspaceListView {
         case .pullRequests: "Pull requests"
         case .workspaces: "Workspaces"
         }
+    }
+
+    var indexHiddenActions: Set<HomeActionTiles.Action> {
+        guard usesIndexMenus else { return [] }
+        return showsAssistant ? [.workspace, .assistant] : [.workspace]
     }
 
     var indexCreateAction: FloatingCreateAction? {

@@ -10,7 +10,7 @@ nonisolated final class CreateWorkspaceSelectionUITests: XCTestCase {
         app.launchArguments = ["--demo-data"]
         app.launchArguments += ["-appThemePreference", ProcessInfo.processInfo.environment["INTENT_UITEST_APPEARANCE"] ?? "light"]
         app.launch()
-        app.openHomeAction("workspace")
+        app.openWorkspaceCreation()
         let title = app.staticTexts["creation.repositoryTitle"]
         XCTAssertTrue(title.appears(timeout: Self.elementTimeout))
         let next = app.buttons["Next"]

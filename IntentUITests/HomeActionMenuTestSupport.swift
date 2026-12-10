@@ -91,6 +91,17 @@ extension XCUIApplication {
     }
 
     @MainActor
+    func openWorkspaceCreation(file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(buttons["intent.menu.open"].appears(timeout: HomeActionMenuTestSupport.timeout), file: file, line: line)
+        let create = buttons["workspaces.create"]
+        if create.exists {
+            create.tap()
+        } else {
+            openHomeAction("workspace", file: file, line: line)
+        }
+    }
+
+    @MainActor
     func openHomeAction(_ action: String, file: StaticString = #filePath, line: UInt = #line) {
         let launcher = buttons["intent.menu.open"]
         XCTAssertTrue(launcher.appears(timeout: HomeActionMenuTestSupport.timeout), file: file, line: line)
