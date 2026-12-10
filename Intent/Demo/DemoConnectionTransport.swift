@@ -58,6 +58,11 @@ final class DemoConnectionTransport: ConnectionRequestTransport {
         if let push = DemoFixtures.subscriptionPush(for: method, params: params) {
             connection.subscriptionRouter.route(push)
         }
+        if let trigger = DemoFixtures.liveAppendTrigger(for: method, params: params) {
+            Task { @MainActor [weak connection] in
+                await DemoFixtures.appendLiveRows(after: trigger) { connection?.subscriptionRouter.route($0) }
+            }
+        }
         for event in DemoFixtures.designScenario?.events(for: method, params: params) ?? [] {
             for handler in Array(connection.eventHandlers.values) { handler("event", event) }
         }

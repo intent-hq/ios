@@ -301,6 +301,7 @@ $(SRCROOT)/Intent/Demo/DemoFixturesInlineDocument.swift
 $(SRCROOT)/Intent/Demo/DemoFixturesInlineImages.swift
 $(SRCROOT)/Intent/Demo/DemoFixturesInlinePDF.swift
 $(SRCROOT)/Intent/Demo/DemoFixturesInlineText.swift
+$(SRCROOT)/Intent/Demo/DemoFixturesLiveAppend.swift
 $(SRCROOT)/Intent/Demo/DemoFixturesLongConversation.swift
 $(SRCROOT)/Intent/Demo/DemoFixturesLongConversationHydration.swift
 $(SRCROOT)/Intent/Demo/DemoFixturesLongConversationRound.swift

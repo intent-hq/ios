@@ -48,6 +48,7 @@ $(SRCROOT)/Intent/Demo/DemoFixturesInlineDocument.swift
 $(SRCROOT)/Intent/Demo/DemoFixturesInlineImages.swift
 $(SRCROOT)/Intent/Demo/DemoFixturesInlinePDF.swift
 $(SRCROOT)/Intent/Demo/DemoFixturesInlineText.swift
+$(SRCROOT)/Intent/Demo/DemoFixturesLiveAppend.swift
 $(SRCROOT)/Intent/Demo/DemoFixturesLongConversation.swift
 $(SRCROOT)/Intent/Demo/DemoFixturesLongConversationHydration.swift
 $(SRCROOT)/Intent/Demo/DemoFixturesLongConversationRound.swift
@@ -1248,6 +1249,7 @@ $(SRCROOT)/IntentUITests/ConnectionSwitcherUITests.swift
 $(SRCROOT)/IntentUITests/ConversationInlineVisualUITests.swift
 $(SRCROOT)/IntentUITests/ConversationToolActivityUITests.swift
 $(SRCROOT)/IntentUITests/ConversationTranscriptHistoryUITests.swift
+$(SRCROOT)/IntentUITests/ConversationTranscriptLiveAppendUITests.swift
 $(SRCROOT)/IntentUITests/ConversationTranscriptScrollTestSupport.swift
 $(SRCROOT)/IntentUITests/ConversationTranscriptScrollUITests.swift
 $(SRCROOT)/IntentUITests/CreateNewRepositoryUITests.swift

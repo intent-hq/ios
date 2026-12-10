@@ -20,6 +20,26 @@ struct ConversationTranscriptHistoryPolicyTests {
         #expect(!ConversationTranscriptScrollPolicy.isHistoryPrepend(from: ["assistant", "user"], to: newIDs))
     }
 
+    struct EagerTailCase: Sendable {
+        let pinned: String?
+        let count: Int
+        let expected: Int
+    }
+
+    @Test(arguments: [
+        EagerTailCase(pinned: nil, count: 20, expected: 12),
+        EagerTailCase(pinned: "m8", count: 22, expected: 14),
+        EagerTailCase(pinned: "m8", count: 60, expected: 12),
+        EagerTailCase(pinned: "m15", count: 20, expected: 12),
+        EagerTailCase(pinned: "gone", count: 22, expected: 12)
+    ])
+    func eagerTailKeepsItsPinnedFirstRowWithinTheMaximum(_ tail: EagerTailCase) {
+        let ids = (0..<tail.count).map { "m\($0)" }
+        #expect(ConversationTranscriptScrollPolicy.eagerTailCount(
+            messageIDs: ids, pinnedFirstID: tail.pinned, limit: 12, maximum: 48
+        ) == tail.expected)
+    }
+
     @Test func firstSnapshotRemainsAnEntryScroll() {
         let messages = ["first"]
         #expect(ConversationTranscriptScrollPolicy.messageCountChangeDecision(
