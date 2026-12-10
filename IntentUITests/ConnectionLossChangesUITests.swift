@@ -60,7 +60,8 @@ extension ConnectionLossUITests {
     @MainActor
     private func assertWaitsForReconnect(in app: XCUIApplication) {
         XCTAssertTrue(app.descendants(matching: .any)["read-only.unavailable"].firstMatch.appears(timeout: LossFixture.timeout))
-        XCTAssertFalse(app.staticTexts["Not connected"].exists, "A dropped connection is not a load failure")
+        let failure = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Not connected")).firstMatch
+        XCTAssertFalse(failure.exists, "A dropped connection is not a load failure")
     }
 
     @MainActor
