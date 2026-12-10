@@ -152,8 +152,7 @@ struct WorkspaceActionLauncher: ViewModifier {
                     verticalBarButton
                 }
             } else {
-                AssistantLaunchButton(isOpen: isOpen) { setOpen(!isOpen) }
-                    .floatingLaunchPlaceholder(floatingLaunch != nil)
+                AssistantLaunchButton(isOpen: isOpen, isPlaceholder: floatingLaunch != nil) { setOpen(!isOpen) }
             }
         }
         .frame(maxWidth: .infinity, alignment: Alignment(horizontal: alignment, vertical: .bottom))

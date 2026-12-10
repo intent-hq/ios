@@ -81,9 +81,9 @@ struct WorkspaceCreateMenu: ViewModifier {
                     glyph: .addIcon,
                     iconSize: WorkspaceCreateMenuTiles.iconSize,
                     label: "Create menu",
-                    identifier: "workspace.create"
+                    identifier: "workspace.create",
+                    isPlaceholder: floatingLaunch != nil
                 ) { setOpen(!isOpen) }
-                .floatingLaunchPlaceholder(floatingLaunch != nil)
             }
             .modifier(FloatingLaunchBottomInset(isOpen: isOpen, safeBottom: safeBottom))
         }

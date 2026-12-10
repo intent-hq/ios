@@ -22,9 +22,21 @@ struct AssistantLaunchButton: View {
     var label = "Intent menu"
     var identifier = "intent.menu"
     var layout = AssistantLauncherLayout.current
+    var isPlaceholder = false
     let action: () -> Void
 
     var body: some View {
+        if isPlaceholder {
+            Color.clear
+                .frame(width: size, height: size)
+                .keepsReadOnlyPillAbove()
+                .padding(.horizontal, isInVerticalBar ? 0 : layout.horizontalInset)
+        } else {
+            button
+        }
+    }
+
+    private var button: some View {
         Button(action: action) {
             icon
                 .foregroundStyle(.black)

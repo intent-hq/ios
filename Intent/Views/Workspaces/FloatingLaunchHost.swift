@@ -110,14 +110,6 @@ struct FloatingLaunchHost: ViewModifier {
     }
 }
 
-extension View {
-    func floatingLaunchPlaceholder(_ isHosted: Bool) -> some View {
-        opacity(isHosted ? 0 : 1)
-            .allowsHitTesting(!isHosted)
-            .accessibilityHidden(isHosted)
-    }
-}
-
 struct FloatingLaunchBottomInset: ViewModifier {
     let isOpen: Bool
     let safeBottom: CGFloat
