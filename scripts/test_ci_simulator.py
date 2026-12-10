@@ -5,6 +5,7 @@ import copy
 from concurrent.futures import ThreadPoolExecutor
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -523,7 +524,7 @@ class OrdinaryCITests(unittest.TestCase):
 
     def test_ui_matrix_uses_two_iphone_shards_and_one_capture_contract(self):
         workflow = (Path(__file__).resolve().parent.parent / ".github/workflows/ci.yml").read_text()
-        section = workflow.split("      - name: Select UI test lanes\n", 1)[1].split("\n  go-test:", 1)[0]
+        section = workflow.split("      - name: Select UI test lanes\n", 1)[1].split("\n      - name:", 1)[0]
         command = textwrap.dedent(section.split("        run: |\n", 1)[1])
         for full in (False, True):
             with self.subTest(full=full), tempfile.TemporaryDirectory() as temporary:
@@ -555,6 +556,11 @@ class OrdinaryCITests(unittest.TestCase):
             script = section.split("        run: ", 1)[1]
             return textwrap.dedent(script[2:]) if script.startswith("|\n") else script.strip()
 
+        def literal_env(name):
+            section = selection.split("      - name: " + name + "\n", 1)[1].split("\n      - name:", 1)[0]
+            pairs = re.findall(r"^          ([A-Z_]+): '?([^'$\n]+)'?$", section, re.MULTILINE)
+            return dict(pairs)
+
         for full in (False, True):
             for busy in (False, True):
                 with self.subTest(full=full, busy=busy), tempfile.TemporaryDirectory() as temporary:
@@ -562,7 +568,7 @@ class OrdinaryCITests(unittest.TestCase):
                     fixture = directory / "runners.json"
                     labels = ["self-hosted", "macOS", "ARM64"]
                     pools = (["intent-ios"], ["intent-ios-build"], ["intent-ios"],
-                             ["intent-ios", "intent-ios-build"])
+                             ["intent-ios", "intent-ios-build"], ["intent-ios-build"])
                     fixture.write_text(json.dumps({"runners": [
                         {"id": index + 1, "name": f"mac-{index}", "status": "online", "busy": busy,
                          "labels": [{"name": label} for label in labels + pool + [f"intent-ios-runner-{index + 1}"]]}
@@ -578,12 +584,12 @@ class OrdinaryCITests(unittest.TestCase):
                                RUNNER_RESERVATIONS_FILE="", FULL_UI_SUITE="1" if full else "",
                                TEST_RESPONSE=str(fixture))
 
-                    def execute(name, pool="intent-ios"):
+                    def execute(name):
                         output = directory / "output"
                         output.unlink(missing_ok=True)
                         result = subprocess.run(["bash", "-e", "-o", "pipefail", "-c", command(name)],
-                                                cwd=root, env=dict(env, GITHUB_OUTPUT=str(output),
-                                                                   RUNNER_POOL_LABEL=pool),
+                                                cwd=root, env={**env, "GITHUB_OUTPUT": str(output),
+                                                               **literal_env(name)},
                                                 text=True, capture_output=True)
                         self.assertEqual(result.returncode, 0, result.stderr)
                         return output.read_text() if output.exists() else ""
@@ -591,15 +597,17 @@ class OrdinaryCITests(unittest.TestCase):
                     execute("Initialize local runner allocation")
                     env.update(line.split("=", 1) for line in environment.read_text().splitlines())
                     build = json.loads(execute("Check local Mac status").removeprefix("runs-on="))
-                    vision = json.loads(execute("Check build-only Mac status", "intent-ios-build")
-                                        .removeprefix("runs-on="))
+                    ui_build = json.loads(execute("Check build-only Mac status").removeprefix("runs-on="))
                     lanes = json.loads(execute("Select UI test lanes").removeprefix("matrix="))["include"]
-                    choices = [build, vision, *[lane["runs-on"] for lane in lanes]]
+                    vision_output = execute("Check visionOS build Mac status")
+                    vision = json.loads(vision_output.removeprefix("runs-on=")) if vision_output else None
+                    self.assertEqual(vision is None, busy)
+                    choices = [build, ui_build, *[lane["runs-on"] for lane in lanes]] + ([vision] if vision else [])
                     hosted = [choice for choice in choices if choice == "warp-macos-26-arm64-6x"]
-                    self.assertEqual(len(hosted), len(choices) if busy else len(choices) - 4)
+                    self.assertEqual(len(hosted), len(choices) if busy else len(choices) - 5)
                     allocation = Path(env["RUNNER_RESERVATIONS_FILE"])
                     reserved = json.loads(allocation.read_text()) if allocation.exists() else []
-                    self.assertEqual(len(reserved), 0 if busy else 4)
+                    self.assertEqual(len(reserved), 0 if busy else 5)
                     self.assertEqual(len(reserved), len(set(reserved)))
                     runners = json.loads(fixture.read_text())["runners"]
                     targets = []
