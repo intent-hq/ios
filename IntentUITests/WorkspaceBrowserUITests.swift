@@ -13,8 +13,8 @@ nonisolated final class WorkspaceBrowserUITests: XCTestCase {
         workspace.tap()
         let actions = app.buttons["Workspace actions"]
         XCTAssertTrue(actions.appears(timeout: Self.timeout))
-        actions.tap()
-        app.buttons["New browser"].tap()
+        app.buttons["workspace.create.open"].tap()
+        app.buttons["workspace.create.browser"].tap()
         let address = app.textFields["Browser address"]
         XCTAssertTrue(address.appears(timeout: Self.timeout))
         address.tap()

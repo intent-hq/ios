@@ -12,6 +12,7 @@ struct WorkspaceDetailView: View {
     @Environment(\.colorScheme) var colorScheme
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.workspaceUsesVerticalBar) var usesVerticalBar
+    @Environment(\.horizontalSizeClass) var horizontalSizeClass
     @State private var storedPresentation: WorkspaceDetailPresentation
     @State private var selectedTab: WorkspaceTab
     @State private var revealedSwipeTarget: WorkspaceSwipeTarget?
@@ -63,6 +64,7 @@ struct WorkspaceDetailView: View {
     var currentTab: WorkspaceTab { get { selectedTab } nonmutating set { selectedTab = newValue } }
     var tabSelection: Binding<WorkspaceTab> { $selectedTab }
     var swipeTarget: Binding<WorkspaceSwipeTarget?> { $revealedSwipeTarget }
+    var isEditingTitle: Bool { titleEditor.isEditing }
     var notesExpansion: Binding<Bool> { $notesExpanded }
     var filesExpansion: Binding<Bool> { $filesExpanded }
     var agentStoreConnectionID: ObjectIdentifier { ObjectIdentifier(agentStore.connectionManager) }
@@ -261,6 +263,7 @@ private extension WorkspaceDetailView {
             .iPadDetailColumn(isEnabled: sidebar == nil)
             .padding(.horizontal, isDuoSidebar ? IPadSidebarStyle.compactInset - WorkspaceDetailStyle.pageInset : 0)
         }
+        .contentMargins(.bottom, showsCreateMenu ? AssistantLaunchButton.scrollClearance : 0, for: .scrollContent)
         .overlay(alignment: .top) { if sidebar == nil, usesIPadPaneTitle { WorkspaceHeaderFade() } }
         .modifier(ConversationScrollEdgeEffect())
         .accessibilityIdentifier("workspace.detail.scroll")

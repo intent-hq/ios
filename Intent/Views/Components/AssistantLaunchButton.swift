@@ -17,10 +17,26 @@ struct AssistantLaunchButton: View {
     static let scrollClearance = AssistantLauncherLayout.current.scrollClearance
     let isOpen: Bool
     var isInVerticalBar = false
+    var glyph: ImageResource = .intentDandelion
+    var iconSize: CGFloat?
+    var label = "Intent menu"
+    var identifier = "intent.menu"
     var layout = AssistantLauncherLayout.current
+    var isPlaceholder = false
     let action: () -> Void
 
     var body: some View {
+        if isPlaceholder {
+            Color.clear
+                .frame(width: size, height: size)
+                .keepsReadOnlyPillAbove()
+                .padding(.horizontal, isInVerticalBar ? 0 : layout.horizontalInset)
+        } else {
+            button
+        }
+    }
+
+    private var button: some View {
         Button(action: action) {
             icon
                 .foregroundStyle(.black)
@@ -36,11 +52,13 @@ struct AssistantLaunchButton: View {
             radius: Layout.shadowRadius,
             y: Layout.shadowOffset
         )
-        .accessibilityLabel(isOpen ? "Close Intent menu" : "Intent menu")
-        .accessibilityIdentifier(isOpen ? "intent.menu.close" : "intent.menu.open")
+        .accessibilityLabel(isOpen ? "Close \(label)" : label)
+        .accessibilityIdentifier(isOpen ? "\(identifier).close" : "\(identifier).open")
         .keepsReadOnlyPillAbove()
         .padding(.horizontal, isInVerticalBar ? 0 : layout.horizontalInset)
     }
+
+    private var resolvedIconSize: CGFloat { iconSize ?? Layout.iconSize }
 
     private var size: CGFloat { isOpen || isInVerticalBar ? layout.closeSize : layout.diameter }
 
@@ -53,9 +71,11 @@ struct AssistantLaunchButton: View {
 
     private var icon: some View {
         ZStack {
-            Image(.intentDandelion)
+            Image(glyph)
                 .resizable()
                 .scaledToFit()
+                .id(identifier)
+                .transition(GlyphSwap(rotation: reduceMotion ? 0 : Layout.iconRotation, hiddenScale: reduceMotion ? 1 : Layout.hiddenIconScale))
                 .rotationEffect(.degrees(isOpen && !reduceMotion ? Layout.iconRotation : 0))
                 .scaleEffect(isOpen && !reduceMotion ? Layout.hiddenIconScale : 1)
                 .opacity(isOpen ? 0 : 1)
@@ -68,7 +88,19 @@ struct AssistantLaunchButton: View {
                 .opacity(isOpen ? 1 : 0)
                 .accessibilityHidden(true)
         }
-        .frame(width: isOpen ? Layout.closeIconSize : Layout.iconSize, height: isOpen ? Layout.closeIconSize : Layout.iconSize)
+        .frame(width: isOpen ? Layout.closeIconSize : resolvedIconSize, height: isOpen ? Layout.closeIconSize : resolvedIconSize)
+    }
+}
+
+private struct GlyphSwap: Transition {
+    let rotation: Double
+    let hiddenScale: Double
+
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        content
+            .rotationEffect(.degrees(phase == .willAppear ? -rotation : phase == .didDisappear ? rotation : 0))
+            .scaleEffect(phase.isIdentity ? 1 : hiddenScale)
+            .opacity(phase.isIdentity ? 1 : 0)
     }
 }
 
