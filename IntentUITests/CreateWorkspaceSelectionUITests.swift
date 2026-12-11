@@ -20,15 +20,10 @@ nonisolated final class CreateWorkspaceSelectionUITests: XCTestCase {
         repository.tap()
         XCTAssertTrue(repository.isSelected)
         XCTAssertTrue(next.isEnabled)
-        attachEvidence(in: app, name: "repository-selected")
 
         selectRepositoryThroughSearch(in: app, previous: repository)
-        app.buttons["creation.repositorySearch.open"].tap()
-        XCTAssertTrue(app.keyboards.firstMatch.appears(timeout: Self.elementTimeout))
+        selectRemoteRepository(in: app, previous: repository)
         let close = app.buttons["creation.close"]
-        XCTAssertFalse(close.exists)
-        XCTAssertFalse(next.exists)
-        app.buttons["creation.repositorySearch.cancel"].tap()
         XCTAssertTrue(close.appears(timeout: Self.elementTimeout))
         XCTAssertTrue(next.isHittable)
         XCTAssertEqual(close.label, "Close")
@@ -56,15 +51,46 @@ nonisolated final class CreateWorkspaceSelectionUITests: XCTestCase {
         XCTAssertTrue(docs.appears(timeout: Self.elementTimeout))
         XCTAssertTrue(previous.disappears(timeout: Self.elementTimeout))
         XCTAssertTrue(docs.isHittable)
-        docs.tap()
-        XCTAssertTrue(docs.isSelected)
         attachEvidence(in: app, name: "repository-search-results")
+        selectResult(docs, in: app, previous: previous)
+        attachEvidence(in: app, name: "repository-selected")
+        app.buttons["creation.repositorySearch.open"].tap()
+        XCTAssertTrue(search.appears(timeout: Self.elementTimeout))
+        XCTAssertEqual(search.value as? String, "Search repositories")
+        search.typeText("docs")
+        XCTAssertTrue(previous.disappears(timeout: Self.elementTimeout))
         app.buttons["creation.repositorySearch.clear"].tap()
         XCTAssertTrue(previous.appears(timeout: Self.elementTimeout))
-        XCTAssertFalse(previous.isSelected)
         XCTAssertTrue(docs.isSelected)
+        selectResult(docs, in: app, previous: previous)
+        app.buttons["creation.repositorySearch.open"].tap()
         checkSearchCancellation(in: app, prefix: "creation.repositorySearch", placeholder: "Search repositories", result: previous)
         XCTAssertTrue(docs.isSelected)
+    }
+
+    @MainActor
+    private func selectRemoteRepository(in app: XCUIApplication, previous: XCUIElement) {
+        let remote = app.buttons["creation.repository.nova-labs/archive"]
+        XCTAssertFalse(remote.exists)
+        app.buttons["creation.repositorySearch.open"].tap()
+        app.textFields["creation.repositorySearch.field"].typeText("archive")
+        XCTAssertTrue(remote.appears(timeout: Self.elementTimeout))
+        selectResult(remote, in: app, previous: previous)
+        attachEvidence(in: app, name: "repository-remote-selected")
+    }
+
+    @MainActor
+    private func selectResult(_ result: XCUIElement, in app: XCUIApplication, previous: XCUIElement) {
+        result.tap()
+        XCTAssertTrue(app.textFields["creation.repositorySearch.field"].disappears(timeout: Self.elementTimeout))
+        XCTAssertTrue(app.keyboards.firstMatch.disappears(timeout: Self.elementTimeout))
+        XCTAssertTrue(previous.appears(timeout: Self.elementTimeout))
+        XCTAssertFalse(previous.isSelected)
+        XCTAssertTrue(result.isSelected)
+        XCTAssertTrue(result.isHittable)
+        XCTAssertLessThan(result.frame.minY, previous.frame.minY)
+        XCTAssertTrue(app.buttons["Next"].isHittable)
+        XCTAssertTrue(app.buttons["Next"].isEnabled)
     }
 }
 

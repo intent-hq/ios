@@ -12,6 +12,7 @@ struct GitHubRepoPickerView: View {
     @Environment(\.colorSchemeContrast) private var contrast
 
     @State private var searchText = ""
+    @State private var lastSearchSelection: GitHubRepo?
     @State private var searchResults: [GitHubRepo] = []
     @State private var completedSearchQuery: String?
     @State private var pendingSearchQuery: String?
@@ -19,7 +20,7 @@ struct GitHubRepoPickerView: View {
 
     private var suggestions: GitHubRepoSuggestions.Sections {
         GitHubRepoSuggestions.merged(
-            recentRepos: store.recentRepos,
+            recentRepos: [lastSearchSelection].compactMap { $0 } + store.recentRepos,
             ownRepos: store.ownRepos,
             searchResults: searchResults,
             searchQuery: completedSearchQuery,
@@ -100,14 +101,18 @@ struct GitHubRepoPickerView: View {
             } else {
                 LazyVStack(alignment: .leading, spacing: CreateWorkspaceRepoStyle.sectionSpacing) {
                     if !sections.recents.isEmpty {
-                        GitHubRepoSection(title: "Recent", repos: sections.recents, selectedRepo: $selectedRepo)
+                        repoSection("Recent", repos: sections.recents)
                     }
                     if !sections.others.isEmpty {
-                        GitHubRepoSection(title: "More", repos: sections.others, selectedRepo: $selectedRepo)
+                        repoSection("More", repos: sections.others)
                     }
                 }
             }
         }
+    }
+
+    private func repoSection(_ title: LocalizedStringKey, repos: [GitHubRepo]) -> some View {
+        GitHubRepoSection(title: title, repos: repos, selectedRepo: $selectedRepo, lastSearchSelection: $lastSearchSelection)
     }
 
     @ViewBuilder
@@ -183,6 +188,8 @@ private struct GitHubRepoSection: View {
     let title: LocalizedStringKey
     let repos: [GitHubRepo]
     @Binding var selectedRepo: GitHubRepo?
+    @Binding var lastSearchSelection: GitHubRepo?
+    @Environment(\.dismissWorkspaceSearch) private var dismissSearch
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -198,6 +205,10 @@ private struct GitHubRepoSection: View {
                 ForEach(Array(repos.enumerated()), id: \.element.id) { index, repo in
                     GitHubRepoRow(repo: repo, isSelected: selectedRepo?.id == repo.id) {
                         selectedRepo = repo
+                        if let dismissSearch {
+                            lastSearchSelection = repo
+                            dismissSearch()
+                        }
                     }
                     .overlay(alignment: .bottom) {
                         if index + 1 < repos.count,

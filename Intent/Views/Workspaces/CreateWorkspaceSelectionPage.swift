@@ -59,6 +59,9 @@ struct CreateWorkspaceSelectionPage<HeadingAction: View, LeadingAction: View, Co
     var body: some View {
         scrollView
         .environment(\.workspaceSelectionResultHeight, isSearching ? viewportHeight : 0)
+        .environment(\.dismissWorkspaceSearch, isSearching ? DismissWorkspaceSearchAction(
+            text: $searchText, isSearching: $isSearching, isFocused: $searchFocused, reduceMotion: reduceMotion
+        ) : nil)
         .overlay {
             if isLoading {
                 ProgressView()
@@ -195,6 +198,7 @@ private struct CreateWorkspaceResultsOffset: PreferenceKey {
 
 extension EnvironmentValues {
     @Entry var workspaceSelectionResultHeight: CGFloat = 0
+    @Entry var dismissWorkspaceSearch: DismissWorkspaceSearchAction?
 }
 
 struct CreateWorkspaceSearchResults<Content: View>: View {
