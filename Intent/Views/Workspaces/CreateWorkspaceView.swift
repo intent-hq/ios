@@ -129,10 +129,9 @@ extension CreateWorkspaceView {
         }
         return CreateWorkspaceRepoStepView(
             store: githubStore,
-            selectedRepo: $form.selectedRepo,
+            selectedRepo: form.selectedRepo,
             onClose: { dismiss() },
-            onNext: { form.navigationPath.append(.branches) },
-            onRepoChanged: resetRepositoryState,
+            onSelect: selectRepository,
             onCreateRepository: createRepository
         )
     }
@@ -230,25 +229,29 @@ extension CreateWorkspaceView {
         )
     }
 
-    private func resetRepositoryState() {
-        form.selectedBranch = nil
+    private func selectRepository(_ repo: GitHubRepo) {
+        guard form.navigationPath.isEmpty else { return }
+        if form.selectedRepo?.id != repo.id {
+            form.selectedBranch = nil
+            form.pinnedBranch = nil
+        }
+        form.selectedRepo = repo
         branchSearchTask?.cancel()
         branchSearchText = ""
         completedBranchQuery = nil
         branchSearchResults = []
-        if let repo = form.selectedRepo {
-            githubStore.warmRepoCache(owner: repo.owner, repo: repo.name)
-        }
-    }
-    private func fetchBranches() async {
-        guard let repo = form.selectedRepo else { return }
-        githubStore.warmRepoCache(owner: repo.owner, repo: repo.name)
-        if let cached = githubStore.cachedBranchListing(owner: repo.owner, repo: repo.name) {
+        if form.selectedBranch == nil, let cached = branchListing {
             reconcileBranchSelection(with: cached)
         }
-        _ = try? await githubStore.loadBranchListing(
-            owner: repo.owner, repo: repo.name, defaultBranch: repo.defaultBranch
-        )
+        form.navigationPath.append(.branches)
+    }
+
+    private func fetchBranches() async {
+        guard let repo = form.selectedRepo else { return }
+        if form.selectedBranch == nil, let cached = githubStore.cachedBranchListing(owner: repo.owner, repo: repo.name) {
+            reconcileBranchSelection(with: cached)
+        }
+        await githubStore.loadPickerBranches(for: repo)
     }
 
     private func scheduleBranchSearch(for text: String) {

@@ -152,11 +152,13 @@ struct CreateWorkspaceSelectionPage<HeadingAction: View, LeadingAction: View, Co
 
     private var bottomControls: some View {
         VStack(spacing: 0) {
-            if let onNext, !isSearching {
+            if !isSearching {
                 HStack {
                     leadingAction
                     Spacer()
-                    CreateWorkspaceNextButton(isDisabled: isNextDisabled, onNext: onNext)
+                    if let onNext {
+                        CreateWorkspaceNextButton(isDisabled: isNextDisabled, onNext: onNext)
+                    }
                 }
                 .padding(.horizontal, CreateWorkspaceFormStyle.pagePadding)
                 .padding(.top, CreateWorkspaceFormStyle.rowSpacing)

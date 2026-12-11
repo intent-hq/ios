@@ -13,19 +13,26 @@ nonisolated final class CreateWorkspaceSelectionUITests: XCTestCase {
         app.openHomeAction("workspace")
         let title = app.staticTexts["creation.repositoryTitle"]
         XCTAssertTrue(title.appears(timeout: Self.elementTimeout))
-        let next = app.buttons["Next"]
-        XCTAssertFalse(next.isEnabled)
+        XCTAssertFalse(app.buttons["Next"].exists)
         let repository = app.buttons["creation.repository.nova-labs/console"]
         XCTAssertTrue(repository.appears(timeout: Self.elementTimeout))
+        attachEvidence(in: app, name: "repository-picker")
         repository.tap()
+        checkBranchStep(in: app, repository: "nova-labs/console")
+        app.buttons["creation.branch.feature/docs"].tap()
+        app.buttons["creation.branchBack"].tap()
+        XCTAssertTrue(repository.appears(timeout: Self.elementTimeout))
         XCTAssertTrue(repository.isSelected)
-        XCTAssertTrue(next.isEnabled)
+        repository.tap()
+        checkBranchStep(in: app, repository: "nova-labs/console", branch: "feature/docs")
+        app.buttons["creation.branchBack"].tap()
+        XCTAssertTrue(repository.appears(timeout: Self.elementTimeout))
 
         selectRepositoryThroughSearch(in: app, previous: repository)
         selectRemoteRepository(in: app, previous: repository)
         let close = app.buttons["creation.close"]
         XCTAssertTrue(close.appears(timeout: Self.elementTimeout))
-        XCTAssertTrue(next.isHittable)
+        XCTAssertFalse(app.buttons["Next"].exists)
         XCTAssertEqual(close.label, "Close")
         XCTAssertTrue(close.isHittable)
         close.tap()
@@ -52,7 +59,10 @@ nonisolated final class CreateWorkspaceSelectionUITests: XCTestCase {
         XCTAssertTrue(previous.disappears(timeout: Self.elementTimeout))
         XCTAssertTrue(docs.isHittable)
         attachEvidence(in: app, name: "repository-search-results")
-        selectResult(docs, in: app, previous: previous)
+        docs.tap()
+        checkBranchStep(in: app, repository: "nova-labs/docs")
+        attachEvidence(in: app, name: "repository-branches")
+        returnToPicker(in: app, selected: docs, previous: previous)
         attachEvidence(in: app, name: "repository-selected")
         app.buttons["creation.repositorySearch.open"].tap()
         XCTAssertTrue(search.appears(timeout: Self.elementTimeout))
@@ -62,7 +72,9 @@ nonisolated final class CreateWorkspaceSelectionUITests: XCTestCase {
         app.buttons["creation.repositorySearch.clear"].tap()
         XCTAssertTrue(previous.appears(timeout: Self.elementTimeout))
         XCTAssertTrue(docs.isSelected)
-        selectResult(docs, in: app, previous: previous)
+        docs.tap()
+        checkBranchStep(in: app, repository: "nova-labs/docs")
+        returnToPicker(in: app, selected: docs, previous: previous)
         app.buttons["creation.repositorySearch.open"].tap()
         checkSearchCancellation(in: app, prefix: "creation.repositorySearch", placeholder: "Search repositories", result: previous)
         XCTAssertTrue(docs.isSelected)
@@ -75,22 +87,35 @@ nonisolated final class CreateWorkspaceSelectionUITests: XCTestCase {
         app.buttons["creation.repositorySearch.open"].tap()
         app.textFields["creation.repositorySearch.field"].typeText("archive")
         XCTAssertTrue(remote.appears(timeout: Self.elementTimeout))
-        selectResult(remote, in: app, previous: previous)
+        remote.tap()
+        checkBranchStep(in: app, repository: "nova-labs/archive")
+        returnToPicker(in: app, selected: remote, previous: previous)
         attachEvidence(in: app, name: "repository-remote-selected")
     }
 
     @MainActor
-    private func selectResult(_ result: XCUIElement, in app: XCUIApplication, previous: XCUIElement) {
-        result.tap()
+    private func checkBranchStep(in app: XCUIApplication, repository: String, branch: String = "main") {
+        XCTAssertTrue(app.staticTexts["creation.branchTitle"].appears(timeout: Self.elementTimeout))
         XCTAssertTrue(app.textFields["creation.repositorySearch.field"].disappears(timeout: Self.elementTimeout))
         XCTAssertTrue(app.keyboards.firstMatch.disappears(timeout: Self.elementTimeout))
+        let selected = app.buttons["creation.branch.\(branch)"]
+        XCTAssertTrue(selected.appears(timeout: Self.elementTimeout))
+        XCTAssertTrue(selected.isSelected)
+        let source = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", repository, repository)
+        XCTAssertTrue(app.descendants(matching: .any).matching(source).firstMatch.exists)
+        XCTAssertTrue(app.buttons["Next"].isHittable)
+        XCTAssertTrue(app.buttons["Next"].isEnabled)
+    }
+
+    @MainActor
+    private func returnToPicker(in app: XCUIApplication, selected result: XCUIElement, previous: XCUIElement) {
+        app.buttons["creation.branchBack"].tap()
         XCTAssertTrue(previous.appears(timeout: Self.elementTimeout))
         XCTAssertFalse(previous.isSelected)
         XCTAssertTrue(result.isSelected)
         XCTAssertTrue(result.isHittable)
         XCTAssertLessThan(result.frame.minY, previous.frame.minY)
-        XCTAssertTrue(app.buttons["Next"].isHittable)
-        XCTAssertTrue(app.buttons["Next"].isEnabled)
+        XCTAssertFalse(app.buttons["Next"].exists)
     }
 }
 
