@@ -11,6 +11,7 @@ struct WorkspaceListView: View {
     @Environment(\.openAgentHistory) private var openAgentHistory
     @Environment(\.workspaceUsesVerticalBar) private var usesVerticalBar
     @Environment(\.workspaceVerticalBarEdge) private var verticalBarEdge
+    @Environment(\.floatingLaunch) private var floatingLaunch
     private let workspaceStore: WorkspaceStore
     @State private var viewModel: WorkspaceListViewModel
     @State private var presentation = WorkspaceChromePresentation.none
@@ -22,6 +23,7 @@ struct WorkspaceListView: View {
     @State private var isFilterPinned = false
     @State private var pageHeaderHeight: CGFloat = 0
     @AppStorage("workspaceList.content") private var listContent: WorkspaceListContentKind = .workspaces
+    @State private var sessionContent: WorkspaceListContentKind?
     @AppStorage("pullRequests.filter") private var pullRequestFilter: PullRequestListStore.Filter = .created
     @AppStorage("pullRequests.groupsByProject") private var groupsPullRequestsByProject = false
     @State private var showsClosedPullRequests = false
@@ -72,8 +74,11 @@ struct WorkspaceListView: View {
         }
         .modifier(WorkspaceActionLauncher(
             isSearching: isSearching,
-            onWorkspaces: showsPullRequests ? { listContent = .workspaces } : nil,
-            onPullRequests: showsPullRequests ? nil : { listContent = .pullRequests },
+            hiddenActions: indexHiddenActions,
+            createAction: indexCreateAction,
+            onWorkspaces: usesIndexMenus || content != .workspaces ? { show(.workspaces) } : nil,
+            onAssistant: usesIndexMenus ? { show(.assistant) } : nil,
+            onPullRequests: usesIndexMenus || content != .pullRequests ? { show(.pullRequests) } : nil,
             onCreateWorkspace: createWorkspace
         ) {
             presentation.setPresenting(.connections, true)
@@ -140,7 +145,7 @@ struct WorkspaceListView: View {
                 Section {
                     workspaceContent
                 } header: {
-                    if !isSearching {
+                    if !isSearching, !showsAssistant {
                         filterBar
                         .modifier(WorkspaceListDuoLeadingInset())
                         .background(Constants.WorkspaceList.canvas(for: colorScheme))
@@ -174,7 +179,9 @@ struct WorkspaceListView: View {
             }
         }
         .refreshable {
-            if showsPullRequests {
+            if showsAssistant {
+                await session.assistantStore.refresh()
+            } else if showsPullRequests {
                 await session.pullRequestListStore.load(pullRequestQuery)
             } else {
                 await workspaceStore.fetchAll()
@@ -184,13 +191,18 @@ struct WorkspaceListView: View {
             guard showsPullRequests else { return }
             await PullRequestListContent.sync(session.pullRequestListStore, to: pullRequestQuery)
         }
+        .task(id: showsAssistant) {
+            if showsAssistant { await session.assistantStore.refresh() }
+        }
         .onChange(of: listContent) { _, _ in
             searchFocused = false
             isSearching = false
             revealedSwipeTarget = nil
         }
         .overlay {
-            if !showsPullRequests, viewModel.filteredWorkspaces.isEmpty,
+            if showsAssistant {
+                assistantEmptyState
+            } else if !showsPullRequests, viewModel.filteredWorkspaces.isEmpty,
                !(viewModel.isLoading && viewModel.workspaces.isEmpty) {
                 if let message = viewModel.loadFailureMessage {
                     LoadFailureView(subject: "Workspaces", message: message, identifier: "workspaceList") {
@@ -203,6 +215,18 @@ struct WorkspaceListView: View {
                 }
             }
         }
+        .overlay(alignment: .bottom) {
+            if usesIndexMenus, !isSearching { indexBottomFade }
+        }
+    }
+
+    private var indexBottomFade: some View {
+        let canvas = Constants.WorkspaceList.canvas(for: colorScheme)
+        return LinearGradient(colors: [canvas.opacity(0), canvas], startPoint: .top, endPoint: .bottom)
+            .frame(height: AssistantLaunchButton.scrollClearance)
+            .ignoresSafeArea(.container, edges: .bottom)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     private func prepareConnectionSwitcher() {
@@ -306,6 +330,7 @@ private struct WorkspaceListDuoLeadingInset: ViewModifier {
 private extension WorkspaceListView {
     var titleBottomSpacing: CGFloat {
         if isSearching { return Constants.WorkspaceList.searchTitleSpacing }
+        if showsAssistant { return Constants.WorkspaceList.titleBottomSpacing - Constants.WorkspaceRow.spaciousPadding }
         return usesVerticalBar ? Constants.WorkspaceList.pageInset : Constants.WorkspaceList.titleBottomSpacing
     }
 
@@ -315,7 +340,7 @@ private extension WorkspaceListView {
         let font = CTFontCreateWithName(face.rawValue as CFString, isSearching ? compactHeadingSize : headingSize, nil)
         return HStack {
             WorkspaceTextTrimLayout(capHeight: CTFontGetCapHeight(font)) {
-                Text(showsPullRequests ? "Pull requests" : "Workspaces")
+                Text(pageTitle)
                     .interFont(style)
                     .tracking(isSearching ? compactHeadingTracking : headingTracking)
                     .fixedSize(horizontal: false, vertical: true)
@@ -326,12 +351,12 @@ private extension WorkspaceListView {
                     }
             }
             Spacer(minLength: 0)
-            if isSearching, !usesVerticalBar { pageMenu } else if !usesVerticalBar {
+            if isSearching, showsHeaderMenu { pageMenu } else if showsHeaderMenu {
                 Color.clear.frame(width: Constants.Accessibility.minimumTapTarget, height: 0)
             }
         }
         .overlay(alignment: .trailing) {
-            if !isSearching, !usesVerticalBar { pageMenu }
+            if !isSearching, showsHeaderMenu { pageMenu }
         }
         .padding(.top, isSearching ? Constants.WorkspaceList.searchTitleSpacing : Constants.WorkspaceList.titleTopSpacing)
         .padding(.bottom, titleBottomSpacing)
@@ -364,7 +389,81 @@ private extension WorkspaceListView {
         )
     }
 
-    var showsPullRequests: Bool { listContent == .pullRequests }
+    var usesIndexMenus: Bool { floatingLaunch != nil }
+    var showsHeaderMenu: Bool { !usesVerticalBar && !usesIndexMenus }
+
+    var content: WorkspaceListContentKind {
+        if sessionContent == .assistant, usesIndexMenus, coordinator.canUseAssistant { return .assistant }
+        return listContent == .assistant ? .workspaces : listContent
+    }
+
+    func show(_ kind: WorkspaceListContentKind) {
+        if kind == .assistant {
+            sessionContent = .assistant
+        } else {
+            sessionContent = nil
+            listContent = kind
+        }
+    }
+
+    var showsPullRequests: Bool { content == .pullRequests }
+    var showsAssistant: Bool { content == .assistant }
+
+    var pageTitle: String {
+        switch content {
+        case .assistant: "Assistant"
+        case .pullRequests: "Pull requests"
+        case .workspaces: "Workspaces"
+        }
+    }
+
+    var indexHiddenActions: Set<HomeActionTiles.Action> {
+        guard usesIndexMenus else { return [] }
+        return [.workspace, .appearance]
+    }
+
+    var indexCreateAction: FloatingCreateAction? {
+        guard usesIndexMenus else { return nil }
+        if showsAssistant {
+            let store = session.assistantStore
+            return FloatingCreateAction(
+                label: "New chat",
+                identifier: "assistant.create",
+                isEnabled: !store.isCreating && store.hasLoaded,
+                perform: createAssistantThread
+            )
+        }
+        return FloatingCreateAction(
+            label: "New workspace",
+            identifier: "workspaces.create",
+            isEnabled: coordinator.canCreateWorkspace,
+            perform: createWorkspace
+        )
+    }
+
+    func createAssistantThread() {
+        Task {
+            if let id = await session.assistantStore.createThread() {
+                coordinator.onSelectAssistant(agentId: id)
+            }
+        }
+    }
+
+    @ViewBuilder var assistantEmptyState: some View {
+        let store = session.assistantStore
+        if store.threads.isEmpty {
+            if store.isLoading || !store.hasLoaded {
+                ProgressView()
+                    .accessibilityIdentifier("assistant.list.loading")
+            } else if store.errorMessage == nil {
+                Button("New chat", action: createAssistantThread)
+                    .buttonStyle(IntentButtonStyle(variant: .muted))
+                    .disabled(store.isCreating)
+                    .disabledWhileReadOnly()
+                    .accessibilityIdentifier("assistant.list.empty.create")
+            }
+        }
+    }
 
     var pullRequestQuery: PullRequestListStore.Query {
         PullRequestListStore.Query(
@@ -413,7 +512,14 @@ private extension WorkspaceListView {
 
 private extension WorkspaceListView {
     @ViewBuilder var workspaceContent: some View {
-        if showsPullRequests {
+        if showsAssistant {
+            if let error = session.assistantStore.errorMessage {
+                AssistantErrorBanner(error: error) { Task { await session.assistantStore.refresh() } }
+            }
+            AssistantThreadList(store: session.assistantStore) { id in
+                coordinator.onSelectAssistant(agentId: id)
+            }
+        } else if showsPullRequests {
             PullRequestListContent(
                 store: session.pullRequestListStore,
                 query: pullRequestQuery,

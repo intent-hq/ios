@@ -1,6 +1,7 @@
 import SwiftUI
 
 nonisolated enum WorkspaceListContentKind: String {
+    case assistant
     case pullRequests
     case workspaces
 }

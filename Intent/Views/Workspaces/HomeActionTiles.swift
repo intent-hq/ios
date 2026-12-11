@@ -4,22 +4,28 @@ import SwiftUI
 struct HomeActionTiles: View {
     enum Action: String, CaseIterable {
         case assistant
-        case workspace
         case workspaces
+        case workspace
         case pullRequests
         case connections
         case appearance
         case settings
     }
 
-    let connectionCount: Int
+    enum AssistantTile {
+        case chat
+        case hidden
+        case page
+    }
+
     let appearance: String
     let themePreference: String
     let onSelect: (Action) -> Void
     var allowsWorkspaceCreation = true
-    var allowsAssistant = true
+    var assistant = AssistantTile.chat
     var showsWorkspaceList = false
     var showsPullRequests = false
+    var hiddenActions: Set<Action> = []
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.workspaceUsesVerticalBar) private var usesVerticalBar
@@ -42,9 +48,6 @@ struct HomeActionTiles: View {
         static let cornerRadius: CGFloat = 20
         static let iconSize: CGFloat = 24
         static let iconOpacity = 0.3
-        static let badgeInset: CGFloat = 2
-        static let badgeBorderWidth: CGFloat = 2
-        static let badgeClearance: CGFloat = 2
     }
 
     var body: some View {
@@ -122,8 +125,9 @@ struct HomeActionTiles: View {
 
     private var actions: [Action] {
         Action.allCases.filter { action in
-            (action != .workspace || allowsWorkspaceCreation) && (action != .assistant || allowsAssistant)
+            (action != .workspace || allowsWorkspaceCreation) && (action != .assistant || assistant != .hidden)
                 && (action != .workspaces || showsWorkspaceList) && (action != .pullRequests || showsPullRequests)
+                && !hiddenActions.contains(action)
         }
     }
 
@@ -192,22 +196,6 @@ struct HomeActionTiles: View {
                 .resizable()
                 .scaledToFit()
                 .foregroundStyle(iconColor)
-                .overlay(alignment: .topTrailing) {
-                    if action == .connections, connectionCount > 0 {
-                        Text(connectionCount.formatted())
-                            .font(.caption2.bold())
-                            .foregroundStyle(.black)
-                            .padding(Layout.badgeInset)
-                            .background(Color(.assistantAccent), in: Capsule())
-                            .overlay {
-                                Capsule()
-                                    .stroke(Constants.WorkspaceList.controlSurface(for: colorScheme), lineWidth: Layout.badgeBorderWidth)
-                                    .padding(-Layout.badgeBorderWidth / 2)
-                            }
-                            .alignmentGuide(.top) { $0.height / 2 + Layout.badgeClearance }
-                            .alignmentGuide(.trailing) { $0.width / 2 - Layout.badgeClearance }
-                    }
-                }
                 .accessibilityHidden(true)
         }
     }
@@ -218,11 +206,11 @@ struct HomeActionTiles: View {
 
     private func title(_ action: Action) -> String {
         switch action {
-        case .assistant: "Chat With\nAssistant"
+        case .assistant: assistant == .page ? "Assistant" : "Chat With\nAssistant"
         case .workspaces: "Workspaces"
-        case .pullRequests: "Pull\nRequests"
+        case .pullRequests: "Pull Requests"
         case .workspace: "New\nWorkspace"
-        case .connections: "Connections:\n\(connectionCount) \(connectionCount == 1 ? "Device" : "Devices")"
+        case .connections: "Connections"
         case .appearance: "Appearance:\n\(appearance)"
         case .settings: "Settings"
         }

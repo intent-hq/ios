@@ -110,6 +110,7 @@ private struct SettingsContent: View {
             showLogOffConfirmation = true
         }
         SettingsPairingSection(onScanQR: onScanQR, onManualPairing: onManualPairing)
+        SettingsSection(title: "Appearance") { SettingsAppearancePicker() }
         #if os(iOS)
         SettingsSection(title: "Notifications") {
             SettingsLiveActivityRow()
