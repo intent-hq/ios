@@ -93,6 +93,9 @@ extension XCUIApplication {
         let thread = firstAssistantThreadRow()
         XCTAssertTrue(thread.appears(timeout: HomeActionMenuTestSupport.timeout), file: file, line: line)
         thread.tap()
+        if !thread.wait(for: \.isHittable, toEqual: false, timeout: HomeActionMenuTestSupport.indexProbe) {
+            thread.tap()
+        }
     }
 
     @MainActor
