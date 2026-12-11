@@ -54,5 +54,5 @@ IntentUITests/AssistantNavigationUITests/testWorkspaceBlockOpensWorkspaceOvervie
 IntentUITests/AssistantProposalUITests/testDismissProposal # shard: 2
 
 # Home menu and settings
-IntentUITests/HomeActionMenuUITests/testConnectionsTileOpensScreenAndAppearanceTileCyclesTheme # shard: 2
+IntentUITests/HomeActionMenuUITests/testIndexMenuSwitchesSectionsWithoutAppearanceTile # shard: 2
 IntentUITests/SettingsUITests/testPairingCancellationAndAcknowledgementsReturnToSettings # shard: 2

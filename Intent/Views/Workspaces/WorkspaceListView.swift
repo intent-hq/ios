@@ -419,7 +419,7 @@ private extension WorkspaceListView {
 
     var indexHiddenActions: Set<HomeActionTiles.Action> {
         guard usesIndexMenus else { return [] }
-        return showsAssistant ? [.workspace, .assistant] : [.workspace]
+        return showsAssistant ? [.workspace, .assistant, .appearance] : [.workspace, .appearance]
     }
 
     var indexCreateAction: FloatingCreateAction? {
