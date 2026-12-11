@@ -56,3 +56,4 @@ IntentUITests/AssistantProposalUITests/testDismissProposal # shard: 2
 # Home menu and settings
 IntentUITests/HomeActionMenuUITests/testIndexMenuSwitchesSectionsWithoutAppearanceTile # shard: 2
 IntentUITests/SettingsUITests/testPairingCancellationAndAcknowledgementsReturnToSettings # shard: 2
+IntentUITests/SettingsUITests/testAppearancePickerSwitchesTheTheme # shard: 2

@@ -49,11 +49,16 @@ extension XCUIApplication {
     @MainActor
     func renderedHomeActionIsDark(_ action: String) throws -> Bool {
         let tile = buttons["intent.menu.\(action)"]
+        return try renderedIsDark(at: CGPoint(x: tile.frame.midX, y: tile.frame.midY))
+    }
+
+    @MainActor
+    func renderedIsDark(at point: CGPoint) throws -> Bool {
         let image = try XCTUnwrap(screenshot().image.cgImage)
         let scale = CGFloat(image.width) / frame.width
         let region = CGRect(
-            x: (tile.frame.midX - frame.minX) * scale,
-            y: (tile.frame.midY - frame.minY) * scale,
+            x: (point.x - frame.minX) * scale,
+            y: (point.y - frame.minY) * scale,
             width: 1,
             height: 1
         )

@@ -9,6 +9,8 @@ struct WorkspaceSearchBar<Mode: RawRepresentable & CaseIterable & Hashable>: Vie
     var horizontalPadding: CGFloat = Constants.WorkspaceList.pickerHorizontalPadding
     var isCompact = false
     var isSidebar = false
+    var showsSearch = true
+    var surfaceColor: Color?
     var identifierPrefix = "workspaces.viewMode"
     var accessibilityTitle: LocalizedStringKey = "Workspace view"
     var searchLabel: LocalizedStringKey = "Search workspaces"
@@ -28,7 +30,7 @@ struct WorkspaceSearchBar<Mode: RawRepresentable & CaseIterable & Hashable>: Vie
             HStack(spacing: Constants.WorkspaceSearch.contentSpacing) {
                 viewModeSwitcher
 
-                if !isSidebar {
+                if !isSidebar, showsSearch {
                     WorkspaceSearchButton(isSearching: $isSearching, height: controlHeight, label: searchLabel, visionWorkspaceHover: true)
                 }
             }
@@ -67,7 +69,7 @@ struct WorkspaceSearchBar<Mode: RawRepresentable & CaseIterable & Hashable>: Vie
                 .matchedGeometryEffect(id: viewMode, in: selectionAnimation, isSource: false)
         }
         .padding(segmentInset)
-        .background { if !isSidebar { WorkspaceSearchSurface() } }
+        .background { if !isSidebar { WorkspaceSearchSurface(color: surfaceColor) } }
         .animation(reduceMotion ? nil : .snappy(duration: WorkspaceSearchBarStyle.selectionAnimationDuration), value: viewMode)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(accessibilityTitle)
