@@ -4,8 +4,8 @@ import SwiftUI
 struct HomeActionTiles: View {
     enum Action: String, CaseIterable {
         case assistant
-        case workspace
         case workspaces
+        case workspace
         case pullRequests
         case connections
         case appearance
@@ -228,7 +228,7 @@ struct HomeActionTiles: View {
         switch action {
         case .assistant: assistant == .page ? "Assistant" : "Chat With\nAssistant"
         case .workspaces: "Workspaces"
-        case .pullRequests: "Pull\nRequests"
+        case .pullRequests: "Pull Requests"
         case .workspace: "New\nWorkspace"
         case .connections: "Connections:\n\(connectionCount) \(connectionCount == 1 ? "Device" : "Devices")"
         case .appearance: "Appearance:\n\(appearance)"

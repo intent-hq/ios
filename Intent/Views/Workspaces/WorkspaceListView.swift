@@ -76,9 +76,9 @@ struct WorkspaceListView: View {
             isSearching: isSearching,
             hiddenActions: indexHiddenActions,
             createAction: indexCreateAction,
-            onWorkspaces: content == .workspaces ? nil : { show(.workspaces) },
+            onWorkspaces: usesIndexMenus || content != .workspaces ? { show(.workspaces) } : nil,
             onAssistant: usesIndexMenus ? { show(.assistant) } : nil,
-            onPullRequests: content == .pullRequests ? nil : { show(.pullRequests) },
+            onPullRequests: usesIndexMenus || content != .pullRequests ? { show(.pullRequests) } : nil,
             onCreateWorkspace: createWorkspace
         ) {
             presentation.setPresenting(.connections, true)
@@ -419,7 +419,7 @@ private extension WorkspaceListView {
 
     var indexHiddenActions: Set<HomeActionTiles.Action> {
         guard usesIndexMenus else { return [] }
-        return showsAssistant ? [.workspace, .assistant, .appearance] : [.workspace, .appearance]
+        return [.workspace, .appearance]
     }
 
     var indexCreateAction: FloatingCreateAction? {
