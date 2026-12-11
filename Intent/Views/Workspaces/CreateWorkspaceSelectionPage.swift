@@ -59,6 +59,9 @@ struct CreateWorkspaceSelectionPage<HeadingAction: View, LeadingAction: View, Co
     var body: some View {
         scrollView
         .environment(\.workspaceSelectionResultHeight, isSearching ? viewportHeight : 0)
+        .environment(\.dismissWorkspaceSearch, isSearching ? DismissWorkspaceSearchAction(
+            text: $searchText, isSearching: $isSearching, isFocused: $searchFocused, reduceMotion: reduceMotion
+        ) : nil)
         .overlay {
             if isLoading {
                 ProgressView()
@@ -149,11 +152,13 @@ struct CreateWorkspaceSelectionPage<HeadingAction: View, LeadingAction: View, Co
 
     private var bottomControls: some View {
         VStack(spacing: 0) {
-            if let onNext, !isSearching {
+            if !isSearching {
                 HStack {
                     leadingAction
                     Spacer()
-                    CreateWorkspaceNextButton(isDisabled: isNextDisabled, onNext: onNext)
+                    if let onNext {
+                        CreateWorkspaceNextButton(isDisabled: isNextDisabled, onNext: onNext)
+                    }
                 }
                 .padding(.horizontal, CreateWorkspaceFormStyle.pagePadding)
                 .padding(.top, CreateWorkspaceFormStyle.rowSpacing)
@@ -195,6 +200,7 @@ private struct CreateWorkspaceResultsOffset: PreferenceKey {
 
 extension EnvironmentValues {
     @Entry var workspaceSelectionResultHeight: CGFloat = 0
+    @Entry var dismissWorkspaceSearch: DismissWorkspaceSearchAction?
 }
 
 struct CreateWorkspaceSearchResults<Content: View>: View {

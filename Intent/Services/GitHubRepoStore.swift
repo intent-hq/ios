@@ -22,6 +22,11 @@ enum GitHubRepoSearchOutcome {
         case loadingCold
     }
 
+    struct BranchCacheEntry {
+        var state: GitHubBranchLoadState
+        let updatedAt = Date()
+    }
+
     private(set) var authState: AuthState = .unknown
     private(set) var cacheState: CacheState = .cold
     private var activeSearchCount = 0
@@ -32,7 +37,7 @@ enum GitHubRepoSearchOutcome {
     }
     var recentRepos: [GitHubRepo] = []
     var ownRepos: [GitHubRepo] = []
-    var branchStates: [String: GitHubBranchLoadState] = [:]
+    var branchCache: [String: BranchCacheEntry] = [:]
     var isLoading: Bool { cacheState == .loadingCold || activeSearchCount > 0 }
     var lastError: String?
     var hasCheckedAuth: Bool { authState != .unknown }
@@ -51,7 +56,7 @@ enum GitHubRepoSearchOutcome {
     @ObservationIgnored var latestBranchPaintTask: Task<Void, Never>?
     private(set) var loadGeneration = 0
     private var hasAttemptedLoad: Bool {
-        cacheState != .cold || !branchStates.isEmpty || !branchLoadTasks.isEmpty
+        cacheState != .cold || !branchCache.isEmpty || !branchLoadTasks.isEmpty
     }
     @ObservationIgnored var branchLoadTasks: [String: Task<GitHubBranchListing, Error>] = [:]
     @ObservationIgnored var warmedRepos: Set<String> = []
@@ -79,6 +84,18 @@ enum GitHubRepoSearchOutcome {
 
     // MARK: - Cache
 
+    static func isFreshForPicker(_ updatedAt: Date, now: Date) -> Bool {
+        let lifetime: TimeInterval = 60
+        return (0..<lifetime).contains(now.timeIntervalSince(updatedAt))
+    }
+
+    func loadPickerRepositories(now: Date = Date()) async {
+        if isConfigured, !ownRepos.isEmpty, let lastLoadedAt, Self.isFreshForPicker(lastLoadedAt, now: now) {
+            return
+        }
+        await loadIfNeeded()
+    }
+
     func loadIfNeeded(force: Bool = false) async {
         guard force || !hasLoaded else {
             startLoad(silent: true)
@@ -97,7 +114,7 @@ enum GitHubRepoSearchOutcome {
         authState = .unknown
         recentRepos = []
         ownRepos = []
-        branchStates = [:]
+        branchCache = [:]
         lastError = nil
     }
 

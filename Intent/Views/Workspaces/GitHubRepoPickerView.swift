@@ -3,9 +3,9 @@ import SwiftUI
 struct GitHubRepoPickerView: View {
     @ScaledMetric(relativeTo: .title) private var emptyStateIconSize: CGFloat = 48
     var store: GitHubRepoStore
-    @Binding var selectedRepo: GitHubRepo?
+    let selectedRepo: GitHubRepo?
     let onCreateRepository: () -> Void
-    let onNext: () -> Void
+    let onSelect: (GitHubRepo) -> Void
     let onClose: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
@@ -19,7 +19,7 @@ struct GitHubRepoPickerView: View {
 
     private var suggestions: GitHubRepoSuggestions.Sections {
         GitHubRepoSuggestions.merged(
-            recentRepos: store.recentRepos,
+            recentRepos: [selectedRepo].compactMap { $0 } + store.recentRepos,
             ownRepos: store.ownRepos,
             searchResults: searchResults,
             searchQuery: completedSearchQuery,
@@ -42,8 +42,6 @@ struct GitHubRepoPickerView: View {
             searchButtonShowsBackground: false,
             isSearchEnabled: store.hasCheckedAuth && store.isConfigured && !isInitiallyLoading,
             isLoading: isInitiallyLoading,
-            isNextDisabled: selectedRepo == nil,
-            onNext: onNext,
             headingAction: { newRepositoryButton },
             leadingAction: {
                 CreateWorkspaceNavigationButton(control: .close, identifier: "creation.close", onAction: onClose)
@@ -53,7 +51,7 @@ struct GitHubRepoPickerView: View {
             }
         )
         .task {
-            await store.loadIfNeeded()
+            await store.loadPickerRepositories()
         }
         .onChange(of: searchText) { _, newValue in
             scheduleSearch(for: newValue)
@@ -100,14 +98,18 @@ struct GitHubRepoPickerView: View {
             } else {
                 LazyVStack(alignment: .leading, spacing: CreateWorkspaceRepoStyle.sectionSpacing) {
                     if !sections.recents.isEmpty {
-                        GitHubRepoSection(title: "Recent", repos: sections.recents, selectedRepo: $selectedRepo)
+                        repoSection("Recent", repos: sections.recents)
                     }
                     if !sections.others.isEmpty {
-                        GitHubRepoSection(title: "More", repos: sections.others, selectedRepo: $selectedRepo)
+                        repoSection("More", repos: sections.others)
                     }
                 }
             }
         }
+    }
+
+    private func repoSection(_ title: LocalizedStringKey, repos: [GitHubRepo]) -> some View {
+        GitHubRepoSection(title: title, repos: repos, selectedRepo: selectedRepo, onSelect: onSelect)
     }
 
     @ViewBuilder
@@ -182,7 +184,9 @@ struct GitHubRepoPickerView: View {
 private struct GitHubRepoSection: View {
     let title: LocalizedStringKey
     let repos: [GitHubRepo]
-    @Binding var selectedRepo: GitHubRepo?
+    let selectedRepo: GitHubRepo?
+    let onSelect: (GitHubRepo) -> Void
+    @Environment(\.dismissWorkspaceSearch) private var dismissSearch
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -197,7 +201,8 @@ private struct GitHubRepoSection: View {
             LazyVStack(spacing: 0) {
                 ForEach(Array(repos.enumerated()), id: \.element.id) { index, repo in
                     GitHubRepoRow(repo: repo, isSelected: selectedRepo?.id == repo.id) {
-                        selectedRepo = repo
+                        dismissSearch?()
+                        onSelect(repo)
                     }
                     .overlay(alignment: .bottom) {
                         if index + 1 < repos.count,

@@ -3,6 +3,27 @@ import Foundation
 import Testing
 
 extension GitHubRepoStoreTests {
+    @Test func pickerReusesFreshBranchesOnlyForTheSameRepo() async throws {
+        let fake = FakeConnectionManager()
+        let store = GitHubRepoStore(connectionManager: fake)
+        let repo = try #require(GitHubRepo.parseRepo(makeRepoDict()))
+        let other = try #require(GitHubRepo.parseRepo(makeRepoDict(owner: "other")))
+        fake.responseMap["github.branches.list"] = ["branches": ["main"]]
+        await store.loadPickerBranches(for: repo)
+        fake.responseMap["github.branches.list"] = ["branches": ["main", "dev"]]
+        await store.loadPickerBranches(for: repo)
+        #expect(fake.paramsForMethod("github.branches.list").count == 1)
+        await store.loadPickerBranches(for: other)
+        #expect(store.cachedBranchListing(owner: other.owner, repo: other.name)?.branches == ["main", "dev"])
+        #expect(store.cachedBranchListing(owner: repo.owner, repo: repo.name)?.branches == ["main"])
+
+        await store.loadPickerBranches(for: repo, now: Date().addingTimeInterval(61))
+        #expect(store.cachedBranchListing(owner: repo.owner, repo: repo.name)?.branches == ["main", "dev"])
+        store.invalidate()
+        await store.loadPickerBranches(for: repo)
+        #expect(fake.paramsForMethod("github.branches.list").count == 4)
+    }
+
     // MARK: - fetchCachedBranches (github.branches.listCached)
 
     @Test func fetchCachedBranchesReadsListCached() async {

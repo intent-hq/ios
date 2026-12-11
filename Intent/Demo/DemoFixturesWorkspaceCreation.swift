@@ -20,6 +20,8 @@ extension DemoFixtures {
                     ["owner": "nova-labs", "name": "docs", "defaultBranch": "main"]
                 ]
             ]
+        case "github.repos.search" where params["query"] as? String == "archive":
+            return ["repos": [["owner": "nova-labs", "name": "archive", "defaultBranch": "main"]]]
         case "github.branches.list", "github.branches.listCached":
             return ["branches": ["main", "feature/docs"], "defaultBranch": "main"]
         default:
