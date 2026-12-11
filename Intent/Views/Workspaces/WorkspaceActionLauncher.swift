@@ -23,7 +23,6 @@ struct WorkspaceActionLauncher: ViewModifier {
     @AppStorage("appThemePreference") private var themePreference = "system"
     @Environment(\.floatingLaunch) private var floatingLaunch
     @State private var localOpen = false
-    @State private var connectionCount = 0
     @State private var overlayBottom: CGFloat = 0
     @State private var safeBottom: CGFloat = 0
 
@@ -50,7 +49,6 @@ struct WorkspaceActionLauncher: ViewModifier {
             }
         }
         .onChange(of: isOpen) { _, open in
-            if open { connectionCount = PersistenceManager.shared.loadConnections().count }
             HapticManager.impact(open ? .medium : .light)
         }
         .onAppear {
@@ -147,7 +145,6 @@ struct WorkspaceActionLauncher: ViewModifier {
             Spacer(minLength: 0)
             if isOpen {
                 HomeActionTiles(
-                    connectionCount: connectionCount,
                     appearance: appearanceTitle,
                     themePreference: themePreference,
                     onSelect: select,

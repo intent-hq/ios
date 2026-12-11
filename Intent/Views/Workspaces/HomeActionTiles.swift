@@ -18,7 +18,6 @@ struct HomeActionTiles: View {
         case page
     }
 
-    let connectionCount: Int
     let appearance: String
     let themePreference: String
     let onSelect: (Action) -> Void
@@ -49,9 +48,6 @@ struct HomeActionTiles: View {
         static let cornerRadius: CGFloat = 20
         static let iconSize: CGFloat = 24
         static let iconOpacity = 0.3
-        static let badgeInset: CGFloat = 2
-        static let badgeBorderWidth: CGFloat = 2
-        static let badgeClearance: CGFloat = 2
     }
 
     var body: some View {
@@ -200,22 +196,6 @@ struct HomeActionTiles: View {
                 .resizable()
                 .scaledToFit()
                 .foregroundStyle(iconColor)
-                .overlay(alignment: .topTrailing) {
-                    if action == .connections, connectionCount > 0 {
-                        Text(connectionCount.formatted())
-                            .font(.caption2.bold())
-                            .foregroundStyle(.black)
-                            .padding(Layout.badgeInset)
-                            .background(Color(.assistantAccent), in: Capsule())
-                            .overlay {
-                                Capsule()
-                                    .stroke(Constants.WorkspaceList.controlSurface(for: colorScheme), lineWidth: Layout.badgeBorderWidth)
-                                    .padding(-Layout.badgeBorderWidth / 2)
-                            }
-                            .alignmentGuide(.top) { $0.height / 2 + Layout.badgeClearance }
-                            .alignmentGuide(.trailing) { $0.width / 2 - Layout.badgeClearance }
-                    }
-                }
                 .accessibilityHidden(true)
         }
     }
@@ -230,7 +210,7 @@ struct HomeActionTiles: View {
         case .workspaces: "Workspaces"
         case .pullRequests: "Pull Requests"
         case .workspace: "New\nWorkspace"
-        case .connections: "Connections:\n\(connectionCount) \(connectionCount == 1 ? "Device" : "Devices")"
+        case .connections: "Connections"
         case .appearance: "Appearance:\n\(appearance)"
         case .settings: "Settings"
         }
