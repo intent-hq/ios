@@ -115,15 +115,13 @@ struct WorkspaceActionLauncher: ViewModifier {
 
     private func actionOverlay(bottomInset: CGFloat) -> some View {
         ZStack(alignment: Alignment(horizontal: controlAlignment, vertical: .bottom)) {
-            if isOpen {
-                Layout.shade
-                    .opacity(backdropOpacity)
-                    .ignoresSafeArea()
-                    .contentShape(Rectangle())
-                    .onTapGesture { setOpen(false) }
-                    .accessibilityHidden(true)
-                    .transition(.opacity)
-            }
+            Layout.shade
+                .opacity(isOpen ? backdropOpacity : 0)
+                .ignoresSafeArea()
+                .contentShape(Rectangle())
+                .onTapGesture { setOpen(false) }
+                .allowsHitTesting(isOpen)
+                .accessibilityHidden(true)
             if isEnabled, !isSearching {
                 actionControls
                     .modifier(FloatingLaunchBottomInset(isOpen: isOpen && !isHosted, safeBottom: safeBottom, extraInset: bottomInset))
