@@ -390,23 +390,24 @@ struct ProviderInfo: Identifiable, Equatable {
         "\(baseDisplayName) · \(profileName)"
     }
 
+    private static let knownDisplayNames: [String: String] = [
+        "auggie": "Auggie",
+        "claude-code": "Claude Code",
+        "codex": "Codex",
+        "opencode": "OpenCode",
+        "droid": "Droid",
+        "grok": "Grok",
+        "pi": "Pi",
+        "cursor": "Cursor",
+        "antigravity": "Antigravity",
+        "dsh": "DeepSeek Harness",
+        "cortex": "Cortex",
+        "unsloth": "Unsloth"
+    ]
+
     static func displayName(for id: String) -> String {
         let baseId = baseProviderId(for: id)
-        switch baseId {
-        case "auggie": return "Auggie"
-        case "claude-code": return "Claude Code"
-        case "codex": return "Codex"
-        case "opencode": return "OpenCode"
-        case "droid": return "Droid"
-        case "grok": return "Grok"
-        case "pi": return "Pi"
-        case "cursor": return "Cursor"
-        case "antigravity": return "Antigravity"
-        case "dsh": return "DeepSeek Harness"
-        case "cortex": return "Cortex"
-        case "unsloth": return "Unsloth"
-        default: return baseId.capitalized
-        }
+        return knownDisplayNames[baseId] ?? baseId.capitalized
     }
 }
 

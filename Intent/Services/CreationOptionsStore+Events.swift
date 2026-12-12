@@ -102,7 +102,7 @@ extension CreationOptionsStore {
         case "specialists:changed":
             specialistCatalog.invalidate(refresh: canRefresh)
         case "providers:profiles-changed":
-            handleProfilesChangedEvent(event["data"] as? [String: Any], canRefresh: canRefresh)
+            handleProfilesChangedEvent(event["data"] as? [String: Any] ?? [:], canRefresh: canRefresh)
         case "settings:changed":
             guard let data = event["data"] as? [String: Any],
                   let changes = data["changes"] as? [[String: Any]] else { return }
@@ -121,8 +121,8 @@ extension CreationOptionsStore {
         }
     }
 
-    private func handleProfilesChangedEvent(_ data: [String: Any]?, canRefresh: Bool) {
-        let change = data?["change"] as? String
+    private func handleProfilesChangedEvent(_ data: [String: Any], canRefresh: Bool) {
+        let change = data["change"] as? String
         guard change != "activation", change != "default-activation" else { return }
         workspaceProviderOptions.invalidate()
         if canRefresh, !creationConsumers.isEmpty || !modelConsumers.isEmpty {
@@ -132,16 +132,16 @@ extension CreationOptionsStore {
                 await workspaceProviderOptions.reloadIfNeeded()
             }
         }
-        let envChanged = data?["envChanged"] as? Bool ?? true
+        let envChanged = data["envChanged"] as? Bool ?? true
         switch change {
         case "default-updated":
-            guard envChanged, let baseId = data?["baseProviderId"] as? String else { return }
+            guard envChanged, let baseId = data["baseProviderId"] as? String else { return }
             modelCatalogs[baseId]?.invalidate(refresh: canRefresh)
         case "updated":
             guard envChanged else { return }
-            invalidateProfileModelCatalogs(profileId: data?["profileId"] as? String, canRefresh: canRefresh)
+            invalidateProfileModelCatalogs(profileId: data["profileId"] as? String, canRefresh: canRefresh)
         case "deleted":
-            invalidateProfileModelCatalogs(profileId: data?["profileId"] as? String, canRefresh: canRefresh)
+            invalidateProfileModelCatalogs(profileId: data["profileId"] as? String, canRefresh: canRefresh)
         default:
             break
         }
