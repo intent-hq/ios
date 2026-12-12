@@ -356,18 +356,43 @@ enum ProviderAuthentication: Equatable, ExpressibleByBooleanLiteral {
 struct ProviderInfo: Identifiable, Equatable {
     let id: String
     let authenticated: ProviderAuthentication
+    private let customDisplayName: String?
 
-    init(id: String, authenticated: ProviderAuthentication = .unknown) {
+    init(id: String, authenticated: ProviderAuthentication = .unknown, displayName: String? = nil) {
         self.id = id
         self.authenticated = authenticated
+        let trimmed = displayName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let trimmed, !trimmed.isEmpty, trimmed != Self.displayName(for: id) {
+            customDisplayName = trimmed
+        } else {
+            customDisplayName = nil
+        }
     }
 
     var isSelectable: Bool { authenticated != .signedOut }
 
-    var displayName: String { Self.displayName(for: id) }
+    var displayName: String { customDisplayName ?? Self.displayName(for: id) }
+
+    var hasCustomDisplayName: Bool { customDisplayName != nil }
+
+    static func isProfileReference(_ id: String?) -> Bool {
+        guard let id else { return false }
+        return id.contains("@")
+    }
+
+    static func baseProviderId(for id: String) -> String {
+        guard let separator = id.firstIndex(of: "@") else { return id }
+        let base = id[..<separator]
+        return base.isEmpty ? id : String(base)
+    }
+
+    static func profileDisplayName(baseDisplayName: String, profileName: String) -> String {
+        "\(baseDisplayName) · \(profileName)"
+    }
 
     static func displayName(for id: String) -> String {
-        switch id {
+        let baseId = baseProviderId(for: id)
+        switch baseId {
         case "auggie": return "Auggie"
         case "claude-code": return "Claude Code"
         case "codex": return "Codex"
@@ -375,7 +400,12 @@ struct ProviderInfo: Identifiable, Equatable {
         case "droid": return "Droid"
         case "grok": return "Grok"
         case "pi": return "Pi"
-        default: return id.capitalized
+        case "cursor": return "Cursor"
+        case "antigravity": return "Antigravity"
+        case "dsh": return "DeepSeek Harness"
+        case "cortex": return "Cortex"
+        case "unsloth": return "Unsloth"
+        default: return baseId.capitalized
         }
     }
 }

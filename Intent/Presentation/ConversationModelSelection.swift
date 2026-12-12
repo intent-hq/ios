@@ -23,8 +23,22 @@ import Observation
         guard case .loaded = providerOptions.state else { return [] }
         var providers = providerOptions.providers
         if let current = viewModel.modelProviderId {
-            providers.removeAll { $0.id == current }
-            providers.append(ProviderInfo(id: current))
+            if let index = providers.firstIndex(where: { $0.id == current }) {
+                if !providers[index].isSelectable {
+                    providers[index] = ProviderInfo(
+                        id: providers[index].id,
+                        authenticated: .unknown,
+                        displayName: providers[index].displayName
+                    )
+                }
+            } else {
+                let fallback = ProviderInfo(
+                    id: current,
+                    authenticated: .unknown,
+                    displayName: providerOptions.displayName(for: current)
+                )
+                providers.append(fallback)
+            }
         }
         return providers
     }

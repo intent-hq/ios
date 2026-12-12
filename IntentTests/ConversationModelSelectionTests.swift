@@ -209,3 +209,76 @@ struct ConversationModelSelectionTests {
         #expect(fixture.selection.models.map(\.id) == ["new-model"])
     }
 }
+
+extension ConversationModelSelectionTests {
+    private func profileFixture(agentProvider: String, profiles: [[String: Any]]) async -> Fixture {
+        let fake = FakeConnectionManager()
+        fake.responseMap["agent.get"] = ["agent": ["provider": agentProvider, "model": "shared-model"]]
+        fake.responseMap["providers.catalog"] = [
+            "providers": [
+                ["id": "codex", "displayName": "Codex", "visible": true, "canBeDisabled": true, "supportsProfiles": true]
+            ],
+            "profiles": profiles
+        ]
+        fake.responseMap["settings.get"] = ["path": "providers.enabled", "value": ["codex": true]]
+        fake.responseMap["host.providerAuthStatus"] = [
+            "providers": [
+                ["id": "codex", "authenticated": true],
+                ["id": "codex@p1", "authenticated": true],
+                ["id": "codex@p2", "authenticated": true]
+            ]
+        ]
+        fake.responseMap["models.list"] = ["models": [["id": "shared-model", "name": "Shared Model"]]]
+        fake.responseMap["agent.setModel"] = ["success": true]
+        let viewModel = ConversationViewModel(
+            agentId: "test-agent",
+            workspaceId: "test-workspace",
+            agentName: "Test",
+            connection: fake,
+            uploadService: AttachmentUploadService(connection: fake),
+            optionsStore: CreationOptionsStore(connectionManager: fake)
+        )
+        let selection = ConversationModelSelection(viewModel: viewModel)
+        await selection.load()
+        await selection.loadModels()
+        return Fixture(selection: selection, viewModel: viewModel, fake: fake)
+    }
+
+    @Test func profileSelectionPreservesOrderAndSwitchesBetweenSameBaseAccounts() async throws {
+        let fixture = await profileFixture(
+            agentProvider: "codex@p1",
+            profiles: [
+                ["id": "p1", "providerRef": "codex@p1", "baseProviderId": "codex", "name": "Work"],
+                ["id": "p2", "providerRef": "codex@p2", "baseProviderId": "codex", "name": "Personal"]
+            ]
+        )
+        #expect(fixture.selection.providers.map(\.id) == ["codex", "codex@p1", "codex@p2"])
+        #expect(fixture.selection.providers.map(\.displayName) == ["Codex · Default", "Codex · Work", "Codex · Personal"])
+        #expect(fixture.selection.provider?.displayName == "Codex · Work")
+
+        let personal = try #require(fixture.selection.providers.first { $0.id == "codex@p2" })
+        fixture.selection.selectProvider(personal)
+        await fixture.selection.loadModels()
+        fixture.selection.selectModel(fixture.selection.models.first)
+        #expect(fixture.selection.canSave)
+        #expect(await fixture.selection.save())
+        #expect(fixture.fake.paramsForMethod("models.list").last?["providerId"] as? String == "codex@p2")
+        #expect(fixture.fake.paramsForMethod("agent.setModel").first?["providerId"] as? String == "codex@p2")
+        #expect(fixture.viewModel.currentProviderId == "codex@p2")
+    }
+
+    @Test func removedProfileShowsReadablePlaceholderAndAllowsSwitchingToActiveProfile() async throws {
+        let fixture = await profileFixture(
+            agentProvider: "codex@removed",
+            profiles: [
+                ["id": "p1", "providerRef": "codex@p1", "baseProviderId": "codex", "name": "Work"]
+            ]
+        )
+        #expect(fixture.selection.provider?.displayName == "Codex · Removed profile")
+        let work = try #require(fixture.selection.providers.first { $0.id == "codex@p1" })
+        fixture.selection.selectProvider(work)
+        await fixture.selection.loadModels()
+        #expect(await fixture.selection.save())
+        #expect(fixture.fake.paramsForMethod("agent.setModel").first?["providerId"] as? String == "codex@p1")
+    }
+}
