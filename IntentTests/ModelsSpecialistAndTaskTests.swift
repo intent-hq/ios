@@ -354,7 +354,7 @@ extension ModelsTests {
             "id": "n2",
             "title": "Slim Visual",
             "contentPreview": "````ws-block:html\r\n<style>\r\n.bar { width: 50%; }",
-            "contentLength": 1_200
+            "contentLength": 1200
         ])
         #expect(truncatedSlim?.preview == "Interactive visual")
 
