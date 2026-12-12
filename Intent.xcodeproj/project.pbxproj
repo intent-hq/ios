@@ -122,6 +122,9 @@
 		};
 		EB655EDD2F669E6C00176730 /* IntentTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFolders = (
+				Fixtures,
+			);
 			path = IntentTests;
 			sourceTree = "<group>";
 		};
