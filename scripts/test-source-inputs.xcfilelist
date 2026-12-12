@@ -21,6 +21,7 @@ $(SRCROOT)/Intent/App/IPadShellView.swift
 $(SRCROOT)/Intent/App/IPadWorkspaceDetailView.swift
 $(SRCROOT)/Intent/App/IntentApp.swift
 $(SRCROOT)/Intent/App/NavigationDestinations.swift
+$(SRCROOT)/Intent/App/PullRequestWorkspaceRoute.swift
 $(SRCROOT)/Intent/App/RootCompactNavigationView.swift
 $(SRCROOT)/Intent/App/RootDetailContentView.swift
 $(SRCROOT)/Intent/App/RootNavigationState.swift

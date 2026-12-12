@@ -14,7 +14,13 @@ struct RootNavigationState {
         case presented
     }
 
+    enum WorkspaceHost: Equatable {
+        case list
+        case pullRequest
+    }
+
     var showingWorkspaceDetail = false
+    var workspaceHost: WorkspaceHost = .list
     var conversationPhase: ConversationPhase = .hidden
     var conversationTarget: ConversationDestinationView.Target?
     var compactNotePhase: CompactNotePhase = .hidden
@@ -53,6 +59,7 @@ struct RootNavigationState {
 
     mutating func reset() {
         if showingWorkspaceDetail { showingWorkspaceDetail = false }
+        if workspaceHost != .list { workspaceHost = .list }
         if conversationPhase != .hidden { conversationPhase = .hidden }
         if compactNotePhase != .hidden { compactNotePhase = .hidden }
         if !noteStack.isEmpty { noteStack = NavigationPath() }

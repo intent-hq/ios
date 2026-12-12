@@ -11,6 +11,7 @@ struct WorkspaceListView: View {
     @Environment(\.openAgentHistory) private var openAgentHistory
     @Environment(\.workspaceUsesVerticalBar) private var usesVerticalBar
     @Environment(\.workspaceVerticalBarEdge) private var verticalBarEdge
+    @Environment(\.pullRequestWorkspaceRoute) private var pullRequestWorkspaceRoute
     private let workspaceStore: WorkspaceStore
     @State private var viewModel: WorkspaceListViewModel
     @State private var presentation = WorkspaceChromePresentation.none
@@ -100,9 +101,14 @@ struct WorkspaceListView: View {
                 connection: session.connection,
                 linkedWorkspace: PullRequestListItem.linkedWorkspaces(viewModel.workspaces)[item.id]
             ) { workspaceId in
-                detailPullRequest = nil
-                coordinator.onSelectWorkspace(workspaceId)
+                if let pullRequestWorkspaceRoute {
+                    pullRequestWorkspaceRoute.open(workspaceId)
+                } else {
+                    detailPullRequest = nil
+                    coordinator.onSelectWorkspace(workspaceId)
+                }
             }
+            .pullRequestWorkspaceDestination(pullRequestWorkspaceRoute)
         }
         .sheet(isPresented: $presentation.presenting(.connections)) {
             ConnectionsView()

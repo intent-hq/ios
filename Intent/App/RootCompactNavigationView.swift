@@ -5,26 +5,8 @@ extension RootView {
     var compactNavigationView: some View {
         NavigationStack(path: $navigation.noteStack) {
             WorkspaceListView(workspaceStore: session.workspaceStore)
-                .navigationDestination(isPresented: $navigation.showingWorkspaceDetail) {
-                    if let workspaceId = coordinator.selectedWorkspaceId {
-                        WorkspaceDetailView(workspaceId: workspaceId, session: session, storesCache: coordinator.workspaceDetailStores)
-                            .pullRequestLinkRouting()
-                            .modifier(WorkspaceActionLauncherToolbar())
-                            #if os(iOS)
-                            .toolbar(sizeClass == .compact && !usesVerticalBar ? .hidden : .visible, for: .navigationBar)
-                            #else
-                            .toolbar(.visible, for: .navigationBar)
-                            #endif
-                            .navigationDestination(isPresented: $navigation.isShowingConversation) {
-                                conversationDestination
-                                    .pullRequestLinkRouting()
-                                    .modifier(WorkspaceActionLauncherToolbar())
-                            }
-                            .navigationDestination(isPresented: $navigation.isShowingCompactNoteDetail) {
-                                compactNoteDetail
-                            }
-                    }
-                }
+                .navigationDestination(isPresented: workspaceDetailPresented(in: .list)) { compactWorkspaceDetail }
+                .environment(\.pullRequestWorkspaceRoute, pullRequestWorkspaceRoute)
         }
         .onAppear {
             syncNavigationState()
@@ -52,6 +34,7 @@ extension RootView {
                     }
                 }
             } else {
+                navigation.workspaceHost = .list
                 switch coordinator.currentScreen {
                 case .workspaceDetail, .agentConversation, .noteDetail:
                     coordinator.onBackToWorkspaceList()
@@ -69,6 +52,46 @@ extension RootView {
             if oldPhase == .presented, newPhase == .hidden, case .noteDetail = coordinator.currentScreen {
                 coordinator.onBackFromNote()
             }
+        }
+    }
+
+    @ViewBuilder
+    private var compactWorkspaceDetail: some View {
+        if let workspaceId = coordinator.selectedWorkspaceId {
+            WorkspaceDetailView(workspaceId: workspaceId, session: session, storesCache: coordinator.workspaceDetailStores)
+                .pullRequestLinkRouting()
+                .modifier(WorkspaceActionLauncherToolbar())
+                #if os(iOS)
+                .toolbar(sizeClass == .compact && !usesVerticalBar ? .hidden : .visible, for: .navigationBar)
+                #else
+                .toolbar(.visible, for: .navigationBar)
+                #endif
+                .navigationDestination(isPresented: $navigation.isShowingConversation) {
+                    conversationDestination
+                        .pullRequestLinkRouting()
+                        .modifier(WorkspaceActionLauncherToolbar())
+                }
+                .navigationDestination(isPresented: $navigation.isShowingCompactNoteDetail) {
+                    compactNoteDetail
+                }
+        }
+    }
+
+    private func workspaceDetailPresented(in host: RootNavigationState.WorkspaceHost) -> Binding<Bool> {
+        Binding {
+            navigation.showingWorkspaceDetail && navigation.workspaceHost == host
+        } set: { isPresented in
+            navigation.showingWorkspaceDetail = isPresented
+        }
+    }
+
+    private var pullRequestWorkspaceRoute: PullRequestWorkspaceRoute {
+        PullRequestWorkspaceRoute(
+            isPresented: workspaceDetailPresented(in: .pullRequest),
+            destination: AnyView(compactWorkspaceDetail)
+        ) { workspaceId in
+            navigation.workspaceHost = .pullRequest
+            coordinator.onSelectWorkspace(workspaceId)
         }
     }
 
