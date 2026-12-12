@@ -230,6 +230,15 @@ struct SpecialistPickerView: View {
         agentName = specialist.name
     }
 
+    private func submittedModel(for specialist: SpecialistInfo) -> ModelInfo? {
+        CreationSelectionPolicy.submittedModel(
+            selected: CreationSelectionPolicy.reconciledModel(current: selectedModel, models: models),
+            provider: selectedProvider,
+            specialist: specialist,
+            models: models
+        )
+    }
+
     private func createSelectedAgent() {
         if let specialist = selectedSpecialist {
             createAgentWithSpecialist(specialist)
@@ -248,12 +257,7 @@ struct SpecialistPickerView: View {
             do {
                 let selection = Self.buildCreateAgentSelection(
                     provider: selectedProvider,
-                    model: CreationSelectionPolicy.submittedModel(
-                        selected: CreationSelectionPolicy.reconciledModel(current: selectedModel, models: models),
-                        provider: selectedProvider,
-                        specialist: specialist,
-                        models: models
-                    )
+                    model: submittedModel(for: specialist)
                 )
                 let agent = try await agentStore.createAgent(
                     workspaceId: workspaceId,

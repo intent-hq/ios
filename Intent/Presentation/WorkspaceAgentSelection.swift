@@ -76,7 +76,8 @@ final class WorkspaceAgentSelection {
         } ?? (preferences == nil ? model : nil)
         model = CreationSelectionPolicy.initialModel(current: current, provider: provider, specialist: specialist, models: models)
         let levels = CreationSelectionPolicy.workspaceReasoningLevels(provider: provider, model: model, models: models)
-        reasoningEffort = CreationSelectionPolicy.reconciledReasoningEffort(current: preferences?.reasoningEffort, effortLevels: levels)
+        let remembered = preferences?.providerID == provider?.id ? preferences?.reasoningEffort : nil
+        reasoningEffort = CreationSelectionPolicy.reconciledReasoningEffort(current: remembered, effortLevels: levels)
     }
 
     func submittedModel(models: [ModelInfo]) -> ModelInfo? {
