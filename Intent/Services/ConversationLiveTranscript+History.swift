@@ -14,6 +14,16 @@ extension ConversationLiveTranscript {
             if generation == olderHistoryGeneration { isLoadingOlderMessages = false }
         }
         do {
+            if usesCondensedTimeline {
+                outcome = try await loadOlderCondensedMessages(
+                    using: commands,
+                    agentId: agentId,
+                    cursor: cursor,
+                    generation: generation,
+                    beforePrepend: beforePrepend
+                )
+                return
+            }
             let page = try await commands.fetchOlderMessages(
                 agentId: agentId, workspaceId: workspaceId, nextToken: cursor
             )
@@ -46,7 +56,7 @@ extension ConversationLiveTranscript {
         olderHistorySeeded = false
     }
 
-    private func invalidateOlderMessagesLoad() {
+    func invalidateOlderMessagesLoad() {
         olderHistoryGeneration &+= 1
         isLoadingOlderMessages = false
         olderMessagesError = nil

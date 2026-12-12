@@ -112,7 +112,7 @@ struct ConversationColumnView: View {
                 ConversationConnectionLoadingView(viewModel: viewModel, usesWorkspaceDesign: usesWorkspaceDesign)
                     .availableWhenReconnected(isMissing: true)
                     .zIndex(1)
-            } else if viewModel.filteredMessages.isEmpty {
+            } else if !viewModel.hasTranscriptContent {
                 ConversationEmptyView(viewModel: viewModel)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {

@@ -6,13 +6,46 @@ extension ConversationViewModel {
     var filteredMessages: [ConversationMessage] {
         store.messages
     }
-    var filteredMessageIDs: Set<String> { store.liveTranscript.messageIDs }
+    var supportsCondensedTimeline: Bool { store.supportsCondensedTimeline }
+    var isCondensedTimelineEnabled: Bool { store.isCondensedTimelineEnabled }
+    var usesCondensedTimeline: Bool { store.usesCondensedTimeline }
+    var condensedItems: [CondensedTimelineItem] { store.condensedItems }
+    var condensedController: CondensedTimelineController { store.condensedController }
+    var hasTranscriptContent: Bool {
+        usesCondensedTimeline ? !condensedItems.isEmpty : !filteredMessages.isEmpty
+    }
+    var transcriptRowIDs: [String] {
+        usesCondensedTimeline ? condensedItems.map(\.id) : filteredMessages.map(\.id)
+    }
+    var filteredMessageIDs: Set<String> {
+        usesCondensedTimeline ? Set(condensedItems.map(\.id)) : store.liveTranscript.messageIDs
+    }
     var isStreaming: Bool { store.isStreaming }
     var isLoading: Bool { store.isLoading }
     var showsLoadingState: Bool {
-        !agentNotFound && filteredMessages.isEmpty && (isLoading || !store.liveTranscript.chatSeeded)
+        !agentNotFound && !hasTranscriptContent && (isLoading || !store.liveTranscript.chatSeeded)
     }
     var loadingStage: ConversationLiveTranscript.LoadingStage { store.loadingStage }
+
+    func setCondensedTimelineEnabled(_ enabled: Bool) async {
+        await store.setCondensedTimelineEnabled(enabled)
+    }
+
+    func toggleCondensedGroup(_ item: CondensedUpdatesItem) async {
+        await store.toggleCondensedGroup(item)
+    }
+
+    func loadMoreCondensedGroupHeaders(_ item: CondensedUpdatesItem) async {
+        await store.loadMoreCondensedGroupHeaders(item)
+    }
+
+    func toggleCondensedRange(startSeq: Int, endSeq: Int) async {
+        await store.toggleCondensedRange(startSeq: startSeq, endSeq: endSeq)
+    }
+
+    func loadMoreCondensedRange(startSeq: Int, endSeq: Int) async {
+        await store.loadMoreCondensedRange(startSeq: startSeq, endSeq: endSeq)
+    }
 
     func retryNow() async {
         await store.retryNow()

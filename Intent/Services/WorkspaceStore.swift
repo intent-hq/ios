@@ -328,6 +328,8 @@ extension WorkspaceStore {
                     Task { await resnapshot() }
                 }
             }
+        case .timelineDelta:
+            break
         }
     }
 
