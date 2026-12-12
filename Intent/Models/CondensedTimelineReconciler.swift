@@ -13,6 +13,13 @@ nonisolated enum CondensedTimelineReconciler {
             items.map(\.endSeq).max()
         }
 
+        var latestSettledEndSeq: Int? {
+            items
+                .filter { !$0.isStreaming && !$0.id.hasPrefix("live-") }
+                .map(\.endSeq)
+                .max()
+        }
+
         var flattenedMessages: [ConversationMessage] {
             items.flatMap(\.allMessages)
         }
@@ -25,7 +32,8 @@ nonisolated enum CondensedTimelineReconciler {
     }
 
     static func applySnapshot(_ snapshot: CondensedTimelineSnapshot, to state: inout State) {
-        if snapshot.resumed, let replaceFromSeq = snapshot.replaceFromSeq, !state.items.isEmpty {
+        if snapshot.resumed, state.prevToken == nil,
+           let replaceFromSeq = snapshot.replaceFromSeq, !state.items.isEmpty {
             let syntheticDelta = CondensedTimelineDelta(
                 replaceFromSeq: replaceFromSeq,
                 items: snapshot.items,
@@ -89,6 +97,9 @@ nonisolated enum CondensedTimelineReconciler {
         to state: inout State,
         fallbackTimestamp: String
     ) -> LiveBlockOutcome {
+        guard state.prevToken == nil else {
+            return LiveBlockOutcome(applied: false, terminal: false, touchedUserMessageIds: [])
+        }
         var sawUpsert = false
         var sawTerminal = false
         var touchedUserIds: Set<String> = []

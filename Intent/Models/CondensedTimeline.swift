@@ -366,7 +366,6 @@ nonisolated struct CondensedTimelineDelta: Equatable {
 
 nonisolated enum CondensedTimelineParser {
     static func int(_ value: Any?) -> Int? {
-        if let integer = value as? Int { return integer }
         guard let number = ConnectionPrincipal.number(value),
               number.isFinite,
               number.rounded(.down) == number else { return nil }

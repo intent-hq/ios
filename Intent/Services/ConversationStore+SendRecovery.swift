@@ -89,7 +89,6 @@ extension ConversationStore {
     }
 
     private func appendOptimisticSend(_ attempt: ConversationSendAttempt) {
-        messages.removeAll { $0.id == attempt.id }
         let message = ConversationMessage(
             id: attempt.id,
             role: .user,
@@ -101,7 +100,7 @@ extension ConversationStore {
             response: Constants.Conversation.Sending.messageAppendSpringResponse,
             dampingFraction: Constants.Conversation.Sending.messageAppendSpringDamping
         )) {
-            messages.append(message)
+            liveTranscript.appendOptimisticMessage(message)
         }
     }
 
@@ -117,9 +116,9 @@ extension ConversationStore {
         sendAttempts[index].releaseConfirmedResources()
         if status == .queued {
             sendThinkingMessageIds.remove(messageId)
-            messages.removeAll { $0.id == messageId }
+            liveTranscript.removeOptimisticMessage(id: messageId)
         } else if let confirmedMessageId, confirmedMessageId != messageId {
-            messages.removeAll { $0.id == messageId }
+            liveTranscript.removeOptimisticMessage(id: messageId)
         }
     }
 
@@ -132,7 +131,7 @@ extension ConversationStore {
                 sendAttempts[index].confirmedMessageId = message.id
             }
             if message.id != attemptId {
-                messages.removeAll { $0.id == attemptId }
+                liveTranscript.removeOptimisticMessage(id: attemptId)
             }
         }
     }

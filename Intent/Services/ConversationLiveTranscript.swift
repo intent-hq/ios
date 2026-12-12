@@ -223,6 +223,7 @@ extension ConversationLiveTranscript {
         )
         guard shouldAcceptSnapshot(snapshotMessages, resumed: resumed) else { return }
         chatChannel = .live
+        condensed.activeTimelineMode = .raw
         incrementalDeltas = push.snapshotMeta?["deltaEncoding"] as? String == "incremental"
         snapshotPending = false
         chatExpectedSeq = push.seq + 1
@@ -254,7 +255,7 @@ extension ConversationLiveTranscript {
     }
 
     func shouldAcceptSnapshot(_ snapshotMessages: [ConversationMessage], resumed: Bool) -> Bool {
-        if !resumed, snapshotMessages.isEmpty, !messages.isEmpty {
+        if !resumed, snapshotMessages.isEmpty, hasTranscriptContent {
             if emptySnapshotRecoveryAttempts >= Self.maxEmptySnapshotRecoveryAttempts,
                !resnapshotInProgress {
                 AppLog.conversation.warning(

@@ -20,7 +20,7 @@ struct CondensedTimelineTests {
         #expect(lock["casesSha256"] as? String == digest)
     }
 
-    @Test func allContractFixtureCasesLoadAndContainExpectedBudgetCases() throws {
+    @Test func allContractFixtureCasesLoadAndValidateExpectedItems() throws {
         let doc = try #require(JSONSerialization.jsonObject(with: fixtureData(Self.casesPath)) as? [String: Any])
         #expect(doc["fixtureFormatVersion"] as? Int == 1)
         let rows = try #require(doc["cases"] as? [[String: Any]])
@@ -29,6 +29,32 @@ struct CondensedTimelineTests {
         #expect(ids.contains("oversized-authored-reply-omits-prefix"))
         #expect(ids.contains("oversized-timeline-delta-resets-tail-window"))
         #expect(ids.contains("partial-initial-page-fitting-delta-reconciles-cursor"))
+        for row in rows {
+            let expect = try #require(row["expect"] as? [String: Any])
+            let expectedItems = try #require(expect["items"] as? [[String: Any]])
+            #expect(!expectedItems.isEmpty)
+            for item in expectedItems {
+                let kind = try #require(item["kind"] as? String)
+                #expect(["request", "reply", "updates", "notice"].contains(kind))
+                #expect(CondensedTimelineParser.int(item["startSeq"]) != nil)
+                #expect(CondensedTimelineParser.int(item["endSeq"]) != nil)
+            }
+        }
+    }
+
+    @Test func parserRejectsBooleansAndDecodesInProgressMessages() throws {
+        #expect(CondensedTimelineParser.int(true) == nil)
+        #expect(CondensedTimelineParser.int(false) == nil)
+        #expect(CondensedTimelineParser.int(42) == 42)
+        let raw: [String: Any] = [
+            "id": "m-live",
+            "role": "assistant",
+            "timestamp": "2026-12-12T00:00:00Z",
+            "inProgress": true,
+            "contentBlocks": [["type": "text", "text": "Working"]]
+        ]
+        let decoded = try #require(ConversationMessage.parseMessage(raw))
+        #expect(decoded.isStreaming)
     }
 
     @Test func condensedTimelineCapabilityRequiresExactVersionOne() {
@@ -230,12 +256,21 @@ struct CondensedTimelineTests {
         }
         #expect(reply.messages.first?.contentBlocks.first?.resolvedText == "Hello world")
     }
+}
 
-    private static func makeSeededState() -> CondensedTimelineReconciler.State {
+private extension CondensedTimelineTests {
+    static let seedRequestSeq = 10
+    static let seedReplySeq = 11
+    static let seedTotalMessages = 12
+
+    static func makeSeededState() -> CondensedTimelineReconciler.State {
         var state = CondensedTimelineReconciler.State()
         let initial = CondensedTimelineSnapshot(
-            items: [makeRequestItem(id: "req-10", seq: 10), makeReplyItem(id: "rep-11", seq: 11)],
-            totalMessages: 12,
+            items: [
+                makeRequestItem(id: "req-10", seq: seedRequestSeq),
+                makeReplyItem(id: "rep-11", seq: seedReplySeq)
+            ],
+            totalMessages: seedTotalMessages,
             hasOlder: true,
             nextToken: "tok-before-10",
             resumed: false,
@@ -249,7 +284,7 @@ struct CondensedTimelineTests {
         return state
     }
 
-    private static func makeRequestItem(id: String, seq: Int) -> CondensedTimelineItem {
+    static func makeRequestItem(id: String, seq: Int) -> CondensedTimelineItem {
         .request(CondensedRequestItem(
             id: id,
             startSeq: seq,
@@ -264,7 +299,7 @@ struct CondensedTimelineTests {
         ))
     }
 
-    private static func makeReplyItem(
+    static func makeReplyItem(
         id: String,
         seq: Int,
         text: String = "Reply",
@@ -360,6 +395,48 @@ struct CondensedTimelineSubscriptionTests {
             #expect(loadedMessages.count == 1)
             #expect(loadedMessages.first?.id == "m-11")
         }
+    }
+
+    @Test @MainActor func retryRecoversFailedGroupHeadersWithoutCollapsing() async {
+        let connection = FakeConnectionManager()
+        let commands = ConversationCommands(connectionManager: connection)
+        let controller = CondensedTimelineController()
+        let updates = Self.sampleUpdatesItem()
+        connection.errorMap["agent.getCondensedGroup"] = URLError(.networkConnectionLost)
+
+        await controller.toggleGroup(updates, agentId: "agent-1", workspaceId: "ws-1", commands: commands)
+        #expect(controller.expandedGroupKeys.contains(updates.rangeKey))
+        if case .failed = controller.groupHeadersByKey[updates.rangeKey]?.status {
+        } else {
+            Issue.record("Expected failed status after network error")
+        }
+
+        connection.errorMap.removeValue(forKey: "agent.getCondensedGroup")
+        connection.responseQueueMap["agent.getCondensedGroup"] = [Self.sampleGroupResponses()[0]]
+        await controller.retryGroupHeaders(updates, agentId: "agent-1", workspaceId: "ws-1", commands: commands)
+        #expect(controller.expandedGroupKeys.contains(updates.rangeKey))
+        #expect(controller.groupHeadersByKey[updates.rangeKey]?.status == .idle)
+        #expect(controller.groupHeadersByKey[updates.rangeKey]?.sections.count == 1)
+    }
+
+    @Test @MainActor func agentSwitchResetsCondensedStateAndDoesNotLeakSinceSeq() async {
+        let connection = FakeConnectionManager()
+        connection.capabilities = ConnectionCapabilities(
+            protocolVersion: ProtocolFixtures.currentProtocolVersion,
+            scriptMonitorsVersion: nil,
+            scriptActiveListsVersion: nil,
+            condensedTimelineVersion: 1
+        )
+        connection.responseMap["chat.subscribe"] = ["subscriptionId": "sub-switch"]
+        let transcript = ConversationLiveTranscript(connectionManager: connection)
+        await transcript.subscribe(agentId: "agent-a", workspaceId: "ws-1")
+        transcript.condensed.state.items = [
+            .updates(Self.sampleUpdatesItem())
+        ]
+        await transcript.subscribe(agentId: "agent-b", workspaceId: "ws-1")
+        let secondParams = connection.paramsForMethod("chat.subscribe").last
+        #expect(secondParams?["sinceSeq"] == nil)
+        #expect(transcript.condensedItems.isEmpty)
     }
 
     private static func sampleUpdatesItem() -> CondensedUpdatesItem {

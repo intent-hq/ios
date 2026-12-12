@@ -38,6 +38,7 @@ final class CondensedTimelineController {
     }
 
     var viewMode: ViewMode = .condensed
+    var activeTimelineMode: ViewMode = .raw
     var state = CondensedTimelineReconciler.State()
     var groupHeadersByKey: [String: GroupHeadersState] = [:]
     var groupMessagesByKey: [String: GroupMessagesState] = [:]
@@ -48,15 +49,33 @@ final class CondensedTimelineController {
     var items: [CondensedTimelineItem] { state.items }
     var hasOlder: Bool { state.hasOlder }
     var nextToken: String? { state.nextToken }
-    var latestEndSeq: Int? { state.latestEndSeq }
+    var latestSettledEndSeq: Int? { state.latestSettledEndSeq }
 
     func resetData() {
-        cacheGeneration &+= 1
+        activeTimelineMode = .raw
         state = CondensedTimelineReconciler.State()
-        groupHeadersByKey = [:]
-        groupMessagesByKey = [:]
-        expandedGroupKeys = []
-        expandedRangeKeys = []
+        invalidateCaches(fromSeq: nil)
+    }
+
+    func invalidateCaches(fromSeq: Int?) {
+        cacheGeneration &+= 1
+        guard let fromSeq else {
+            groupHeadersByKey = [:]
+            groupMessagesByKey = [:]
+            expandedGroupKeys = []
+            expandedRangeKeys = []
+            return
+        }
+        let staleHeaderKeys = groupHeadersByKey.keys.filter { Self.rangeEndSeq(forKey: $0) >= fromSeq }
+        for key in staleHeaderKeys {
+            groupHeadersByKey.removeValue(forKey: key)
+            expandedGroupKeys.remove(key)
+        }
+        let staleMessageKeys = groupMessagesByKey.keys.filter { Self.rangeEndSeq(forKey: $0) >= fromSeq }
+        for key in staleMessageKeys {
+            groupMessagesByKey.removeValue(forKey: key)
+            expandedRangeKeys.remove(key)
+        }
     }
 
     func toggleGroup(
@@ -90,6 +109,27 @@ final class CondensedTimelineController {
             endSeq: item.endSeq,
             rangeKey: key,
             nextToken: nil
+        )
+        await loadGroupHeaders(request, commands: commands)
+    }
+
+    func retryGroupHeaders(
+        _ item: CondensedUpdatesItem,
+        agentId: String,
+        workspaceId: String?,
+        commands: ConversationCommands
+    ) async {
+        let key = item.rangeKey
+        let existing = groupHeadersByKey[key]
+        guard existing?.status != .loading else { return }
+        expandedGroupKeys.insert(key)
+        let request = GroupRangeRequest(
+            agentId: agentId,
+            workspaceId: workspaceId,
+            startSeq: item.startSeq,
+            endSeq: item.endSeq,
+            rangeKey: key,
+            nextToken: existing?.nextToken
         )
         await loadGroupHeaders(request, commands: commands)
     }
@@ -138,6 +178,28 @@ final class CondensedTimelineController {
             endSeq: endSeq,
             rangeKey: key,
             nextToken: nil
+        )
+        await loadGroupMessages(request, commands: commands)
+    }
+
+    func retryRangeMessages(
+        startSeq: Int,
+        endSeq: Int,
+        agentId: String,
+        workspaceId: String?,
+        commands: ConversationCommands
+    ) async {
+        let key = "\(startSeq)-\(endSeq)"
+        let existing = groupMessagesByKey[key]
+        guard existing?.status != .loading else { return }
+        expandedRangeKeys.insert(key)
+        let request = GroupRangeRequest(
+            agentId: agentId,
+            workspaceId: workspaceId,
+            startSeq: startSeq,
+            endSeq: endSeq,
+            rangeKey: key,
+            nextToken: existing?.nextToken
         )
         await loadGroupMessages(request, commands: commands)
     }
@@ -227,5 +289,87 @@ final class CondensedTimelineController {
             failed.status = .failed("Could not load messages. Tap to retry.")
             groupMessagesByKey[request.rangeKey] = failed
         }
+    }
+}
+
+extension CondensedTimelineController {
+    func applyHydratedBlocks(_ hydratedBlocks: [String: ContentBlock]) {
+        guard !hydratedBlocks.isEmpty else { return }
+        for index in state.items.indices {
+            if let patched = Self.patchItem(state.items[index], using: hydratedBlocks) {
+                state.items[index] = patched
+            }
+        }
+        for key in Array(groupMessagesByKey.keys) {
+            guard var entry = groupMessagesByKey[key],
+                  Self.patchMessages(&entry.messages, using: hydratedBlocks) else { continue }
+            groupMessagesByKey[key] = entry
+        }
+    }
+
+    private static func patchItem(
+        _ item: CondensedTimelineItem,
+        using hydratedBlocks: [String: ContentBlock]
+    ) -> CondensedTimelineItem? {
+        switch item {
+        case .request(var request):
+            return patchBlocks(in: &request.message, using: hydratedBlocks) ? .request(request) : nil
+        case .reply(var reply):
+            return patchMessages(&reply.messages, using: hydratedBlocks) ? .reply(reply) : nil
+        case .updates(var updates):
+            guard var live = updates.liveSection,
+                  patchBlocks(in: &live.message, using: hydratedBlocks) else { return nil }
+            updates.liveSection = live
+            return .updates(updates)
+        case .notice(let notice):
+            var message = notice.message
+            guard patchBlocks(in: &message, using: hydratedBlocks) else { return nil }
+            return .notice(CondensedNoticeItem(
+                id: notice.id,
+                startSeq: notice.startSeq,
+                endSeq: notice.endSeq,
+                noticeKind: notice.noticeKind,
+                message: message,
+                failureRun: notice.failureRun
+            ))
+        }
+    }
+
+    private static func patchMessages(
+        _ messages: inout [ConversationMessage],
+        using hydratedBlocks: [String: ContentBlock]
+    ) -> Bool {
+        var changed = false
+        for index in messages.indices where patchBlocks(in: &messages[index], using: hydratedBlocks) {
+            changed = true
+        }
+        return changed
+    }
+
+    private static func rangeEndSeq(forKey key: String) -> Int {
+        guard let dash = key.lastIndex(of: "-"),
+              let endSeq = Int(key[key.index(after: dash)...]) else { return Int.max }
+        return endSeq
+    }
+
+    private static func patchBlocks(
+        in message: inout ConversationMessage,
+        using hydratedBlocks: [String: ContentBlock]
+    ) -> Bool {
+        var blocks = message.contentBlocks
+        guard !blocks.isEmpty else { return false }
+        var changed = false
+        for blockIndex in blocks.indices {
+            let key = ConversationLiveTranscript.hydratedBlockKey(
+                messageId: message.id,
+                blockId: blocks[blockIndex].id
+            )
+            if let hydrated = hydratedBlocks[key], blocks[blockIndex] != hydrated {
+                blocks[blockIndex] = hydrated
+                changed = true
+            }
+        }
+        if changed { message.contentBlocks = blocks }
+        return changed
     }
 }

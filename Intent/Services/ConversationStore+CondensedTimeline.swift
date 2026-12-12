@@ -35,6 +35,16 @@ extension ConversationStore {
         )
     }
 
+    func retryCondensedGroupHeaders(_ item: CondensedUpdatesItem) async {
+        guard let agentId = liveTranscript.agentId ?? agentId else { return }
+        await liveTranscript.condensed.retryGroupHeaders(
+            item,
+            agentId: agentId,
+            workspaceId: liveTranscript.workspaceId ?? workspaceId,
+            commands: commands
+        )
+    }
+
     func loadMoreCondensedGroupHeaders(_ item: CondensedUpdatesItem) async {
         guard let agentId = liveTranscript.agentId ?? agentId else { return }
         await liveTranscript.condensed.loadMoreGroupHeaders(
@@ -54,6 +64,19 @@ extension ConversationStore {
             workspaceId: liveTranscript.workspaceId ?? workspaceId,
             commands: commands
         )
+        liveTranscript.remergeHydratedBlocks()
+    }
+
+    func retryCondensedRange(startSeq: Int, endSeq: Int) async {
+        guard let agentId = liveTranscript.agentId ?? agentId else { return }
+        await liveTranscript.condensed.retryRangeMessages(
+            startSeq: startSeq,
+            endSeq: endSeq,
+            agentId: agentId,
+            workspaceId: liveTranscript.workspaceId ?? workspaceId,
+            commands: commands
+        )
+        liveTranscript.remergeHydratedBlocks()
     }
 
     func loadMoreCondensedRange(startSeq: Int, endSeq: Int) async {
@@ -65,5 +88,6 @@ extension ConversationStore {
             workspaceId: liveTranscript.workspaceId ?? workspaceId,
             commands: commands
         )
+        liveTranscript.remergeHydratedBlocks()
     }
 }

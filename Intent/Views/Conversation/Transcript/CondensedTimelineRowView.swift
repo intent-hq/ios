@@ -188,23 +188,29 @@ struct CondensedUpdatesRowView: View {
     }
 
     private var summaryTitle: String {
-        let count = max(item.visibleUpdateCount, item.totalSectionCount)
+        let count = item.visibleUpdateCount
         let base = count == 1 ? "1 update" : "\(count) updates"
         let senderLabels = item.recentSenders.prefix(Self.maxInlineSenders).map(\.label)
         guard !senderLabels.isEmpty else { return base }
-        let suffix = item.otherSenderCount > 0 ? " +\(item.otherSenderCount)" : ""
+        let hiddenSenders = max(0, item.recentSenders.count - senderLabels.count) + item.otherSenderCount
+        let suffix = hiddenSenders > 0 ? " +\(hiddenSenders)" : ""
         return "\(base) · \(senderLabels.joined(separator: ", "))\(suffix)"
     }
 
+    @ViewBuilder
     var body: some View {
-        VStack(alignment: .leading, spacing: Design.Transcript.toolRowSpacing) {
-            updatesHeaderButton
-            if let liveSection = item.liveSection {
-                liveSectionView(liveSection)
-            }
-            if isExpanded {
-                expandedHeadersView
-                    .padding(.leading, Design.Transcript.expandedContentIndent)
+        if item.visibleUpdateCount > 0 || item.liveSection != nil {
+            VStack(alignment: .leading, spacing: Design.Transcript.toolRowSpacing) {
+                if item.visibleUpdateCount > 0 {
+                    updatesHeaderButton
+                }
+                if let liveSection = item.liveSection {
+                    liveSectionView(liveSection)
+                }
+                if isExpanded, item.visibleUpdateCount > 0 {
+                    expandedHeadersView
+                        .padding(.leading, Design.Transcript.expandedContentIndent)
+                }
             }
         }
     }
@@ -285,7 +291,7 @@ struct CondensedUpdatesRowView: View {
             ProgressView()
         } else if case .failed(let message) = state.status {
             Button {
-                Task { await viewModel.toggleCondensedGroup(item) }
+                Task { await viewModel.retryCondensedGroupHeaders(item) }
             } label: {
                 Text(message)
                     .interFont(Constants.Typography.bodyXS)
@@ -404,7 +410,7 @@ private struct CondensedRangeMessagesList: View {
             ProgressView()
         } else if case .failed(let message) = state.status {
             Button {
-                Task { await viewModel.toggleCondensedRange(startSeq: startSeq, endSeq: endSeq) }
+                Task { await viewModel.retryCondensedRange(startSeq: startSeq, endSeq: endSeq) }
             } label: {
                 Text(message)
                     .interFont(Constants.Typography.bodyXS)

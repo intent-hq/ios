@@ -20,6 +20,20 @@ extension ConversationViewModel {
     var filteredMessageIDs: Set<String> {
         usesCondensedTimeline ? Set(condensedItems.map(\.id)) : store.liveTranscript.messageIDs
     }
+    var newMessagesDividerRowId: String? {
+        guard let anchor = newMessagesDividerAnchorId else { return nil }
+        guard usesCondensedTimeline else { return anchor }
+        return condensedItems.first { item in
+            item.id == anchor || item.allMessages.contains { $0.id == anchor }
+        }?.id
+    }
+    var tailMessageForViewportClaim: ConversationMessage? {
+        guard usesCondensedTimeline else { return filteredMessages.last }
+        if case .request(let request) = condensedItems.last {
+            return request.message
+        }
+        return nil
+    }
     var isStreaming: Bool { store.isStreaming }
     var isLoading: Bool { store.isLoading }
     var showsLoadingState: Bool {
@@ -35,12 +49,20 @@ extension ConversationViewModel {
         await store.toggleCondensedGroup(item)
     }
 
+    func retryCondensedGroupHeaders(_ item: CondensedUpdatesItem) async {
+        await store.retryCondensedGroupHeaders(item)
+    }
+
     func loadMoreCondensedGroupHeaders(_ item: CondensedUpdatesItem) async {
         await store.loadMoreCondensedGroupHeaders(item)
     }
 
     func toggleCondensedRange(startSeq: Int, endSeq: Int) async {
         await store.toggleCondensedRange(startSeq: startSeq, endSeq: endSeq)
+    }
+
+    func retryCondensedRange(startSeq: Int, endSeq: Int) async {
+        await store.retryCondensedRange(startSeq: startSeq, endSeq: endSeq)
     }
 
     func loadMoreCondensedRange(startSeq: Int, endSeq: Int) async {

@@ -9,8 +9,16 @@ extension ConversationLiveTranscript {
         condensed.viewMode == .condensed
     }
 
-    var usesCondensedTimeline: Bool {
+    var shouldSubscribeCondensed: Bool {
         supportsCondensedTimeline && isCondensedTimelineEnabled
+    }
+
+    var usesCondensedTimeline: Bool {
+        condensed.activeTimelineMode == .condensed
+    }
+
+    var hasTranscriptContent: Bool {
+        usesCondensedTimeline ? !condensed.items.isEmpty : !messages.isEmpty
     }
 
     var condensedItems: [CondensedTimelineItem] {
@@ -28,27 +36,60 @@ extension ConversationLiveTranscript {
         await subscribe(agentId: agentId, workspaceId: workspaceId)
     }
 
+    func appendOptimisticMessage(_ message: ConversationMessage) {
+        messages.removeAll { $0.id == message.id }
+        messages.append(message)
+        guard usesCondensedTimeline else { return }
+        let liveId = "live-\(message.id)"
+        condensed.state.items.removeAll { item in
+            if case .request(let request) = item {
+                return request.id == liveId || request.message.id == message.id
+            }
+            return false
+        }
+        let nextSeq = (condensed.state.latestEndSeq ?? -1) + 1
+        condensed.state.items.append(.request(CondensedRequestItem(
+            id: liveId,
+            startSeq: nextSeq,
+            endSeq: nextSeq,
+            message: message,
+            fromAgent: false
+        )))
+    }
+
+    func removeOptimisticMessage(id messageId: String) {
+        messages.removeAll { $0.id == messageId }
+        guard usesCondensedTimeline else { return }
+        let liveId = "live-\(messageId)"
+        condensed.state.items.removeAll { item in
+            if case .request(let request) = item {
+                return request.id == liveId || request.message.id == messageId
+            }
+            return false
+        }
+    }
+
     func applyCondensedSnapshot(_ push: SubscriptionPush, snapshot: CondensedTimelineSnapshot) {
         let interval = ConversationTrace.begin("ChatSnapshotApply", "\(traceContext) seq=\(push.seq)")
         var accepted = false
         defer { ConversationTrace.end("ChatSnapshotApply", interval, "\(traceContext) accepted=\(accepted)") }
-        let flattened = snapshot.items.flatMap(\.allMessages)
-        let snapshotHasContent = !snapshot.items.isEmpty
-        if !snapshotHasContent {
+        if snapshot.items.isEmpty {
             guard shouldAcceptSnapshot([], resumed: snapshot.resumed) else { return }
         } else {
             emptySnapshotRecoveryAttempts = 0
         }
-        _ = flattened
         chatChannel = .live
+        condensed.activeTimelineMode = .condensed
         incrementalDeltas = snapshot.deltaEncoding == "incremental"
         snapshotPending = false
         chatExpectedSeq = push.seq + 1
         liveStateVersion &+= 1
         resetBackoff()
         invalidateOlderMessagesLoad()
+        let isResumedSplice = snapshot.resumed && condensed.state.prevToken == nil && !condensed.state.items.isEmpty
+        condensed.invalidateCaches(fromSeq: isResumedSplice ? snapshot.replaceFromSeq : nil)
         CondensedTimelineReconciler.applySnapshot(snapshot, to: &condensed.state)
-        syncCondensedProjection()
+        syncCondensedProjection(discardingHydratedText: true)
         let hasInFlight = condensed.state.items.contains { $0.isStreaming }
         isStreaming = hasInFlight || snapshot.isResponding || snapshot.turnInFlight
         isLoading = false
@@ -61,7 +102,8 @@ extension ConversationLiveTranscript {
     func applyCondensedTimelineDelta(_ delta: CondensedTimelineDelta) {
         liveStateVersion &+= 1
         guard CondensedTimelineReconciler.applyTimelineDelta(delta, to: &condensed.state) else { return }
-        syncCondensedProjection()
+        condensed.invalidateCaches(fromSeq: delta.replaceFromSeq)
+        syncCondensedProjection(discardingHydratedText: true)
         let hasInFlight = condensed.state.items.contains { $0.isStreaming }
         isStreaming = hasInFlight || delta.turnInFlight
         if !isStreaming { streamingUpdateCount = 0 }
@@ -72,6 +114,9 @@ extension ConversationLiveTranscript {
     func applyCondensedLiveDelta(_ delta: SubscriptionPush.DeltaPayload) {
         liveStateVersion &+= 1
         let entities = delta.chatBlocks ?? SubscriptionPush.ChatBlockEntity.decodeAll(delta.added + delta.updated)
+        for entity in entities where entity.textDelta == nil || incrementalDeltas {
+            discardHydratedText(entity.block, messageId: entity.messageId)
+        }
         let outcome = CondensedTimelineReconciler.applyLiveBlocks(
             entities,
             removedIds: delta.removedIds,
@@ -79,7 +124,7 @@ extension ConversationLiveTranscript {
             to: &condensed.state,
             fallbackTimestamp: currentTimestampString()
         )
-        syncCondensedProjection()
+        syncCondensedProjection(discardingHydratedText: false)
         if !entities.isEmpty || !delta.removedIds.isEmpty {
             emptySnapshotRecoveryAttempts = 0
         }
@@ -120,14 +165,16 @@ extension ConversationLiveTranscript {
             return "rejected"
         }
         if inserted > 0 { beforePrepend?() }
-        syncCondensedProjection()
+        syncCondensedProjection(discardingHydratedText: false)
         onTranscriptReplaced?()
         return "accepted"
     }
 
-    func syncCondensedProjection() {
+    func syncCondensedProjection(discardingHydratedText: Bool) {
         messages = condensed.state.flattenedMessages
-        discardHydratedText(in: messages)
+        if discardingHydratedText {
+            discardHydratedText(in: messages)
+        }
         remergeHydratedBlocks()
         olderMessagesCursor = condensed.state.nextToken
         isTruncated = condensed.state.hasOlder

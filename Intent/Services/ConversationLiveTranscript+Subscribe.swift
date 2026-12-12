@@ -16,7 +16,7 @@ extension ConversationLiveTranscript {
         return subscriptionLoadingStage
     }
 
-    private var loadFailureIsReachable: Bool { isLoading && messages.isEmpty }
+    private var loadFailureIsReachable: Bool { isLoading && !hasTranscriptContent }
 
     func retryNow() async {
         guard agentId != nil, !Task.isCancelled else { return }
@@ -37,7 +37,7 @@ extension ConversationLiveTranscript {
         subscriptionAttempt += 1
         subscriptionLoadingStage = subscriptionAttempt > 1 ? .retrying(attempt: subscriptionAttempt) : .requesting
         snapshotPending = true
-        if messages.isEmpty {
+        if !hasTranscriptContent {
             isLoading = true
         }
         let interval = ConversationTrace.begin("ChatSubscribe", "\(traceContext) attempt=\(subscriptionAttempt)")
@@ -61,7 +61,7 @@ extension ConversationLiveTranscript {
     }
 
     private func requestSubscription(agentId: String, generation: Int) async throws -> Any {
-        let isCondensed = usesCondensedTimeline
+        let isCondensed = shouldSubscribeCondensed
         var params: [String: Any] = [
             "agentId": agentId,
             "replaceGroup": "ios-chat-\(agentId)",
@@ -70,7 +70,7 @@ extension ConversationLiveTranscript {
         ]
         if isCondensed {
             params["timeline"] = "condensed"
-            if let latestSeq = condensed.latestEndSeq, !condensed.items.isEmpty {
+            if let latestSeq = condensed.latestSettledEndSeq, !condensed.items.isEmpty {
                 params["sinceSeq"] = latestSeq
             }
         }
