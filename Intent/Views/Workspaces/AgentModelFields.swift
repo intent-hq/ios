@@ -7,7 +7,7 @@ struct AgentModelFields: View {
     let selectedProvider: ProviderInfo?
     let models: [ModelInfo]
     @Binding var selectedModel: ModelInfo?
-    let daemonDefaultLabel: String
+    let daemonDefaultLabel: String?
     let reasoningLevels: [String]
     @Binding var selectedReasoningEffort: String?
     var isLoadingModels = false

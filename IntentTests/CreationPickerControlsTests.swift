@@ -603,10 +603,7 @@ private enum PickerHostLayout: CaseIterable {
     var expectedModelValue: String {
         switch self {
         case .workspace:
-            SpecialistInfo.daemonDefaultLabel(
-                for: PickerLayoutHost.specialist,
-                providerId: PickerLayoutHost.provider.id
-            )
+            "Default (\(PickerLayoutHost.model.name))"
         case .agent:
             PickerLayoutHost.model.name
         }

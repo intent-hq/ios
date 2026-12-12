@@ -69,15 +69,18 @@ final class WorkspaceAgentSelection {
     }
 
     func reconcileModels(_ models: [ModelInfo]) {
-        if let preferences {
-            model = models.first { candidate in
+        let current = preferences.flatMap { preferences in
+            models.first { candidate in
                 candidate.id == preferences.modelID && candidate.provider == preferences.providerID && candidate.provider == provider?.id
             }
-        } else {
-            model = CreationSelectionPolicy.reconciledModel(current: model, models: models)
-        }
+        } ?? (preferences == nil ? model : nil)
+        model = CreationSelectionPolicy.initialModel(current: current, provider: provider, specialist: specialist, models: models)
         let levels = CreationSelectionPolicy.workspaceReasoningLevels(provider: provider, model: model, models: models)
         reasoningEffort = CreationSelectionPolicy.reconciledReasoningEffort(current: preferences?.reasoningEffort, effortLevels: levels)
+    }
+
+    func submittedModel(models: [ModelInfo]) -> ModelInfo? {
+        CreationSelectionPolicy.submittedModel(selected: model, provider: provider, specialist: specialist, models: models)
     }
 
     func reconcileReasoning(effortLevels: [String]) {
