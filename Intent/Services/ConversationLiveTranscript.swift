@@ -94,7 +94,7 @@ final class ConversationLiveTranscript {
     var chatSeeded: Bool { chatLive }
     @ObservationIgnored var incrementalDeltas = false
     @ObservationIgnored var useFullDeltaEncoding = false
-    private var chatExpectedSeq = 0
+    var chatExpectedSeq = 0
     @ObservationIgnored var recoveryGeneration: Int?
     var resnapshotInProgress: Bool {
         recoveryGeneration == registrationGeneration
