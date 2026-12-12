@@ -27,7 +27,7 @@ extension ConversationStore {
         withAnimation(.easeOut(
             duration: Constants.Conversation.Sending.stateTransitionAnimationDuration
         )) {
-            messages.removeAll { $0.id == failed.id }
+            liveTranscript.removeOptimisticMessage(id: failed.id)
             sendThinkingMessageIds.remove(failed.id)
         }
     }
@@ -43,10 +43,23 @@ extension ConversationStore {
     }
 
     func markSeen(agentId: String, workspaceId: String) async {
+        var candidates = messages
+        if usesCondensedTimeline,
+           case .updates(let updates) = condensedItems.last,
+           updates.liveSection == nil,
+           let fallbackId = updates.singleSection?.inputMessageId ?? updates.pendingInputMessageId,
+           !fallbackId.isEmpty {
+            candidates.append(ConversationMessage(
+                id: fallbackId,
+                role: .system,
+                timestamp: updates.lastTimestamp,
+                streamingState: .complete
+            ))
+        }
         await commands.markSeen(
             agentId: agentId,
             workspaceId: workspaceId,
-            messages: messages
+            messages: candidates
         )
     }
 

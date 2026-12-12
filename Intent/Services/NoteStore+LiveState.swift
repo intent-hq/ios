@@ -163,6 +163,8 @@ extension NoteStore {
                     Task { await resnapshot() }
                 }
             }
+        case .timelineDelta:
+            break
         }
     }
 

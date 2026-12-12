@@ -13,6 +13,7 @@ extension ConversationLiveTranscript {
     func bind(agentId newAgentId: String, workspaceId: String?) {
         if agentId != newAgentId {
             bindingGeneration &+= 1
+            condensed.resetData()
             resetOlderHistory()
             emptySnapshotRecoveryAttempts = 0
             cancelSnapshotRecovery()

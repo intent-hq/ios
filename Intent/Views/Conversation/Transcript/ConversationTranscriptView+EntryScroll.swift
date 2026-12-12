@@ -29,7 +29,7 @@ extension ConversationTranscriptView {
                 scrollState.retireViewportRestoration()
                 return
             }
-            if viewModel.filteredMessages.suffix(Self.eagerTailMessageLimit).contains(where: { $0.id == target }) {
+            if viewModel.transcriptRowIDs.suffix(Self.eagerTailMessageLimit).contains(target) {
                 proxy.scrollTo("transcript-tail", anchor: .top)
                 let ownership = scrollState.viewportOwnershipRevision
                 DispatchQueue.main.asyncAfter(deadline: .now() + Constants.Conversation.Transcript.initialScrollDelay) {
@@ -83,7 +83,7 @@ extension ConversationTranscriptView {
         let appendedUserMessage = ConversationTranscriptScrollPolicy.appendClaimsViewport(
             from: oldIDs,
             to: newIDs,
-            last: viewModel.filteredMessages.last
+            last: viewModel.tailMessageForViewportClaim
         )
         if appendedUserMessage {
             claimViewportForExplicitFollow(proxy: proxy)
@@ -192,7 +192,7 @@ extension ConversationTranscriptView {
             guard generation == scrollState.initialScrollGeneration else { return }
             let pendingDivider = scrollState.pendingEntryDivider
             let step = ConversationTranscriptScrollPolicy.entrySettleStep(
-                dividerPending: pendingDivider != nil && pendingDivider == viewModel.newMessagesDividerAnchorId,
+                dividerPending: pendingDivider != nil && pendingDivider == viewModel.newMessagesDividerRowId,
                 retriesRemaining: retriesRemaining
             )
             traceEvent("EntrySettle", "step=\(step) retriesRemaining=\(retriesRemaining)")
@@ -208,7 +208,7 @@ extension ConversationTranscriptView {
     }
 
     private func performInitialScroll(proxy: ScrollViewProxy, generation: Int) {
-        guard let dividerAnchor = viewModel.newMessagesDividerAnchorId else {
+        guard let dividerAnchor = viewModel.newMessagesDividerRowId else {
             traceEvent("EntryTarget", "target=end")
             scrollToBottom(proxy: proxy, forced: true, animated: false)
             return
