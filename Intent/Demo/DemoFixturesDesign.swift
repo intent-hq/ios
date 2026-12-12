@@ -102,6 +102,9 @@ final class DemoDesignFixtures {
         case "note.list" where ownsWorkspace && scenario == .context: return ["notes": contextNotes]
         case "note.get" where ownsWorkspace && scenario == .context:
             return contextNotes.first { $0["id"] as? String == params["noteId"] as? String }.map { ["note": $0] }
+        case "note.list" where ownsWorkspace && scenario == .inlineVisual: return ["notes": inlineVisualNotes]
+        case "note.get" where ownsWorkspace && scenario == .inlineVisual:
+            return inlineVisualNotes.first { $0["id"] as? String == params["noteId"] as? String }.map { ["note": $0] }
         case "agent.list" where ownsWorkspace:
             return agentListResponse(params: params)
         default:

@@ -262,4 +262,32 @@ extension NoteContentSegmentsTests {
         #expect(NoteContentSegmenter.segments(for: content) == [.markdown(content)])
         #expect(Array(MermaidMarkdownContent(content).sources.values) == [""])
     }
+
+    @Test(arguments: ["```", "````", "~~~"])
+    func inlineVisualFencesProtectCheckboxesAndPreserveTaskLineNumbers(marker: String) throws {
+        let html = "<div>- [ ] Not a note task</div>\n<script>const sample = `ok`;</script>"
+        let visualBlock = "\(marker)ws-block:html\n\(html)\n\(marker)"
+        let content = "# Report\n\n\(visualBlock)\n\n- [ ] Review visual"
+        let segments = NoteContentSegmenter.segments(for: content)
+        try #require(segments.count == 2)
+        #expect(segments[0] == .markdown("# Report\n\n\(visualBlock)\n"))
+        guard case .taskLine(let task) = segments[1] else {
+            Issue.record("expected task after inline visual"); return
+        }
+        #expect(task.lineNumber == 8)
+        #expect(task.text == "Review visual")
+        #expect(Array(MermaidMarkdownContent(content).visuals.values) == [html])
+    }
+
+    @Test func crlfInlineVisualPreservesTaskPositionsAndRewritesLineEndings() throws {
+        let content = "Intro\r\n````ws-block:html\r\n<pre>```js\r\n- [ ] Not a task\r\n```</pre>\r\n````\r\n- [ ] Review\r\n"
+        let segments = NoteContentSegmenter.segments(for: content)
+        try #require(segments.count == 2)
+        guard case .taskLine(let task) = segments[1] else {
+            Issue.record("expected task after CRLF inline visual"); return
+        }
+        #expect(task.lineNumber == 7)
+        let updated = NoteContentSegmenter.replacingCheckboxMarker(in: content, line: task.lineNumber, status: "done")
+        #expect(updated == content.replacingOccurrences(of: "- [ ] Review", with: "- [x] Review"))
+    }
 }

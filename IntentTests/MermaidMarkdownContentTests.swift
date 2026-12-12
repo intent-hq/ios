@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import SwiftUI
 import Testing
 import UIKit
@@ -8,6 +9,8 @@ import WebKit
 
 struct MermaidMarkdownContentTests {
     private static let diagram = "flowchart LR\nA --> B"
+    private static let webViewLoadTimeout: Duration = .seconds(10)
+    private static let webViewPollInterval: Duration = .milliseconds(50)
 
     @Test func referenceLinksResolveAcrossDiagram() throws {
         let content = "[Before][guide]\n\n```mermaid\n\(Self.diagram)\n```\n\n[After][guide]\n\n[guide]: https://example.com/guide"
@@ -160,6 +163,44 @@ struct MermaidMarkdownContentTests {
         #expect(try await webViewCount(view) == 1)
     }
 
+    @Test(arguments: ["```ws-block:html\n```", "```ws-block:html\n   \n\t\n```"])
+    func emptyInlineVisualFenceStaysCode(_ content: String) {
+        let prepared = MermaidMarkdownContent(content)
+        #expect(prepared.visuals.isEmpty)
+        #expect(prepared.markdown == content)
+    }
+
+    @MainActor
+    @Test func noteViewSkipsEmptyAndTruncatedInlineVisuals() async throws {
+        for content in [
+            "```ws-block:html\n   \n```",
+            "Intro\n\n```ws-block:html\n<p>Truncated</p>"
+        ] {
+            let view = NoteContentView(
+                content: content,
+                resolveNote: { _ in nil },
+                onOpenTaskNote: { _ in },
+                onSetLineStatus: { _, _ in },
+                onSetTaskNoteStatus: { _, _ in }
+            )
+            #expect(try await webViewCount(view) == 0)
+        }
+    }
+
+    @MainActor
+    @Test func noteViewReloadsInlineVisualWhenSourceChanges() async throws {
+        let state = LiveNoteContent(
+            content: "# Report\n\n```ws-block:html\n<p id=\"status\">Version 1</p>\n```\n\n- [ ] Check"
+        )
+        try await SyntheticBadgeHost.render(LiveNoteContentHost(state: state), width: 390, height: 700) { host, _ in
+            let initial = try await Self.waitForWebViewText("Version 1", in: host)
+            let initialID = ObjectIdentifier(initial)
+            state.content = "# Report\n\n```ws-block:html\n<p id=\"status\">Version 2</p>\n```\n\n- [ ] Check"
+            let updated = try await Self.waitForWebViewText("Version 2", in: host)
+            #expect(ObjectIdentifier(updated) != initialID)
+        }
+    }
+
     @MainActor
     @Test func structuredCodeWaitsForStreamingToFinish() async throws {
         let code = CodeBlockView(code: Self.diagram, language: "mermaid")
@@ -189,5 +230,54 @@ struct MermaidMarkdownContentTests {
     @MainActor
     private static func countWebViews(in view: UIView) -> Int {
         (view is WKWebView ? 1 : 0) + view.subviews.reduce(0) { $0 + countWebViews(in: $1) }
+    }
+
+    @MainActor
+    private static func firstWebView(in view: UIView) -> WKWebView? {
+        if let webView = view as? WKWebView { return webView }
+        for subview in view.subviews {
+            if let found = firstWebView(in: subview) { return found }
+        }
+        return nil
+    }
+
+    @MainActor
+    private static func waitForWebViewText(_ expected: String, in host: UIView) async throws -> WKWebView {
+        let deadline = ContinuousClock.now + Self.webViewLoadTimeout
+        while ContinuousClock.now < deadline {
+            if let webView = firstWebView(in: host),
+               let value = try? await webView.evaluateJavaScript("document.getElementById('status')?.textContent") as? String,
+               value == expected {
+                return webView
+            }
+            try await Task.sleep(for: Self.webViewPollInterval)
+        }
+        let webView = try #require(firstWebView(in: host), "Expected InlineVisualWebView in NoteContentView")
+        let actual = try? await webView.evaluateJavaScript("document.getElementById('status')?.textContent") as? String
+        Issue.record("Timed out waiting for inline visual text \(expected); observed \(String(describing: actual))")
+        return webView
+    }
+}
+
+@MainActor
+@Observable private final class LiveNoteContent {
+    var content: String
+
+    init(content: String) {
+        self.content = content
+    }
+}
+
+private struct LiveNoteContentHost: View {
+    let state: LiveNoteContent
+
+    var body: some View {
+        NoteContentView(
+            content: state.content,
+            resolveNote: { _ in nil },
+            onOpenTaskNote: { _ in },
+            onSetLineStatus: { _, _ in },
+            onSetTaskNoteStatus: { _, _ in }
+        )
     }
 }

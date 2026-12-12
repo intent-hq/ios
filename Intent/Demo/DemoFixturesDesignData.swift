@@ -141,6 +141,34 @@ extension DemoDesignFixtures {
         ]
     }
 
+    static let inlineVisualNoteId = "demo-note-inline-visual"
+    static let inlineVisualOnlyNoteId = "demo-note-inline-visual-only"
+
+    var inlineVisualNotes: [[String: Any]] {
+        let content = """
+        # Sync Strategy Comparison
+
+        - [ ] Confirm incremental sync budget
+
+        \(Self.inlineVisual)
+        """
+        let visualOnlyContent = """
+        ```ws-block:html
+        <div class="visual"><p>Standalone visual</p></div>
+        ```
+        """
+        return [
+            [
+                "id": Self.inlineVisualNoteId, "title": "Sync Strategy", "isDefault": true,
+                "content": content, "createdAt": Self.timestamp, "updatedAt": Self.timestamp
+            ],
+            [
+                "id": Self.inlineVisualOnlyNoteId, "title": "Visual Only",
+                "content": visualOnlyContent, "createdAt": Self.timestamp, "updatedAt": Self.timestamp
+            ]
+        ]
+    }
+
     var contextNotes: [[String: Any]] {
         let titles = [
             "Implement Figma discovery and safe icon swapping",
