@@ -15,19 +15,23 @@ struct TurnFold: Equatable {
         _ rows: [RenderBlock],
         isStreaming: Bool,
         metadata: [String: AnyCodable]
-    ) -> TurnFold? {
+    ) -> Self? {
         guard !isStreaming, metadata["interrupted"]?.boolValue != .value(true) else { return nil }
         var replyStart = rows.count
+        var reachedWork = false
         for index in rows.indices.reversed() {
             let row = rows[index]
             if row.isBlankText { continue }
-            if row.isWork { break }
+            if row.isWork {
+                reachedWork = true
+                break
+            }
             replyStart = index
         }
-        guard replyStart > 0, rows[replyStart...].contains(where: \.hasText) else { return nil }
+        guard reachedWork, rows[replyStart...].contains(where: \.hasText) else { return nil }
         let hidden = Set(rows.indices.prefix(replyStart).filter { !rows[$0].isProposal })
         guard !hidden.isEmpty else { return nil }
-        return TurnFold(hidden: hidden, duration: turnDuration(metadata))
+        return Self(hidden: hidden, duration: turnDuration(metadata))
     }
 
     private static func turnDuration(_ metadata: [String: AnyCodable]) -> TimeInterval? {
@@ -60,7 +64,13 @@ private extension RenderBlock {
     }
 
     var isProposal: Bool {
-        guard case .contentBlock(let block) = self else { return false }
-        return ActionProposal.parse(block) != nil
+        switch self {
+        case .contentBlock(let block): block.isProposal
+        case .group(let group): group.children.contains(where: \.isProposal)
+        }
     }
+}
+
+extension ContentBlock {
+    var isProposal: Bool { ActionProposal.parse(self) != nil }
 }

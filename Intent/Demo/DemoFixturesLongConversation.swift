@@ -270,6 +270,9 @@ extension DemoFixtures {
             )
     ]
 
+    private static let turnLengthCycle = 5
+    private static let turnLengthStepMinutes = 0.73
+
     static var longConversationMessages: [[String: Any]] {
         var rows: [LongConversationRow] = []
         for (index, exchange) in longConversationExchanges.enumerated() {
@@ -302,7 +305,7 @@ extension DemoFixtures {
             ]
             var metadata = row.metadata
             if row.role == "assistant" {
-                let turnMinutes = Double(ordinal % 5 + 1) * 0.73
+                let turnMinutes = Double(ordinal % turnLengthCycle + 1) * turnLengthStepMinutes
                 metadata["turnStartedAt"] = transcriptIso(minutesAgo: minutesAgo + turnMinutes)
                 metadata["turnEndedAt"] = transcriptIso(minutesAgo: minutesAgo)
             }

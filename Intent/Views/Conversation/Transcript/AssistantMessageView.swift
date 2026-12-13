@@ -77,35 +77,8 @@ struct AssistantMessageView: View {
                 TurnFoldRow(fold: turnFold, isExpanded: isFoldExpanded, onLayoutChange: onLayoutChange)
             }
             ForEach(visibleRows, id: \.block.id) { row in
-                let index = row.index
-                let renderBlock = row.block
-                Group {
-                    switch renderBlock {
-                    case .contentBlock(let block):
-                        ContentBlockView(
-                            block: block,
-                            toolResult: toolResults[block.id],
-                            workspaceId: workspaceId,
-                            onNavigateToNote: onNavigateToNote,
-                            isHydrating: isHydrating(block),
-                            onLayoutChange: onLayoutChange,
-                            onHydrateBlock: onHydrateBlock
-                        )
-                    case .group(let group):
-                        let inputs = groupInputs(group)
-                        ResponseGroupView(
-                            group: group,
-                            isLast: group.activity == nil && isTrailing(at: index),
-                            workspaceId: workspaceId,
-                            onNavigateToNote: onNavigateToNote,
-                            toolResults: inputs.toolResults,
-                            hydratingBlockIds: inputs.hydrating,
-                            onLayoutChange: onLayoutChange,
-                            onHydrateBlock: onHydrateBlock
-                        )
-                    }
-                }
-                .padding(.top, row.spacing)
+                rowContent(row)
+                    .padding(.top, row.spacing)
             }
             .id(hasStrippedPrompts)
         }
@@ -119,6 +92,34 @@ struct AssistantMessageView: View {
             userStyled: false,
             isStreaming: message.isStreaming
         ))
+    }
+
+    @ViewBuilder
+    private func rowContent(_ row: VisibleRow) -> some View {
+        switch row.block {
+        case .contentBlock(let block):
+            ContentBlockView(
+                block: block,
+                toolResult: toolResults[block.id],
+                workspaceId: workspaceId,
+                onNavigateToNote: onNavigateToNote,
+                isHydrating: isHydrating(block),
+                onLayoutChange: onLayoutChange,
+                onHydrateBlock: onHydrateBlock
+            )
+        case .group(let group):
+            let inputs = groupInputs(group)
+            ResponseGroupView(
+                group: group,
+                isLast: group.activity == nil && isTrailing(at: row.index),
+                workspaceId: workspaceId,
+                onNavigateToNote: onNavigateToNote,
+                toolResults: inputs.toolResults,
+                hydratingBlockIds: inputs.hydrating,
+                onLayoutChange: onLayoutChange,
+                onHydrateBlock: onHydrateBlock
+            )
+        }
     }
 
     private var isFoldExpanded: Binding<Bool> {

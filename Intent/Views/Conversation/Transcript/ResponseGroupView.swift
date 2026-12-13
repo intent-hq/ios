@@ -86,7 +86,9 @@ struct ResponseGroupBody: View, Equatable {
     @ScaledMetric(relativeTo: .caption) private var groupIconSide: CGFloat = 12
     @ScaledMetric(relativeTo: .caption2) private var disclosureIconSide: CGFloat = 11
     var disclosure = TranscriptDisclosure()
-    private var expandsByDefault: Bool { isLast && group.activity == nil }
+    private var expandsByDefault: Bool {
+        group.activity == nil && (isLast || group.children.contains(where: \.isProposal))
+    }
     private var isExpanded: Bool {
         get { disclosure.binding(for: .group(group.id), default: expandsByDefault).wrappedValue }
         nonmutating set { disclosure.binding(for: .group(group.id), default: expandsByDefault).wrappedValue = newValue }
@@ -186,17 +188,7 @@ struct ResponseGroupBody: View, Equatable {
                     .frame(width: groupIconSide, height: groupIconSide)
                     .foregroundStyle(Theme.mutedForeground(for: colorScheme).opacity(Layout.iconOpacity))
                     .accessibilityHidden(true)
-                Text(group.name)
-                    .interFont(Constants.Typography.bodyXS.withFace(.semibold))
-                    .foregroundStyle(Theme.foreground(for: colorScheme))
-                    .lineLimit(1)
-                    .layoutPriority(1)
-                if let previewText {
-                    Text(previewText)
-                        .interFont(Constants.Typography.bodyXS)
-                        .foregroundStyle(Theme.mutedForeground(for: colorScheme))
-                        .lineLimit(1)
-                }
+                legacyTitle
                 if group.toolCallCount > 0 {
                     Text("\(group.toolCallCount)")
                         .interFont(Constants.Typography.subtextXXS.withFace(.bold))
@@ -215,6 +207,21 @@ struct ResponseGroupBody: View, Equatable {
                     .accessibilityHidden(true)
             }
             .padding(.vertical, Layout.headerVerticalPadding)
+        }
+    }
+
+    @ViewBuilder
+    private var legacyTitle: some View {
+        Text(group.name)
+            .interFont(Constants.Typography.bodyXS.withFace(.semibold))
+            .foregroundStyle(Theme.foreground(for: colorScheme))
+            .lineLimit(1)
+            .layoutPriority(1)
+        if let previewText {
+            Text(previewText)
+                .interFont(Constants.Typography.bodyXS)
+                .foregroundStyle(Theme.mutedForeground(for: colorScheme))
+                .lineLimit(1)
         }
     }
 
