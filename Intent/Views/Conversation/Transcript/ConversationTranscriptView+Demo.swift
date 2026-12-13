@@ -2,81 +2,32 @@ import SwiftUI
 
 extension ConversationTranscriptView {
     var transcriptDemoReport: String {
+        let report = scrollState.followReport
         var follow = ConversationTranscriptScrollPolicy.forcedFollowLandingSummary(
-            outcome: scrollState.lastForcedFollowOutcome,
-            corrections: scrollState.lastForcedFollowCorrections,
+            outcome: report.lastForcedFollowOutcome,
+            corrections: report.lastForcedFollowCorrections,
             endRecovery: unrealizedEndRecoveryDemoReport.summary
         )
-        if scrollState.lastForcedFollowOutcome == nil { follow += " " + unrealizedEndRecoveryDemoReport.summary }
+        if report.lastForcedFollowOutcome == nil { follow += " " + unrealizedEndRecoveryDemoReport.summary }
         let entry = scrollState.entryViewportPreserved ? "preserved" : (hasInitiallyScrolled ? "positioned" : "pending")
         return follow + " entry=\(entry) metadataReady=\(viewModel.isEntryScrollReady)"
-            + " forcedRequested=\(scrollState.hasRequestedForcedFollow) followActive=\(isFollowing)"
-            + " forcedRequests=\(scrollState.forcedFollowRequestCount)"
+            + " forcedRequested=\(report.hasRequestedForcedFollow) followActive=\(isFollowing)"
+            + " forcedRequests=\(report.forcedFollowRequestCount)"
             + " phase=\(isUserInteracting ? "gesture" : "idle")"
             + " workspace=\(viewModel.store.workspaceId ?? "pending")"
             + " historyCount=\(viewModel.filteredMessages.count) historyLoading=\(viewModel.isLoadingOlderMessages) olderAvailable=\(viewModel.hasOlderMessages)"
-            + demoRecoveryResizeReport
     }
 
     var unrealizedEndRecoveryDemoReport: ConversationTranscriptScrollPolicy.UnrealizedEndRecoveryReport {
-        scrollState.lastUnrealizedEndRecoveryReport
+        scrollState.followReport.lastUnrealizedEndRecoveryReport
             ?? ConversationTranscriptScrollPolicy.unrealizedEndRecoveryReport(
                 outcome: nil,
-                corrections: scrollState.unrealizedEndRecoveryCorrections,
-                episodes: scrollState.unrealizedEndRecoveryEpisodes,
+                corrections: scrollState.followReport.unrealizedEndRecoveryCorrections,
+                episodes: scrollState.followReport.unrealizedEndRecoveryEpisodes,
                 endRealized: lifecycle.isEndRealized,
                 cancelled: false
             )
     }
-
-    // MARK: - Demo-only controlled end derealization (#338)
-
-    var isDemoEndWithdrawn: Bool {
-        #if DEBUG
-        demoWithdrawnEnd != nil
-        #else
-        false
-        #endif
-    }
-
-    #if DEBUG
-
-    var demoWithdrawnEnd: ConversationTranscriptScrollState.DemoEndDerealization? {
-        DemoMode.isEnabled ? scrollState.demoEndDerealization : nil
-    }
-
-    func withdrawEndRowForDemo() async {
-        guard !scrollState.demoEndDerealizationTriggered else { return }
-        while scrollMomentumProxy.restingGeometry == nil {
-            try? await Task.sleep(for: DemoFixtures.triggerFilePollInterval)
-            guard !Task.isCancelled else { return }
-        }
-        guard let geometry = scrollMomentumProxy.restingGeometry else { return }
-        scrollState.demoEndDerealizationTriggered = true
-        let mode = DemoFixtures.configuredEndDerealizationMode
-        AppLog.userInterface.debug("[SCROLL] Demo: withdrawing the end row (\(mode.rawValue)) at \(geometry.contentOffsetY)")
-        scrollState.demoEndDerealization = ConversationTranscriptScrollState.DemoEndDerealization(
-            mode: mode,
-            withdrawnOffsetY: geometry.contentOffsetY
-        )
-    }
-
-    func restoreDerealizedEndIfMoved() {
-        guard let withdrawn = demoWithdrawnEnd,
-              let geometry = scrollMomentumProxy.restingGeometry,
-              DemoFixtures.shouldRestoreDerealizedEnd(
-                mode: withdrawn.mode,
-                withdrawnOffsetY: withdrawn.withdrawnOffsetY,
-                contentOffsetY: geometry.contentOffsetY,
-                containerHeight: geometry.containerHeight,
-                isInteracting: isUserInteracting
-              )
-        else { return }
-        AppLog.userInterface.debug("[SCROLL] Demo: restoring the end row at \(geometry.contentOffsetY)")
-        releaseHooksRowDuringDemoRecovery(geometry: geometry)
-        scrollState.demoEndDerealization = nil
-    }
-    #endif
 }
 
 extension View {
@@ -109,30 +60,6 @@ extension View {
         self
         #endif
     }
-
-    #if DEBUG
-    @ViewBuilder
-    func demoEndDerealization(
-        triggerFile: URL?,
-        onTrigger: @escaping @MainActor () async -> Void,
-        onGeometryChange: @escaping @MainActor () -> Void
-    ) -> some View {
-        if DemoMode.isEnabled, let triggerFile {
-            self
-                .task {
-                    guard (try? await DemoFixtures.wait(for: .triggerFile(triggerFile))) != nil else { return }
-                    await onTrigger()
-                }
-                .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                    geometry.contentOffset.y
-                } action: { _, _ in
-                    onGeometryChange()
-                }
-        } else {
-            self
-        }
-    }
-    #endif
 }
 
 private struct TranscriptGestureProbe: UIViewRepresentable {

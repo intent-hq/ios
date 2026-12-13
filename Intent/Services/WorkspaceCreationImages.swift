@@ -44,11 +44,12 @@ import UniformTypeIdentifiers
     }
     typealias MediaLoader = @MainActor () async throws -> Media
 
-    // swiftlint:disable no_magic_numbers
-    nonisolated static let maximumSourceBytes = 30 * 1024 * 1024
-    static let maximumJPEGBytes = 12 * 1024 * 1024
-    static let maximumRequestBytes = 39 * 1024 * 1024
-    // swiftlint:enable no_magic_numbers
+    nonisolated private static let maximumSourceMebibytes = 30
+    private static let maximumJPEGMebibytes = 12
+    private static let maximumRequestMebibytes = 39
+    nonisolated static let maximumSourceBytes = maximumSourceMebibytes * ByteCount.mebibyte
+    static let maximumJPEGBytes = maximumJPEGMebibytes * ByteCount.mebibyte
+    static let maximumRequestBytes = maximumRequestMebibytes * ByteCount.mebibyte
     nonisolated private static let maximumPixelSize = 4096
     private(set) var images: [Image] = []
     private(set) var videos: [PendingFile] = []

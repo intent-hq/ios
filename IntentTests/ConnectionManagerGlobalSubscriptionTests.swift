@@ -19,8 +19,8 @@ extension ConnectionManagerTests {
                 "replaceGroup": "global"
             ]
         )
-        #expect(catalogRequest.count == 197)
-        #expect(request.count == 220)
+        #expect(catalogRequest.count == 188)
+        #expect(request.count == 211)
     }
 
     static let subscribeMethod = "events.subscribe"
@@ -107,7 +107,7 @@ extension ConnectionManagerTests {
         }
         #expect(
             manager.globalSubscriptionState
-                == .failed(attempts: maxAttempts, lastError: "scripted failure (-32000)")
+                == .failed(attempts: maxAttempts, lastError: "Scripted failure.")
         )
         #expect(server.requestCount(method: Self.subscribeMethod) == maxAttempts)
         clock.advance(by: .seconds(1))

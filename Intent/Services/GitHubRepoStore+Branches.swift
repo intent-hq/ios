@@ -4,11 +4,21 @@ extension GitHubRepoStore {
     // MARK: - Branches
 
     func branchState(owner: String, repo: String) -> GitHubBranchLoadState {
-        branchStates[Self.branchKey(owner: owner, repo: repo)] ?? GitHubBranchLoadState()
+        branchCache[Self.branchKey(owner: owner, repo: repo)]?.state ?? GitHubBranchLoadState()
     }
 
     func cachedBranchListing(owner: String, repo: String) -> GitHubBranchListing? {
-        branchStates[Self.branchKey(owner: owner, repo: repo)]?.listing
+        branchState(owner: owner, repo: repo).listing
+    }
+
+    func loadPickerBranches(for repo: GitHubRepo, now: Date = Date()) async {
+        warmRepoCache(owner: repo.owner, repo: repo.name)
+        if let entry = branchCache[Self.branchKey(owner: repo.owner, repo: repo.name)],
+           let listing = entry.state.listing, !listing.branches.isEmpty,
+           Self.isFreshForPicker(entry.updatedAt, now: now) {
+            return
+        }
+        _ = try? await loadBranchListing(owner: repo.owner, repo: repo.name, defaultBranch: repo.defaultBranch)
     }
 
     @discardableResult
@@ -20,8 +30,8 @@ extension GitHubRepoStore {
             return try await inFlight.value
         }
         let generation = loadGeneration
-        if branchStates[key]?.listing == nil {
-            branchStates[key] = GitHubBranchLoadState(paint: branchStates[key]?.paint)
+        if branchCache[key]?.state.listing == nil {
+            branchCache[key] = BranchCacheEntry(state: GitHubBranchLoadState(paint: branchCache[key]?.state.paint))
             paintCachedBranches(owner: owner, repo: repo, key: key, generation: generation)
         }
         let task = Task<GitHubBranchListing, Error> { [self] in
@@ -41,12 +51,12 @@ extension GitHubRepoStore {
         do {
             let listing = try await task.value
             if generation == loadGeneration {
-                branchStates[key] = GitHubBranchLoadState(listing: listing)
+                branchCache[key] = BranchCacheEntry(state: GitHubBranchLoadState(listing: listing))
             }
             return listing
         } catch {
-            if generation == loadGeneration, branchStates[key]?.listing == nil {
-                branchStates[key] = GitHubBranchLoadState(error: error.localizedDescription)
+            if generation == loadGeneration, branchCache[key]?.state.listing == nil {
+                branchCache[key] = BranchCacheEntry(state: GitHubBranchLoadState(error: error.localizedDescription))
             }
             throw error
         }
@@ -56,9 +66,9 @@ extension GitHubRepoStore {
         latestBranchPaintTask = Task { [self] in
             guard let paint = await fetchCachedBranches(owner: owner, repo: repo),
                   generation == loadGeneration,
-                  let state = branchStates[key], state.listing == nil, state.error == nil
+                  let state = branchCache[key]?.state, state.listing == nil, state.error == nil
             else { return }
-            branchStates[key]?.paint = paint
+            branchCache[key]?.state.paint = paint
         }
     }
 
@@ -96,7 +106,7 @@ extension GitHubRepoStore {
     }
 
     private static func branchKey(owner: String, repo: String) -> String {
-        "\(owner)/\(repo)"
+        "\(owner)/\(repo)".lowercased()
     }
 
     func fetchRemoteBranches(owner: String, repo: String, prefix: String? = nil) async throws -> [String] {

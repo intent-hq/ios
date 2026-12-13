@@ -68,10 +68,11 @@ struct ScriptMonitorWakeAttributionTests {
     }
 
     @Test func messageAttributionChecksRowThenBlockMetadata() {
+        let blockMeta = metadata(overrides: ["scriptName": AnyCodable("other")])
         let fromRow = ConversationMessage(
             id: "m1",
             role: .user,
-            contentBlocks: [ContentBlock(type: .text, text: "Script make check finished.")],
+            contentBlocks: [ContentBlock(type: .text, text: "Script make check finished.", messageMetadata: blockMeta)],
             timestamp: "2026-11-09T00:00:00Z",
             metadata: metadata()
         )

@@ -179,66 +179,6 @@ extension SpecialistInfo {
         startObservingEvents()
     }
 
-    func fetchSpecialists() async -> [SpecialistInfo] {
-        do {
-            let result = try await connectionManager.request("specialist.list")
-            if let dict = result as? [String: Any],
-               let items = dict["specialists"] as? [[String: Any]] {
-                return items.compactMap { SpecialistInfo(wire: $0) }
-            }
-        } catch {
-            AppLog.agents.error("[AgentStore] Failed to fetch specialists: \(error)")
-        }
-        return []
-    }
-
-    func fetchProviders() async -> [ProviderInfo] {
-        do {
-            let result = try await connectionManager.request("host.providerAuthStatus")
-            if let dict = result as? [String: Any],
-               let items = dict["providers"] as? [[String: Any]] {
-                return items.compactMap { item -> ProviderInfo? in
-                    guard let id = item["id"] as? String else { return nil }
-                    let authentication: ProviderAuthentication
-                    switch item["authenticated"] as? Bool {
-                    case true: authentication = .signedIn
-                    case false: authentication = .signedOut
-                    case nil: authentication = .unknown
-                    }
-                    return ProviderInfo(id: id, authenticated: authentication)
-                }
-            }
-        } catch {
-            AppLog.agents.error("[AgentStore] Failed to fetch providers: \(error)")
-        }
-        return []
-    }
-
-    func fetchModels(providerId: String) async -> [ModelInfo] {
-        do {
-            let result = try await connectionManager.request(
-                "models.list",
-                params: ["providerId": providerId]
-            )
-            if let dict = result as? [String: Any],
-               let items = dict["models"] as? [[String: Any]] {
-                return items.compactMap { item in
-                    guard let id = item["id"] as? String,
-                          let name = item["name"] as? String else { return nil }
-                    return ModelInfo(
-                        id: id,
-                        name: name,
-                        provider: item["provider"] as? String ?? providerId,
-                        isDefault: item["isDefault"] as? Bool ?? false
-                    )
-                }
-            }
-        } catch {
-            AppLog.agents.error("[AgentStore] Failed to fetch models for provider \(providerId): \(error)")
-        }
-        return []
-    }
-
     func createAgent(
         workspaceId: String,
         specialistId: String?,
@@ -268,14 +208,6 @@ extension SpecialistInfo {
             return agent
         }
         return nil
-    }
-
-    func deleteAgent(agentId: String, workspaceId: String) async throws {
-        _ = try await connectionManager.request(
-            "agent.delete",
-            params: ["agentId": agentId, "workspaceId": workspaceId]
-        )
-        agents.removeAll { $0.id == agentId }
     }
 
     func setNotificationsMuted(agentId: String, workspaceId: String, muted: Bool) async throws {
@@ -309,7 +241,7 @@ extension SpecialistInfo {
         let eventWorkspaceId = event["workspaceId"] as? String
         guard eventWorkspaceId == workspaceId || eventWorkspaceId == nil else { return }
 
-        switch Self.classify(type: eventType, data: event["data"] as? [String: Any]) {
+        switch Self.classify(type: eventType, data: event["data"] as? [String: Any] ?? [:]) {
         case .refetch:
             guard let workspaceId else { return }
             Task {
@@ -349,10 +281,7 @@ extension SpecialistInfo {
         "agent:session-stats-changed"
     ]
 
-    nonisolated static func classify(
-        type: String,
-        data _: [String: Any]? // swiftlint:disable:this discouraged_optional_collection
-    ) -> EventClassification? {
+    nonisolated static func classify(type: String, data _: [String: Any]) -> EventClassification? {
         if refetchEventTypes.contains(type) { return .refetch }
         if ignoredEventTypes.contains(type) { return .ignore }
         return nil

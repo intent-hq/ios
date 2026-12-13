@@ -6,8 +6,22 @@ extension View {
     }
 }
 
+struct OpenPullRequestAction {
+    let inIPadDetail: Bool
+    let coordinator: AppCoordinator
+    let pushed: Binding<PullRequestListItem?>
+
+    func callAsFunction(_ item: PullRequestListItem) {
+        if inIPadDetail {
+            coordinator.onSelectIPadPullRequest(item)
+        } else {
+            pushed.wrappedValue = item
+        }
+    }
+}
+
 extension EnvironmentValues {
-    @Entry var openPullRequest: ((PullRequestListItem) -> Void)?
+    @Entry var openPullRequest: OpenPullRequestAction?
 }
 
 private struct PullRequestLinkRouting: ViewModifier {
@@ -16,6 +30,10 @@ private struct PullRequestLinkRouting: ViewModifier {
     @Environment(AppCoordinator.self) private var coordinator
     @Environment(\.openURL) private var inheritedOpenURL
     @State private var pushed: PullRequestListItem?
+
+    private var show: OpenPullRequestAction {
+        OpenPullRequestAction(inIPadDetail: inIPadDetail, coordinator: coordinator, pushed: $pushed)
+    }
 
     func body(content: Content) -> some View {
         content
@@ -31,14 +49,6 @@ private struct PullRequestLinkRouting: ViewModifier {
         }
         show(tracked.item)
         return .handled
-    }
-
-    private func show(_ item: PullRequestListItem) {
-        if inIPadDetail {
-            coordinator.onSelectIPadPullRequest(item)
-        } else {
-            pushed = item
-        }
     }
 
     private func detail(_ item: PullRequestListItem) -> some View {

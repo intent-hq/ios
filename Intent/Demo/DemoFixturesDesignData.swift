@@ -85,6 +85,7 @@ extension DemoDesignFixtures {
     changes will be attempted.
     """
 
+    static let errorRowText = "API Error: Unable to connect to API (ENOTFOUND):"
     static let turnFailureText = #"internal error: session/prompt failed: JSON-RPC error -32603: Internal error: "#
         + #"{"message":"You've hit your usage limit. Visit https://chatgpt.com/settings/usage to purchase more credits "#
         + #"or try again at Nov 14th, 2026 8:07 AM.","codexErrorInfo":"usageLimitExceeded"}"#
@@ -140,6 +141,34 @@ extension DemoDesignFixtures {
         ]
     }
 
+    static let inlineVisualNoteId = "demo-note-inline-visual"
+    static let inlineVisualOnlyNoteId = "demo-note-inline-visual-only"
+
+    var inlineVisualNotes: [[String: Any]] {
+        let content = """
+        # Sync Strategy Comparison
+
+        - [ ] Confirm incremental sync budget
+
+        \(Self.inlineVisual)
+        """
+        let visualOnlyContent = """
+        ```ws-block:html
+        <div class="visual"><p>Standalone visual</p></div>
+        ```
+        """
+        return [
+            [
+                "id": Self.inlineVisualNoteId, "title": "Sync Strategy", "isDefault": true,
+                "content": content, "createdAt": Self.timestamp, "updatedAt": Self.timestamp
+            ],
+            [
+                "id": Self.inlineVisualOnlyNoteId, "title": "Visual Only",
+                "content": visualOnlyContent, "createdAt": Self.timestamp, "updatedAt": Self.timestamp
+            ]
+        ]
+    }
+
     var contextNotes: [[String: Any]] {
         let titles = [
             "Implement Figma discovery and safe icon swapping",
@@ -164,10 +193,9 @@ extension DemoDesignFixtures {
     }
 
     var monitor: [String: Any] {
-        let repo = LaunchOptions.current.contains("--demo-long-pr-label") ? "intent-hq/intentd" : "intent-ha/ios"
-        return [
+        [
             "monitorId": Self.monitorId, "workspaceId": Self.workspaceId, "agentId": Self.agentId,
-            "repo": repo, "prNumber": 56, "state": monitorCancelled ? "cancelled" : "active",
+            "repo": "intent-ha/ios", "prNumber": 56, "state": monitorCancelled ? "cancelled" : "active",
             "title": "Use the attention circle icon", "createdAt": Self.timestamp, "updatedAt": Self.timestamp,
             "pendingChanges": [String](), "hasPendingChanges": false,
             "lastSnapshot": [
@@ -223,6 +251,11 @@ extension DemoDesignFixtures {
             rows.append(Self.message(id: "demo-design-blocker", role: "system", blocks: [
                 ["type": "text", "text": Self.blockerText, "meta": ["kind": "blocker-report"]]
             ]))
+        }
+        if scenario == .errorRow {
+            var row = Self.message(id: "demo-design-error-row", role: "error", blocks: [])
+            row["error"] = Self.errorRowText
+            rows.append(row)
         }
         if scenario == .turnFailure {
             rows.append(Self.message(id: "demo-design-turn-failure", role: "system", blocks: [

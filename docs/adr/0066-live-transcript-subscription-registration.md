@@ -3,6 +3,7 @@
 - Status: Accepted
 - Recorded: 2026-11-20 (moved from code comments; the decisions are older)
 - Applies to: `ConversationLiveTranscript` subscription extension (`Intent/Services/ConversationLiveTranscript+Subscribe.swift`), binding extension (`Intent/Services/ConversationLiveTranscript+Fetch.swift`)
+- Related issues: ios#765, ios#931
 
 ## Context
 
@@ -88,9 +89,9 @@ The running recovery owns the channel, so it cancels any timeout or retry armed
 for the registration it replaces. Opening the replacement advances the
 generation, which ends this recovery's ownership.
 
-`retryNow` bypasses snapshot and backoff waits. It supersedes the old
-registration before releasing it, so late replies and already-running recovery
-cannot win.
+`retryNow` bypasses snapshot and backoff waits and starts the attempt count
+over. It supersedes the old registration before releasing it, so late replies
+and already-running recovery cannot win.
 
 ### 7. Retry backoff
 
@@ -102,6 +103,11 @@ of the old subscription. A reset, rebind, reconnect, or explicit registration
 in the meantime owns recovery, and the retry must not revive its binding.
 `retryTask` is cleared before `subscribe` cancels pending recovery, so the
 retry's own `chat.subscribe` request is not cancelled midway.
+
+A retry reports `.retrying(attempt:)` while its own request is in flight. Only
+the first attempt reports `.requesting`. Otherwise the label would read
+"Requesting messages" for a whole request timeout and never visibly advance
+(ios#765).
 
 ### 8. Reconnect is the recovery
 
@@ -135,3 +141,31 @@ under; a new agent cancels them and starts its own. `whileBound` returns the
 result of `work` only while the transcript stays on its original agent.
 `decodeMessageBlock` takes the requested block id, so a hydrated body served
 without its own `id` keeps the identity of the row it replaces.
+
+### 11. Only a load over an empty transcript gives up
+
+Applies to: `scheduleRetry(generation:)`, `failSubscription(generation:)`, `loadFailureIsReachable`, `maxSubscriptionAttempts`, `LoadingStage.failed`
+
+A load that shows the loading screen (`isLoading` over an empty transcript)
+stops after `maxSubscriptionAttempts` registrations and settles on `.failed`.
+The loading screen then shows "Couldn't load this conversation" and a Retry
+button (`ConversationConnectionFailedBlock`). A daemon that never acknowledges
+`chat.subscribe` would otherwise keep the screen on a spinner forever
+(ios#765). The daemon-side cause is tracked in ios#931.
+
+The default is 4 attempts. An attempt lasts at most the 10 s request timeout
+plus the 5 s `snapshotTimeout` (an ack just inside the timeout, then no
+snapshot). With 1 + 2 + 4 s of backoff the cycle ends in about 67 s, or about
+47 s when no ack arrives at all.
+
+Recovery of a transcript that already has messages (sequence gap, reconnect,
+rejected empty snapshot) is not bounded. It keeps retrying on the backoff
+schedule, capped at `maxRetryDelay`. The failed stage and its Retry button
+exist only on the loading screen, which a populated transcript does not show,
+so a bounded cycle there would stop recovery with no way to restart it short
+of a reconnect or reopening the conversation. A missing agent is not bounded
+either: decision 4 has already ended its load.
+
+`failSubscription` leaves an acked registration registered, so a snapshot that
+arrives late still applies and settles the load without a new registration.
+`retryNow` and a transport reconnect each start a fresh cycle at attempt 1.

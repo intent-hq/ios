@@ -106,7 +106,8 @@ struct PullRequestListContent: View {
     @ViewBuilder private var placeholder: some View {
         Group {
             switch store.phase {
-            case .idle, .loading, .failed where isRemoteReadOnly:
+            case .idle, .loading,
+                 .failed where isRemoteReadOnly:
                 if isRemoteReadOnly {
                     AvailableWhenReconnectedView()
                 } else {

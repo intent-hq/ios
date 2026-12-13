@@ -1,7 +1,6 @@
 import SwiftUI
 
 extension Constants.Root {
-    static let reconnectPanelMaximumWidth: CGFloat = 320
 }
 
 extension Constants.Connecting {
@@ -36,10 +35,7 @@ extension WorkspaceStatusImageLayout {
 }
 
 extension Constants.Notes.List {
-    static let leadingIconSize: CGFloat = 14
-    static let previewLineLimit = 2
     static let titleLineLimit = 2
-    static let accessibilityIndentSpacingMultiplier: CGFloat = 2
 }
 
 extension Constants.CreateWorkspace {

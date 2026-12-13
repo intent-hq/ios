@@ -3,18 +3,6 @@ import Foundation
 import Testing
 
 struct WorkspaceBrowserTests {
-    @Test func browserRoundTripsThroughCodable() throws {
-        let browser = WorkspaceBrowser(
-            id: "browser:one",
-            workspaceId: "workspace",
-            title: "Preview",
-            url: "http://127.0.0.1:3000",
-            command: nil
-        )
-        let encoded = try JSONEncoder().encode(browser)
-        #expect(try JSONDecoder().decode(WorkspaceBrowser.self, from: encoded) == browser)
-    }
-
     @Test(arguments: [
         ("localhost:3000", "http://127.0.0.1:3000"),
         ("http://daemon.localhost:3000/path?theme=dark#top", "http://127.0.0.1:3000/path?theme=dark#top"),

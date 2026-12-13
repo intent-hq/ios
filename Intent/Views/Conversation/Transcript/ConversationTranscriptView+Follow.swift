@@ -4,7 +4,6 @@ extension ConversationTranscriptView {
     @discardableResult
     func send(_ event: Lifecycle.Event, proxy: ScrollViewProxy, animated: Bool = true) -> [Lifecycle.Effect] {
         let animated = ConversationTranscriptScrollPolicy.animatesFollow(requested: animated, reduceMotion: reduceMotion)
-        recordDemoRecoveryResizeFollowBack(event)
         let (state, effects) = Lifecycle.transition(lifecycle, event)
         traceEvent("RecoveryTransition", "event=\(event) visibility=\(state.visibility) ownerBefore=\(lifecycle.owner) ownerAfter=\(state.owner)"
             + " armed=\(String(describing: state.armedRecovery)) fallback=\(state.fallback)")
@@ -34,9 +33,7 @@ extension ConversationTranscriptView {
             scrollState.followTasks[token] = nil
             scrollState.isScrollingToBottom = false
         case .startRecoveryTask(let token):
-            scrollState.unrealizedEndRecoveryEpisodes += 1
-            scrollState.unrealizedEndRecoveryCorrections = 0
-            scrollState.lastUnrealizedEndRecoveryReport = nil
+            scrollState.followReport.beginUnrealizedEndRecovery()
             scrollState.recoveryTasks[token] = Task { @MainActor in
                 await runUnrealizedEndRecovery(token, proxy: proxy)
             }
@@ -51,7 +48,7 @@ extension ConversationTranscriptView {
         case .showGoToEnd:
             scrollState.userIsScrolledAway = true
         case let .recordRecoveryOutcome(terminal, corrections):
-            scrollState.unrealizedEndRecoveryCorrections = corrections
+            scrollState.followReport.unrealizedEndRecoveryCorrections = corrections
             recordUnrealizedEndRecoveryReport(outcome: terminal, cancelled: false)
         case .log(let message):
             AppLog.userInterface.debug(message)
@@ -61,9 +58,7 @@ extension ConversationTranscriptView {
     private func startFollowTask(_ token: Lifecycle.FollowToken, forced: Bool, animated: Bool, proxy: ScrollViewProxy) {
         if forced {
             scrollState.isScrollingToBottom = true
-            scrollState.forcedFollowRequestCount += 1
-            scrollState.lastForcedFollowOutcome = nil
-            scrollState.lastForcedFollowCorrections = 0
+            scrollState.followReport.beginForcedFollow()
         }
         scrollState.followTasks[token] = Task { @MainActor in
             await runFollow(token, forced: forced, animated: animated, proxy: proxy)
@@ -147,12 +142,13 @@ extension ConversationTranscriptView {
             isInteracting: isUserInteracting
         )
         if forced, !shouldExecute {
-            scrollState.lastForcedFollowOutcome = .yieldToUser
+            scrollState.followReport.lastForcedFollowOutcome = .yieldToUser
         }
         send(.followDue(token, execute: shouldExecute), proxy: proxy, animated: animated)
+        var landing: ConversationTranscriptScrollPolicy.FollowLandingTerminal?
         if shouldExecute {
             if forced {
-                await awaitForcedFollowLanding(proxy: proxy, animated: animated)
+                landing = await awaitForcedFollowLanding(proxy: proxy, animated: animated)
             } else {
                 try? await Task.sleep(for: .milliseconds(Constants.Conversation.Transcript.scrollCompletionMilliseconds))
             }
@@ -162,7 +158,7 @@ extension ConversationTranscriptView {
         scrollState.followTasks[token] = nil
         let terminal: Lifecycle.FollowTerminal
         if shouldExecute {
-            terminal = .executed(forced ? scrollState.lastForcedFollowOutcome : nil)
+            terminal = .executed(landing)
         } else {
             terminal = forced ? .yielded : .dropped
         }
@@ -181,14 +177,16 @@ extension ConversationTranscriptView {
         }
     }
 
-    private func awaitForcedFollowLanding(proxy: ScrollViewProxy, animated: Bool) async {
+    private func awaitForcedFollowLanding(
+        proxy: ScrollViewProxy, animated: Bool
+    ) async -> ConversationTranscriptScrollPolicy.FollowLandingTerminal? {
         let deadline = ContinuousClock.now
             + .milliseconds(Constants.Conversation.Transcript.followLandingTimeoutMilliseconds)
         var correctionsLeft = Constants.Conversation.Transcript.followLandingRetries
         var previous: ScrollViewMomentumProxy.RestingGeometry?
         while true {
             try? await Task.sleep(for: .milliseconds(Constants.Conversation.Transcript.followLandingPollMilliseconds))
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled else { return nil }
             let geometry = scrollMomentumProxy.restingGeometry
             let step = ConversationTranscriptScrollPolicy.followLandingStep(
                 geometry: geometry,
@@ -205,27 +203,27 @@ extension ConversationTranscriptView {
                 continue
             case .continue(.scrollAgain):
                 correctionsLeft -= 1
-                scrollState.lastForcedFollowCorrections += 1
+                scrollState.followReport.lastForcedFollowCorrections += 1
                 AppLog.userInterface.debug("[SCROLL] Forced follow landed short of the bottom, scrolling again")
                 issueScrollToBottom(proxy: proxy, animated: animated)
                 previous = nil
                 if animated {
                     try? await Task.sleep(for: .seconds(Constants.Conversation.Transcript.scrollAnimationDuration))
-                    guard !Task.isCancelled else { return }
+                    guard !Task.isCancelled else { return nil }
                 }
             case .continue(.clampPastEnd):
                 correctionsLeft -= 1
-                scrollState.lastForcedFollowCorrections += 1
+                scrollState.followReport.lastForcedFollowCorrections += 1
                 AppLog.userInterface.debug("[SCROLL] Forced follow landed past the end, clamping")
                 _ = scrollMomentumProxy.rePinIfRestingPastEnd(confirming: geometry)
                 previous = nil
             case .finish(.yieldToUser):
-                scrollState.lastForcedFollowOutcome = .yieldToUser
+                scrollState.followReport.lastForcedFollowOutcome = .yieldToUser
                 applyLiveScrolledAwayEdge(isInteracting: true, proxy: proxy)
-                return
+                return .yieldToUser
             case .finish(let terminal):
-                scrollState.lastForcedFollowOutcome = terminal
-                return
+                scrollState.followReport.lastForcedFollowOutcome = terminal
+                return terminal
             }
         }
     }

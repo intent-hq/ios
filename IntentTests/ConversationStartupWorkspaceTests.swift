@@ -12,6 +12,7 @@ struct ConversationStartupWorkspaceTests {
         let load = Task { await model.load() }
         defer { load.cancel(); fixture.stop() }
         try await connection.waitForPendingRequests("agent.get")
+        try await connection.waitForRequests("agent.getQueue")
         connection.deliverEvent(method: "event", params: [
             "type": "agent:queue:updated", "workspaceId": ConversationStartupFixture.workspaceId,
             "data": [

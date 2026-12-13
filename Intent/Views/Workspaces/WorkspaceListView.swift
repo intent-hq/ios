@@ -5,7 +5,6 @@ struct WorkspaceListView: View {
     @Environment(AppCoordinator.self) var coordinator
     @Environment(BackendSession.self) private var session
     @Environment(\.colorScheme) var colorScheme
-    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.legibilityWeight) private var legibilityWeight
     @Environment(\.isAgentHistoryOpen) private var isAgentHistoryOpen
@@ -223,7 +222,7 @@ struct WorkspaceListView: View {
         _ workspaces: [Workspace],
         showRepo: Bool = true,
         usesVisionHitTarget: Bool = true
-    ) -> some View {
+    ) -> some View & SendableMetatype {
         let rows = workspaces.enumerated().map { index, workspace in
             let nextId = index + 1 < workspaces.count ? workspaces[index + 1].id : nil
             let content = workspaceButton(workspace, nextWorkspaceId: nextId, showRepo: showRepo, usesVisionHitTarget: usesVisionHitTarget)
@@ -460,7 +459,7 @@ private extension WorkspaceListView {
         }
     }
 
-    func groupSections<Rows: View>(
+    func groupSections<Rows: View & SendableMetatype>(
         _ grouped: [(String, [Workspace])],
         mode: ViewMode,
         @ViewBuilder rows: ([Workspace]) -> Rows

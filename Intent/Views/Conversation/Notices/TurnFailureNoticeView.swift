@@ -5,7 +5,7 @@ struct TurnFailureNoticeView: View {
     let summary: TurnFailureSummary
     var onLayoutChange: (() -> Void)?
     var disclosure = TranscriptDisclosure()
-    @State private var copied = false
+    @State private var copyConfirmation = CopyConfirmation()
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.workspaceTranscriptDesign) private var workspaceDesign
@@ -37,9 +37,11 @@ struct TurnFailureNoticeView: View {
                 if let url = summary.linkURL, !hasInlineLink {
                     linkButton(url)
                 }
-                detailsButton
-                if isExpanded {
-                    details
+                if !summary.rawDetails.isEmpty {
+                    detailsButton
+                    if isExpanded {
+                        details
+                    }
                 }
             }
             .padding(.leading, iconSize + Card.contentSpacing)
@@ -204,13 +206,13 @@ struct TurnFailureNoticeView: View {
             copyDetails()
         } label: {
             HStack(spacing: Card.turnFailureActionSpacing) {
-                Image(copied ? .check : .copy)
+                Image(copyConfirmation.isShown ? .check : .copy)
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
                     .frame(width: actionIconSize, height: actionIconSize)
                     .accessibilityHidden(true)
-                Text(copied ? "Copied" : "Copy")
+                Text(copyConfirmation.isShown ? "Copied" : "Copy")
                     .interFont(Constants.Typography.subtextXXS)
             }
             .foregroundStyle(secondaryForeground)
@@ -219,17 +221,15 @@ struct TurnFailureNoticeView: View {
             .copyContextMenuPassthrough()
         }
         .buttonStyle(IntentContentButtonStyle())
-        .accessibilityLabel(copied ? "Copied" : "Copy details")
+        .accessibilityLabel(copyConfirmation.isShown ? "Copied" : "Copy details")
         .accessibilityIdentifier("turnFailure.copy")
+        .hidesCopyConfirmation($copyConfirmation)
     }
 
     private func copyDetails() {
         HapticManager.impact(.light)
         UIPasteboard.general.string = summary.rawDetails
-        copied = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + Constants.Conversation.CodeBlock.copyConfirmationDuration) {
-            copied = false
-        }
+        copyConfirmation.show()
     }
 
     private static func sentenceCased(_ text: String) -> String {

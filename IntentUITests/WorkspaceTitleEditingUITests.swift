@@ -34,12 +34,11 @@ nonisolated final class WorkspaceTitleEditingUITests: XCTestCase {
     }
 
     @MainActor
-    private func openWorkspace(failing: Bool = false, appearance: String? = nil) -> XCUIApplication {
+    private func openWorkspace(appearance: String? = nil) -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication.intent()
         app.launchArguments += ["--demo-data", "--demo-workspace-actions"]
         if let appearance { app.launchArguments += ["-appThemePreference", appearance] }
-        if failing { app.launchArguments.append("--demo-workspace-action-error") }
         app.launch()
         let workspace = app.staticTexts[Self.workspaceTitle].firstMatch
         XCTAssertTrue(workspace.appears(timeout: Self.timeout))

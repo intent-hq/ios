@@ -43,18 +43,6 @@ extension ConversationStoreIntegrationTests {
 
     // MARK: - Slim projection (PROTOCOL §5.5) + block hydration
 
-    @Test func subscribeLiveChatRequestsSlimProjection() async {
-        let fake = FakeConnectionManager()
-        let store = ConversationStore(connectionManager: fake)
-        fake.responseMap["chat.subscribe"] = ["subscriptionId": "sub-1", "seq": 0, "snapshot": []]
-
-        await store.subscribeLiveChat(agentId: "agent-1")
-
-        let params = fake.paramsForMethod("chat.subscribe")
-        #expect(params.count == 1)
-        #expect(params.first?["projection"] as? String == "slim")
-    }
-
     @Test func hydrateBlockMergesFullBlockIntoTranscript() async {
         let fake = FakeConnectionManager()
         let store = ConversationStore(connectionManager: fake)

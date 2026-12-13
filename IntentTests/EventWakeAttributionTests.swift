@@ -211,10 +211,11 @@ struct EventWakeAttributionTests {
             "type": AnyCodable("event_notification"),
             "eventCount": AnyCodable(1)
         ]
+        let blockMeta = meta.merging(["eventCount": AnyCodable(2)]) { _, new in new }
         let fromRow = ConversationMessage(
             id: "m1",
             role: .user,
-            contentBlocks: [ContentBlock(type: .text, text: "x")],
+            contentBlocks: [ContentBlock(type: .text, text: "x", messageMetadata: blockMeta)],
             timestamp: "2025-01-01T00:00:00Z",
             metadata: meta
         )

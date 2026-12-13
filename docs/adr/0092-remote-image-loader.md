@@ -30,8 +30,7 @@ early (the view scrolled away) does not lose the completed fetch.
 
 ### 3. Which failures are remembered
 
-Applies to: `RemoteImageLoader.failedKeys`, `RemoteImageLoader.shouldNegativelyCache(_:)`,
-`RemoteImageLoader.forgetFailure(for:)`
+Applies to: `RemoteImageLoader.failedKeys`, `RemoteImageLoader.shouldNegativelyCache(_:)`
 
 1. Content and HTTP failures are remembered for the session, so a persistently
    broken image does not refetch on every scroll into view.
@@ -42,8 +41,6 @@ Applies to: `RemoteImageLoader.failedKeys`, `RemoteImageLoader.shouldNegativelyC
    per entry as measured by `SessionCacheBoundsMeasurementTests`. Even a
    10k-URL session keeps about 1.3 MiB, which is noise next to the
    decoded-image cost limit.
-4. `forgetFailure(for:)` clears a failed URL so an explicit retry can refetch
-   it.
 
 ### 4. Size limits
 

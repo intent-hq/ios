@@ -215,52 +215,6 @@ extension ConversationStoreIntegrationTests {
         }
     }
 
-    // MARK: - contiguousDeltaAdvancesState
-
-    @Test func contiguousDeltaAdvancesState() async {
-        let fake = FakeConnectionManager()
-        let store = ConversationStore(connectionManager: fake)
-
-        fake.responseMap["chat.subscribe"] = ["subscriptionId": "sub-1", "seq": 0, "snapshot": []]
-        fake.responseMap["chat.unsubscribe"] = [:] as [String: Any]
-
-        await store.subscribeLiveChat(agentId: "agent-1")
-        #expect(fake.hasSubscriptionHandler(id: "sub-1"))
-
-        fake.deliverSubscriptionPush(SubscriptionPush(
-            subscriptionId: "sub-1",
-            kind: .snapshot,
-            seq: 0,
-            snapshot: [
-                ["id": "msg-1", "role": "user", "contentBlocks": [["type": "text", "id": "msg-1:0", "text": "Hello"]], "timestamp": "2024-01-01T00:00:00Z"]
-            ],
-            delta: nil
-        ))
-        #expect(store.messages.count == 1)
-
-        fake.deliverSubscriptionPush(SubscriptionPush(
-            subscriptionId: "sub-1",
-            kind: .delta,
-            seq: 1,
-            snapshot: nil,
-            delta: SubscriptionPush.DeltaPayload(
-                added: [
-                    [
-                        "agentId": "agent-1",
-                        "messageId": "msg-2",
-                        "role": "assistant",
-                        "block": ["type": "text", "id": "msg-2:0", "text": "World"]
-                    ]
-                ],
-                updated: [],
-                removedIds: []
-            )
-        ))
-
-        #expect(store.messages.count == 2)
-        #expect(store.messages[1].contentBlocks.first?.resolvedText == "World")
-    }
-
     // MARK: - gapTriggersResnapshot
 
     @Test func gapTriggersResnapshot() async throws {

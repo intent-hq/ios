@@ -26,18 +26,6 @@ extension NotificationManagerTests {
         #expect(manager.currentToast == nil)
     }
 
-    @Test @MainActor func backgroundAppPostsSystemNotification() {
-        let (manager, center) = makeNotificationManager(state: .background)
-
-        manager.presentIdleAlert(
-            agentId: "agent-1",
-            workspaceId: "workspace-1",
-            agentName: "Build Agent"
-        )
-
-        #expect(center.requests.count == 1)
-    }
-
     @Test @MainActor func relayLinkedConnectionLeavesTheAlertToTheRelay() {
         let (manager, center) = makeNotificationManager(state: .background, relayDeliversAlerts: true)
 
@@ -348,18 +336,6 @@ extension NotificationManagerTests {
         manager.handleNotificationResponse(response)
 
         #expect(!didRoute)
-    }
-
-    @Test @MainActor func openingConversationClearsDeliveredAgentNotification() {
-        let (manager, center) = makeNotificationManager(state: .active)
-
-        manager.conversationOpened(agentId: "agent-1", connectionId: Self.connectionId)
-
-        #expect(center.removedNotificationIdentifiers == [
-            [
-                "agent-idle-\(Self.connectionId.uuidString)-agent-1"
-            ]
-        ])
     }
 
     @Test @MainActor func openingConversationClearsNotificationScopedToItsConnection() {

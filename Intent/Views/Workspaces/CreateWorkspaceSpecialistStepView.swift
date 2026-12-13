@@ -171,7 +171,9 @@ struct CreateWorkspaceSpecialistStepView: View {
                 selectedProvider: selectedProvider,
                 models: models,
                 selectedModel: $selectedModel,
-                daemonDefaultLabel: SpecialistInfo.daemonDefaultLabel(for: selectedSpecialist, providerId: selectedProvider?.id),
+                daemonDefaultLabel: CreationSelectionPolicy.defaultModelLabel(
+                    provider: selectedProvider, specialist: selectedSpecialist, models: models
+                ),
                 reasoningLevels: reasoningLevels,
                 selectedReasoningEffort: $selectedReasoningEffort,
                 onSelectProvider: onSelectProvider,
@@ -244,19 +246,6 @@ extension CreateWorkspaceView {
         guard allowsCreation, !isCreating, !isLoadingProviders, !isImportingImages,
               let selectedProvider else { return true }
         return !providers.contains { $0.id == selectedProvider.id && $0.isSelectable }
-    }
-
-    static func buildCreateWorkspaceParams(
-        githubUrl: String,
-        baseRef: String,
-        idempotencyKey: String,
-        initialAgent: InitialAgentInput
-    ) -> [String: Any] {
-        buildCreateWorkspaceParams(
-            source: .github(url: githubUrl, baseRef: baseRef),
-            idempotencyKey: idempotencyKey,
-            initialAgent: initialAgent
-        )
     }
 
     static func buildCreateWorkspaceParams(

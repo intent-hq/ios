@@ -230,8 +230,8 @@ MERMAID_SCREENSHOT_DIR=/tmp/intent-pele-screenshots npm test
 
 Screenshot names include the engine, browser, fixture, and appearance. Review
 the images before claiming visual coverage; browser screenshots do not replace
-native device or simulator validation. Native coverage lives in `MermaidMarkdownContentTests`,
-`MermaidWebViewTests`, and `ConversationMermaidUITests`.
+native device or simulator validation. Native coverage lives in `MermaidMarkdownContentTests`
+and `MermaidWebViewTests`.
 The native Mermaid probes have a five-second JavaScript deadline and require a
 successful render before inspecting the page. `MermaidJavaScriptProbeTests`
 checks missing and late callbacks, error propagation, and cancellation without
@@ -320,8 +320,9 @@ remain separate evidence for the prototype.
 
 - For app builds: macOS with Xcode and its command-line tools. Tests require an available iPhone
   simulator by default; use `SIM_UDID` to select an iPad. Every CI Mac selects its
-  newest installed GA Xcode 26 (betas and release candidates are skipped); the local
-  iPhone pool runs 26.3, and WarpBuild overflow Macs use their image's newest Xcode 26.
+  newest installed GA Xcode 27 (betas and release candidates are skipped), with
+  an iOS 27 simulator runtime. Local Macs use Xcode 27.2; WarpBuild overflow Macs
+  use their image's newest GA Xcode 27.
 - Network access for the first Swift package resolution and pinned Go tool download.
 - A Go toolchain compatible with the version in `TailcatKit/go.mod`. iOS commands
   automatically run `TailcatKit/build_xcframework.sh` when the gitignored framework
@@ -601,41 +602,7 @@ iPhone route, it selects an available runtime matching the selected Xcode SDK's
 major version and fails before creation if no compatible iPad is available.
 
 The full UI bundle still excludes `AppStoreScreenshotTests` and honors runtime
-skips. Quarantined transcript cases in
-[`ConversationTranscriptFullGateUITests.swift`](IntentUITests/ConversationTranscriptFullGateUITests.swift)
-extend `ConversationTranscriptScrollUITests`. Select
-`ONLY_TESTING='IntentUITests/ConversationTranscriptScrollUITests'` with
-`TEST_RUNNER_INTENT_UITEST_FULL_GATE_REPRO=1` on a local wrapper run;
-`ui_suite=full` alone does not opt into them.
-
-#### Mermaid UI quarantine
-
-`IntentUITests/ConversationMermaidUITests/testFullscreenButtonEdgeAndInlinePinchAndPan`
-is quarantined for intermittent inline and fullscreen render failures first reported in
-[ios#735](https://github.com/intent-hq/ios/issues/735). That issue was closed as stale
-after repeated passing filtered runs, but the guard remains; lifting it is tracked in
-[ios#940](https://github.com/intent-hq/ios/issues/940). The root cause is unconfirmed.
-It is absent from PR/merge-queue smoke selection and skips before app launch in
-scheduled full runs, manual full runs, and focused runs unless explicitly enabled.
-Neither `ui_suite=full` nor `only_testing` alone enables it.
-
-This intentionally leaves fullscreen button-edge activation, inline pinch zoom,
-and two-axis pan without default UI coverage. The assertions, diagram feature,
-`MermaidMarkdownContentTests`, and `MermaidWebViewTests` remain intact. For local
-diagnosis on a Mac, run from the repository root:
-
-```bash
-scripts/xcodebuild.sh build-for-testing-ui
-TEST_RUNNER_INTENT_UITEST_MERMAID_REPRO=1 \
-  ONLY_TESTING='IntentUITests/ConversationMermaidUITests/testFullscreenButtonEdgeAndInlinePinchAndPan' \
-  scripts/xcodebuild.sh test-without-building-ui
-```
-
-Only the exact value `1` opts in; the transcript quarantine flag is independent.
-Check the wrapper's executed/skipped counts: a skip is not runtime coverage.
-Remove the guard and restore the smoke selector together (ios#940) after a
-validated fix and repeated unchanged runs pass on the affected CI simulator/Xcode
-configurations with the original assertions and timeouts.
+skips.
 
 ### UI evidence artifacts
 
@@ -647,8 +614,8 @@ for example `ios-ui-review-evidence-ipad`, to avoid collisions; filtered and
 `pre_pr_gate` dispatches upload the unsuffixed `ios-ui-review-evidence`. Captures
 include workspace creation, iPad sidebars and pairing, menus, changes, and connection-loss
 flows; `scripts/export_ui_evidence.py` is the complete allowlist. Missing images
-are not proof that a view was captured. `ios-agent-group-evidence` and
-`ios-transcript-recovery-evidence` remain separate artifacts. Run
+are not proof that a view was captured. `ios-agent-group-evidence` remains a
+separate artifact. Run
 `python3 scripts/test_export_ui_evidence.py` to check the export contract.
 
 Final diagnostic attachments use XCTest teardown, since an assertion with
@@ -718,13 +685,20 @@ version/build-number checks and the human-controlled upload and release policy.
 ### GitHub Actions runners
 
 Script and Go jobs use GitHub-hosted `ubuntu-24.04`. All macOS jobs prefer
-self-hosted Macs: iOS builds and every iPhone/iPad UI lane use the `intent-ios`
-pool; visionOS builds and cache warming prefer `intent-ios-build`, then
-`intent-ios`. Each pool selects its installed Xcode independently.
+self-hosted Macs: the iOS build and every iPhone/iPad UI lane use the `intent-ios`
+pool; the UI test build and cache warming prefer `intent-ios-build`, then
+`intent-ios`. The visionOS build is allocated last and takes only an idle
+`intent-ios-build` Mac; with none left it shares the UI test build's runner, so
+it never takes a simulator Mac. Each pool selects its installed Xcode independently.
 The 18 October 2026 validation used Xcode 26.5 on a Depot Mac (the hosted pool
 before the move to GitHub-hosted runners) for iPad and 26.3 on the local iPhone Mac.
 The pools do not guarantee the same toolchain or simulator runtime. Record the
 runner, Xcode, and runtime when comparing timings or investigating failures.
+A local Mac may run a newer macOS than its selected Xcode's SDK, so host-side
+scripts compile with `xcrun --sdk macosx clang`; bare `clang` would pick the
+Command Line Tools SDK, which the older Xcode linker cannot read. Provision each
+local Mac's iOS runtime with `xcodebuild -downloadPlatform iOS` under the selected
+Xcode so the runtime build matches that Xcode.
 Selectors (`.github/scripts/select-macos-runner.sh`) use `RUNNER_STATUS_TOKEN` to inspect the pools and fall back to
 WarpBuild `warp-macos-26-arm64-6x` (Apple Silicon) when every matching local runner is
 busy or offline, or runner status cannot be read. Selection uses a snapshot of
@@ -738,7 +712,7 @@ Each local registration must carry `intent-ios-runner-<id>`, using its GitHub
 runner ID. The selector verifies that label is unique and includes it in the
 job's routing labels, so GitHub schedules the service counted by the allocation.
 Missing or duplicate routing labels make that service ineligible for selection.
-The selected image needs Xcode 26;
+The selected image needs Xcode 27;
 runtime and Metal provisioning run as needed. Go and Swift package caches and
 Xcode Cloud distribution remain unchanged. Swift builds do not use sccache.
 
@@ -750,7 +724,7 @@ Three checks keep implicit state machines from growing back:
 | --- | --- | --- |
 | `IntentTests/StateFlagBudgetPolicyTests` | unit tests | Stored Bool flags plus optional `Task` handles per type under `Intent/`: four unless baselined in the test; baselines only go down. |
 | `state_phase_flag` (`.swiftlint.yml`) | `scripts/swiftlint.sh` | No Bool named after a step (`…Scheduled`, `…Queued`, `…Pending`, `…Awaiting…`, `…Performed`, `…InProgress`, `…InFlight`) without a same-line suppression. |
-| `scripts/periphery-assign-only.sh` | manual, macOS | New assign-only properties against `scripts/periphery-baseline.json`; needs `brew install periphery` and a wrapper build in `DERIVED_DATA_DIR`. `--write-baseline` refreshes the baseline. |
+| `scripts/periphery-assign-only.sh` | manual, macOS | New assign-only properties against `scripts/periphery-baseline.json`; needs Periphery 3 or newer (`brew install periphery`) and a wrapper build in `DERIVED_DATA_DIR`; exits 2 on an older Periphery or a failed scan. `--write-baseline` refreshes the baseline. |
 
 Prefer one enum per lifecycle, `CoalescedRead` for single-flight reads, and
 `WorkspaceAuthorityGate` for callers that wait on a resolved value.
@@ -769,7 +743,7 @@ directives (`// swiftlint:`, `// periphery:`, `// fixture-protocol-version:`) an
 ### Contributor rules
 
 **Conventional commits** are required (`feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `ci`, `perf`); PR titles are validated in CI.
-See [AGENTS.md](AGENTS.md) for layout, state-modeling and platform-guard policies, source-input
+See [AGENTS.md](AGENTS.md) for layout, state-modeling, test-value and platform-guard policies, source-input
 packaging, focused validation, and issue-reporting requirements. Keep this README
 and those instructions aligned when changing build scripts, dependencies, or CI.
 

@@ -39,14 +39,14 @@ struct DemoScriptMonitorFixturesTests {
 
     @Test func textUpdateAndTerminalEventsKeepIdentityAndChangeSubsequentReads() async throws {
         let fixture = DemoScriptMonitorFixtures(scenario: .active)
-        let update = try #require(fixture.consume(.rename))
+        let update = try #require(fixture.consume(.rename).first)
         #expect(update["type"] as? String == "scriptMonitor:registered")
         let data = try #require(update["data"] as? [String: Any])
         let row = try #require(data["monitor"] as? [String: Any])
         #expect(row["monitorId"] as? String == DemoScriptMonitorFixtures.monitorId)
         #expect(row["scriptName"] as? String == DemoScriptMonitorFixtures.updatedName)
-        #expect(fixture.consume(.rename) == nil)
-        let terminal = try #require(fixture.consume(.completed))
+        #expect(fixture.consume(.rename).isEmpty)
+        let terminal = try #require(fixture.consume(.completed).first)
         #expect(terminal["type"] as? String == "scriptMonitor:completed")
         let response = try #require(try await fixture.response(for: "scriptMonitor.list", params: listParams) as? [String: Any])
         let rows = try #require(response["monitors"] as? [[String: Any]])

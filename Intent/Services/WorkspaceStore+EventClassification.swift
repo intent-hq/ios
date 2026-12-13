@@ -70,15 +70,12 @@ extension WorkspaceStore {
         "worktreePath": .refetch
     ]
 
-    nonisolated static func classify(
-        type: String,
-        data: [String: Any]? // swiftlint:disable:this discouraged_optional_collection
-    ) -> EventClassification? {
+    nonisolated static func classify(type: String, data: [String: Any]) -> EventClassification? {
         if refetchEventTypes.contains(type) { return .refetch }
         if patchInPlaceEventTypes.contains(type) { return .patchInPlace }
         if ignoredEventTypes.contains(type) { return .ignore }
         if type == "workspace:updated" {
-            guard let changes = data?["changes"] as? [String: Any], !changes.isEmpty else {
+            guard let changes = data["changes"] as? [String: Any], !changes.isEmpty else {
                 return .refetch
             }
             let allPatched = changes.keys.allSatisfy { key in

@@ -17,8 +17,7 @@
    1. A trigger file wins over a delay. The last non-empty trigger path wins.
    2. For an enum argument, the last well-formed value wins and unknown values are ignored.
    3. Each gate reads only its own argument.
-7. **End derealization (intent-hq/ios#338).** The withdrawn end row comes back only on measured movement of the live scroll view: in `release`, the recovery's page up (half a container is the bar); in any mode, a gesture that moved the viewport. Never at rest, never on a re-measure jitter, and never in `hold` without a gesture.
-8. **Slim-truncated tool rows.** Two truncated tool calls sit near the end. In `leading` layout a row opens a text-bearing message, the shape that reproduced intent-hq/ios#338. In `standalone` layout a tool-only assistant message sits before a text message, so no copy-menu overlay claims its taps (intent-hq/ios#344).
+7. **Slim-truncated tool rows.** Two truncated tool calls sit near the end. Each opens a text-bearing assistant message, the shape that reproduced intent-hq/ios#338.
 
 ## Consequences
 
@@ -28,5 +27,5 @@
 
 ## Code
 
-- `DemoFixtures`: `subscriptionPush(for:params:)`, `hookListGate(from:)`, `blockHydrationGate(from:)`, `slimToolRowLayout(from:)`, `shouldRestoreDerealizedEnd(mode:withdrawnOffsetY:contentOffsetY:containerHeight:isInteracting:)`, `longConversationTruncatedToolCalls`
+- `DemoFixtures`: `subscriptionPush(for:params:)`, `hookListGate(from:)`, `longConversationTruncatedToolCalls`
 - `DemoMode`

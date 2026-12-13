@@ -462,26 +462,5 @@ extension DemoFixtures {
         ]
     }
 }
-
-extension DemoFixtures {
-    // MARK: - Tasks
-
-    static var tasks: [[String: Any]] {
-        [
-            [
-                "id": "demo-note-csv-task",
-                "title": "CSV export with streamed download",
-                "status": "in_progress",
-                "updatedAt": iso(minutesAgo: 20)
-            ],
-            [
-                "id": "demo-task-flag",
-                "title": "Feature flag rollout to beta orgs",
-                "status": "not_started",
-                "updatedAt": iso(minutesAgo: 240)
-            ]
-        ]
-    }
-}
 // swiftlint:enable no_magic_numbers
 #endif

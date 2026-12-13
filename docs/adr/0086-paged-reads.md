@@ -24,11 +24,9 @@ Applies to: `PagedReads` constants
 1. `maxPages` (1000) is a hard stop for any walk, so a misbehaving daemon
    cannot loop forever.
 2. Page sizes are the daemon maximums: `notePageLimit` 500 (`note.list`,
-   `note.subscribe`), `commentPageLimit` 500 threads (`comment.list`,
-   `comment.subscribe`), `workspacePageLimit` 200 (`workspace.list` one-shot
+   `note.subscribe`), `workspacePageLimit` 200 (`workspace.list` one-shot
    reads), `agentPageLimit` 200 (`agent.list`), `queuePageLimit` 200
-   (`agent.getQueue`), `taskPageLimit` 1000 (`task.list` snapshot
-   continuations).
+   (`agent.getQueue`).
 3. `pageAttempts` (3) is the number of tries per continuation page before the
    walk gives up. `pageRetryBase` (250 ms) is the first retry delay and doubles
    per attempt. `retryDelay(attempt:)` takes a 1-based attempt.
@@ -117,7 +115,7 @@ Applies to: `NoteContentPages`
    Cuts fall on Unicode scalar boundaries, not grapheme boundaries, so a cut
    can land inside a multi-scalar emoji; the join restores it.
 2. `readWholeNote` returns the reply in its original shape (`{ note }` or a
-   bare note, which `unwrap` accepts) with the whole `content` and no cut
+   bare note, which `NoteReply` accepts) with the whole `content` and no cut
    markers. If the note changes between pages (`rev`), the read restarts. If
    the pages cannot be joined into exactly `contentBytes`, or a later page
    keeps failing, the first (still cut) reply is returned so callers show it as
@@ -127,7 +125,7 @@ Applies to: `NoteContentPages`
    read's content. The result is whole only when the join is exactly
    `contentBytes`.
 4. `readPage` reads one continuation page with the shared retry policy and
-   returns nil when it keeps failing.
+   returns nil when it keeps failing or the reply is not a note object.
 
 ### 8. PagedSnapshotFiller keeps the previous list while filling
 

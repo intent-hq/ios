@@ -45,6 +45,9 @@ final class DemoConnectionTransport: ConnectionRequestTransport {
         if DemoStartupConnection.isEnabled, connection.connectionState != .connected {
             throw ConnectionManager.notConnectedRequestError()
         }
+        if Self.isDropped, DemoConnectionLoss.rejectsRequestsWhileDropped {
+            throw ConnectionManager.notConnectedRequestError()
+        }
         scriptMonitors?.startEvents(for: method, params: params) { [weak connection] event in
             guard let connection else { return }
             for handler in Array(connection.eventHandlers.values) { handler("event", event) }
@@ -58,7 +61,7 @@ final class DemoConnectionTransport: ConnectionRequestTransport {
         if let push = DemoFixtures.subscriptionPush(for: method, params: params) {
             connection.subscriptionRouter.route(push)
         }
-        if let event = DemoFixtures.designScenario?.event(for: method, params: params) {
+        for event in DemoFixtures.designScenario?.events(for: method, params: params) ?? [] {
             for handler in Array(connection.eventHandlers.values) { handler("event", event) }
         }
         return response

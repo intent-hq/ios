@@ -7,7 +7,6 @@ enum ConversationConstants {
 
     enum AgentWaiting {
         static let fallbackAgentIdMaximumLength = 12
-        static let activityRefreshThrottle: TimeInterval = 3
     }
 
     enum Message {
@@ -54,6 +53,7 @@ enum ConversationConstants {
         static let initialScrollDelay: Double = 0.1
         static let initialScrollHostingTimeout: Double = 1.0
         static let initialScrollSettleDelay: Double = 0.2
+        static let initialScrollSettleRetryLimit = 3
         static let dividerProbeDelay: Double = 0.15
         static let scrollDebounceMilliseconds = 100
         static let rowHeightSettleMilliseconds = 120
@@ -67,19 +67,13 @@ enum ConversationConstants {
         static let pastEndSettleMilliseconds = 150
     }
 
-    enum CodeBlock {
-        static let copyConfirmationDuration: Double = 2
-    }
+    enum CodeBlock {}
 
     enum ImageLightbox {}
 
     enum CopyContextMenu {
         static let minimumInteractiveAlpha: CGFloat = 0.01
         static let minimumInvertibleDeterminant: CGFloat = 1e-6
-    }
-
-    enum EventWake {
-        static let countLabelRange = 2..<5
     }
 }
 
@@ -124,7 +118,6 @@ enum Constants {
     }
 
     enum Connection {
-        nonisolated static let logPreviewCharacterLimit = 100
         static let reconnectBackoffExponentCap = 5
         static let reconnectBackoffMaximum: Double = 30
         nonisolated static let slowFrameLogThreshold: TimeInterval = 0.016
@@ -185,7 +178,6 @@ enum Constants {
     enum WorkspaceSearch {}
 
     enum WorkspaceDetail {
-        static let titleLineLimit = 2
     }
 
     enum ModalPicker {

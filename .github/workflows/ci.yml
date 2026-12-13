@@ -81,6 +81,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       build-runs-on: ${{ steps.select-build.outputs.runs-on || '"warp-macos-26-arm64-6x"' }}
+      visionos-runs-on: ${{ steps.select-visionos.outputs.runs-on || steps.select-build.outputs.runs-on || '"warp-macos-26-arm64-6x"' }}
       runs-on: ${{ steps.select.outputs.runs-on || '"warp-macos-26-arm64-6x"' }}
       fixture-capture-repetitions: ${{ steps.capture-contract.outputs.repetitions || '2' }}
       ui-matrix: ${{ steps.ui-lanes.outputs.matrix }}
@@ -127,6 +128,15 @@ jobs:
           done < <(jq -c '.include[]' <<< "$matrix")
           matrix=$(jq -cn --argjson lanes "$lanes" '{include: $lanes}')
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+      # After the UI lanes so it never takes a simulator Mac; with no idle
+      # build Mac left, the visionOS build shares the UI test build's runner.
+      - name: Check visionOS build Mac status
+        id: select-visionos
+        env:
+          RUNNER_STATUS_TOKEN: ${{ secrets.RUNNER_STATUS_TOKEN }}
+          RUNNER_POOL_LABEL: intent-ios-build
+          RUNNER_POOL_ONLY: '1'
+        run: bash .github/scripts/select-macos-runner.sh
 
   go-test:
     name: Go unit tests (TailcatKit)
@@ -202,6 +212,11 @@ jobs:
       # proves its output satisfies both input-list drift checks.
       - name: update-source-lists.sh self-tests
         run: scripts/test-update-source-lists.sh
+
+      # Exercises scripts/periphery-assign-only.sh against a fake periphery:
+      # the version gate and the exit codes for a failed scan and new findings.
+      - name: periphery-assign-only.sh self-tests
+        run: scripts/test-periphery-assign-only.sh
 
       # Exercises source-input generation and validation on Linux; the script's
       # sandbox-exec cases remain conditional and run only on macOS.
@@ -386,11 +401,46 @@ jobs:
             --source-commit "$SOURCE_COMMIT" --component ios --component-root "$GITHUB_WORKSPACE" \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
+      - name: Read pinned condensed-timeline case revision
+        id: condensed-timeline-cases
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, appendFileSync } from 'node:fs';
+          const lock = JSON.parse(readFileSync('IntentTests/Fixtures/condensed-timeline.lock.json', 'utf8'));
+          if (lock.sourceRepository !== 'intent-hq/intent' || !/^[0-9a-f]{40}$/.test(lock.sourceCommit)) {
+            throw new Error('condensed-timeline case lock must pin a full intent-hq/intent commit');
+          }
+          appendFileSync(process.env.GITHUB_OUTPUT, `source-commit=${lock.sourceCommit}\n`);
+          NODE
+
+      - name: Checkout exact canonical condensed-timeline cases
+        uses: actions/checkout@v7
+        with:
+          repository: intent-hq/intent
+          ref: ${{ steps.condensed-timeline-cases.outputs.source-commit }}
+          path: .condensed-timeline-contract-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/condensed-timeline-contract.mjs
+            /scripts/lib/fixture-copy.mjs
+            /docs/protocol/fixtures/condensed-timeline/v1/
+
+      - name: Verify condensed-timeline case provenance
+        env:
+          SOURCE_COMMIT: ${{ steps.condensed-timeline-cases.outputs.source-commit }}
+        run: |
+          set -euo pipefail
+          node .condensed-timeline-contract-source/scripts/condensed-timeline-contract.mjs verify \
+            --source-root "$GITHUB_WORKSPACE/.condensed-timeline-contract-source" \
+            --source-commit "$SOURCE_COMMIT" --component ios --component-root "$GITHUB_WORKSPACE" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Select Xcode
         run: |
-          xcode=$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' ! -iname '*beta*' ! -iname '*candidate*' | sort -V | tail -n 1)
+          xcode=$(find /Applications -maxdepth 1 -type d -name 'Xcode_27*.app' ! -iname '*beta*' ! -iname '*candidate*' | sort -V | tail -n 1)
           if [ -z "$xcode" ]; then
-            echo '::error::Xcode 26 (GA) is required on this runner' >&2
+            echo '::error::Xcode 27 (GA) is required on this runner' >&2
             exit 1
           fi
           echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
@@ -854,9 +904,9 @@ jobs:
 
       - name: Select Xcode
         run: |
-          xcode=$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' ! -iname '*beta*' ! -iname '*candidate*' | sort -V | tail -n 1)
+          xcode=$(find /Applications -maxdepth 1 -type d -name 'Xcode_27*.app' ! -iname '*beta*' ! -iname '*candidate*' | sort -V | tail -n 1)
           if [ -z "$xcode" ]; then
-            echo '::error::Xcode 26 (GA) is required on this runner' >&2
+            echo '::error::Xcode 27 (GA) is required on this runner' >&2
             exit 1
           fi
           echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
@@ -1038,7 +1088,7 @@ jobs:
     # dispatch to save runner time.
     if: ${{ !cancelled() && !(github.event_name == 'workflow_dispatch' && inputs.only_testing != '') }}
     needs: select-macos-runner
-    runs-on: ${{ fromJSON(needs.select-macos-runner.outputs.build-runs-on || '"warp-macos-26-arm64-6x"') }}
+    runs-on: ${{ fromJSON(needs.select-macos-runner.outputs.visionos-runs-on || '"warp-macos-26-arm64-6x"') }}
     timeout-minutes: 45
     env:
       GIT_TERMINAL_PROMPT: '0'
@@ -1053,9 +1103,9 @@ jobs:
 
       - name: Select Xcode
         run: |
-          xcode=$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' ! -iname '*beta*' ! -iname '*candidate*' | sort -V | tail -n 1)
+          xcode=$(find /Applications -maxdepth 1 -type d -name 'Xcode_27*.app' ! -iname '*beta*' ! -iname '*candidate*' | sort -V | tail -n 1)
           if [ -z "$xcode" ]; then
-            echo '::error::Xcode 26 (GA) is required on this runner' >&2
+            echo '::error::Xcode 27 (GA) is required on this runner' >&2
             exit 1
           fi
           echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
@@ -1070,7 +1120,7 @@ jobs:
 
       - name: Ensure hosted visionOS simulator runtime
         run: |
-          if ! xcrun simctl list runtimes | grep -q '^visionOS '; then
+          if ! xcrun simctl list runtimes | grep -q '^visionOS 27\.'; then
             sudo xcodebuild -downloadPlatform visionOS
           fi
 
@@ -1123,9 +1173,9 @@ jobs:
 
       - name: Select Xcode
         run: |
-          xcode=$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' ! -iname '*beta*' ! -iname '*candidate*' | sort -V | tail -n 1)
+          xcode=$(find /Applications -maxdepth 1 -type d -name 'Xcode_27*.app' ! -iname '*beta*' ! -iname '*candidate*' | sort -V | tail -n 1)
           if [ -z "$xcode" ]; then
-            echo '::error::Xcode 26 (GA) is required on this runner' >&2
+            echo '::error::Xcode 27 (GA) is required on this runner' >&2
             exit 1
           fi
           echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"

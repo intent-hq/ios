@@ -7,6 +7,7 @@ extension ConversationLiveTranscript {
         case requesting
         case receiving
         case retrying(attempt: Int)
+        case failed
     }
 
     var loadingStage: LoadingStage {
@@ -15,9 +16,11 @@ extension ConversationLiveTranscript {
         return subscriptionLoadingStage
     }
 
+    private var loadFailureIsReachable: Bool { isLoading && !hasTranscriptContent }
+
     func retryNow() async {
         guard agentId != nil, !Task.isCancelled else { return }
-        cancelSnapshotRecovery()
+        resetBackoff()
         registrationGeneration &+= 1
         guard connectionManager.connectionState == .connected else {
             prepareForReconnect()
@@ -32,9 +35,9 @@ extension ConversationLiveTranscript {
         bind(agentId: agentId, workspaceId: workspaceId)
         let generation = openRegistration()
         subscriptionAttempt += 1
-        subscriptionLoadingStage = .requesting
+        subscriptionLoadingStage = subscriptionAttempt > 1 ? .retrying(attempt: subscriptionAttempt) : .requesting
         snapshotPending = true
-        if messages.isEmpty {
+        if !hasTranscriptContent {
             isLoading = true
         }
         let interval = ConversationTrace.begin("ChatSubscribe", "\(traceContext) attempt=\(subscriptionAttempt)")
@@ -58,12 +61,19 @@ extension ConversationLiveTranscript {
     }
 
     private func requestSubscription(agentId: String, generation: Int) async throws -> Any {
+        let isCondensed = shouldSubscribeCondensed
         var params: [String: Any] = [
             "agentId": agentId,
             "replaceGroup": "ios-chat-\(agentId)",
             "projection": "slim",
-            "limit": Self.initialHistoryMessageLimit
+            "limit": isCondensed ? Self.initialCondensedItemLimit : Self.initialHistoryMessageLimit
         ]
+        if isCondensed {
+            params["timeline"] = "condensed"
+            if let latestSeq = condensed.latestSettledEndSeq, !condensed.items.isEmpty {
+                params["sinceSeq"] = latestSeq
+            }
+        }
         if !useFullDeltaEncoding { params["deltaEncoding"] = "incremental" }
         do {
             return try await sendSubscriptionRequest(params, generation: generation)
@@ -99,13 +109,14 @@ extension ConversationLiveTranscript {
         return result
     }
 
+    private static let initialCondensedItemLimit = 20
     private static let initialHistoryMessageLimit = 50
     private static let invalidParametersCode = -32_602
 
     private static func rejectsDeltaEncoding(_ error: Error) -> Bool {
         let error = error as NSError
         guard error.domain == "WebSocket", error.code == invalidParametersCode else { return false }
-        let message = error.localizedDescription.lowercased()
+        let message = error.rawErrorText.lowercased()
         let field = #"(?:`deltaencoding`|"deltaencoding"|'deltaencoding'|deltaencoding(?=$|[\s,;:()]|\.(?:\s|$)))"#
         return [
             #"\b(?:unknown|unrecognized|unsupported|unexpected)\s+(?:field|parameter)(?:\s*:\s*|\s+)\#(field)"#,
@@ -249,6 +260,10 @@ extension ConversationLiveTranscript {
     }
 
     private func scheduleRetry(generation: Int) {
+        guard !loadFailureIsReachable || subscriptionAttempt < maxSubscriptionAttempts else {
+            failSubscription(generation: generation)
+            return
+        }
         subscriptionLoadingStage = .retrying(attempt: subscriptionAttempt + 1)
         retryTask?.cancel()
         let delay = nextRetryDelay ?? initialRetryDelay
@@ -262,6 +277,17 @@ extension ConversationLiveTranscript {
             retryTask = nil
             await subscribe(agentId: agentId, workspaceId: workspaceId)
         }
+    }
+
+    private func failSubscription(generation: Int) {
+        retryTask?.cancel()
+        retryTask = nil
+        traceEvent("ChatSubscribeFailed", "requestRegistration=\(generation) attempts=\(subscriptionAttempt)")
+        AppLog.conversation.error(
+            "[ConversationStore] chat.subscribe gave up after \(subscriptionAttempt) attempts"
+        )
+        subscriptionLoadingStage = .failed
+        resumeSnapshotWaiters()
     }
 
     func cancelSnapshotRecovery() {

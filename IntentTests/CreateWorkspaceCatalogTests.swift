@@ -185,23 +185,6 @@ extension CreateWorkspaceParamsTests {
         )
     }
 
-    @Test func showsOptionsLoadingClearsWhenCacheWarmsBetweenConstructionAndLoad() {
-        #expect(
-            CreateWorkspaceView.showsOptionsLoading(
-                storeIsLoading: false,
-                storeHasLoaded: false,
-                settled: false
-            )
-        )
-        #expect(
-            !CreateWorkspaceView.showsOptionsLoading(
-                storeIsLoading: false,
-                storeHasLoaded: true,
-                settled: false
-            )
-        )
-    }
-
     // MARK: - showsModelCatalogLoading (Create waits for the first catalog; warm catalog is instant)
 
     @Test func modelCatalogLoadingGatesCreateUntilFirstCatalogSettles() {

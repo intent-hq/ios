@@ -30,11 +30,7 @@ struct FloatingComposerOrnament<Composer: View>: ViewModifier {
 
     private var isRevealed: Bool { presentation.revealsComposer }
 
-    #if compiler(>=6.4)
     private var ornamentAlignment: Alignment3D { .topBack }
-    #else
-    private var ornamentAlignment: Alignment { .top }
-    #endif
 
     func body(content: Content) -> some View {
         content
@@ -48,10 +44,7 @@ struct FloatingComposerOrnament<Composer: View>: ViewModifier {
             .onDisappear {
                 if lifecycle.disappear() { onWithdraw() }
             }
-            .onChange(of: presentation) { old, new in
-                // Keep `FloatingComposerPolicy.cancelsPhotoImport(from: old, to: new)` delegated
-                // through `lifecycle.applyPresentation` so `.onDisappear` + `.onChange` fires once.
-                _ = old
+            .onChange(of: presentation) { _, new in
                 if lifecycle.applyPresentation(new) { onWithdraw() }
             }
             .onGeometryChange(for: CGFloat.self) { proxy in

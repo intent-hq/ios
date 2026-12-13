@@ -119,8 +119,8 @@ struct IPadShellView: View {
                 .padding(paneInsets)
                 .zIndex(isEditing ? IPadShellLayout.focusLayer : (workspaceRouteInSidebar ? Self.sidebarChatLayer : Self.workspaceLayer))
             drawerBackdrop
-                .frame(width: layout.contentWidth)
-                .offset(x: layout.railLeadingInset)
+                .frame(width: max(0, layout.contentWidth - layout.sidebarWidth))
+                .offset(x: layout.railLeadingInset + layout.sidebarWidth)
                 .padding(paneInsets)
                 .zIndex(1)
             sidebarPane
@@ -129,6 +129,10 @@ struct IPadShellView: View {
             if isFocused {
                 Color.black.opacity(IPadShellLayout.focusShadeOpacity)
                     .ignoresSafeArea()
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        if isEditing { coordinator.iPadNavigation.setFocusPresentation(.normal) }
+                    }
                     .accessibilityHidden(true)
                     .zIndex(2)
             }

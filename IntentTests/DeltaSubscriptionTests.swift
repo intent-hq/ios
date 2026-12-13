@@ -142,9 +142,14 @@ struct DeltaSubscriptionTests {
     }
 
     @Test func parseNonPushMethodReturnsNil() {
-        let params: [String: Any] = ["foo": "bar"]
-        let push = SubscriptionPush.parse(method: "other.method", params: params)
-        #expect(push == nil)
+        let params: [String: Any] = [
+            "subscriptionId": "sub-123",
+            "kind": "snapshot",
+            "seq": 0,
+            "snapshot": [["id": "ws-1"]]
+        ]
+        #expect(SubscriptionPush.parse(method: "subscription.push", params: params) != nil)
+        #expect(SubscriptionPush.parse(method: "other.method", params: params) == nil)
     }
 
     @Test func parseMalformedPushReturnsNil() {
@@ -335,7 +340,8 @@ extension DeltaSubscriptionTests {
         reconciler.applySnapshot(seq: 0, rawItems: items)
 
         let values = reconciler.values()
-        #expect(values.count == 2)
+        #expect(values.map { $0["id"] as? String } == ["1", "2"])
+        #expect(values.map { $0["name"] as? String } == ["One", "Two"])
     }
 
     @Test func reconcilerDelta() {
@@ -359,7 +365,8 @@ extension DeltaSubscriptionTests {
 
         #expect(success == true)
         let values = reconciler.values()
-        #expect(values.count == 2)
+        #expect(values.map { $0["id"] as? String } == ["1", "3"])
+        #expect(values.map { $0["name"] as? String } == ["One Updated", "Three"])
     }
 
     @Test func reconcilerDeltaGapDetection() {
@@ -383,9 +390,10 @@ extension DeltaSubscriptionTests {
         )
 
         let delta = SubscriptionPush.DeltaPayload(added: [["id": "1", "name": "One"]], updated: [], removedIds: [])
-        let success = reconciler.applyDelta(seq: 1, delta: delta)
+        let success = reconciler.applyDelta(seq: 0, delta: delta)
 
         #expect(success == false)
+        #expect(reconciler.values().isEmpty)
     }
 
     @Test func reconcilerReset() {
@@ -401,7 +409,11 @@ extension DeltaSubscriptionTests {
         #expect(reconciler.values().isEmpty)
 
         let delta = SubscriptionPush.DeltaPayload(added: [["id": "2", "name": "Two"]], updated: [], removedIds: [])
-        let success = reconciler.applyDelta(seq: 1, delta: delta)
-        #expect(success == false)
+        #expect(!reconciler.applyDelta(seq: 0, delta: delta))
+        #expect(reconciler.values().isEmpty)
+
+        reconciler.applySnapshot(seq: 0, rawItems: [["id": "1", "name": "One"]])
+        #expect(reconciler.applyDelta(seq: 1, delta: delta))
+        #expect(reconciler.values().map { $0["id"] as? String } == ["1", "2"])
     }
 }

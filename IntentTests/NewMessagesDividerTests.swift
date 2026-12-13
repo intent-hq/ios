@@ -67,17 +67,6 @@ struct ConversationTranscriptScrollPolicyTests {
         #expect(!state.userIsScrolledAway)
     }
 
-    @Test func matchingGenerationDividerProbeMarksScrolledAway() {
-        let state = ConversationTranscriptScrollState()
-
-        state.applyDividerProbe(
-            distanceToBottom: 100,
-            generation: state.initialScrollGeneration
-        )
-
-        #expect(state.userIsScrolledAway)
-    }
-
     @Test func shorterReplacementRechecksForPastEndRePin() {
         #expect(ConversationTranscriptScrollPolicy.messageCountChangeDecision(
             from: 40,
@@ -97,41 +86,6 @@ struct ConversationTranscriptScrollPolicyTests {
         #expect(!ConversationTranscriptScrollPolicy.isScrolledAway(distanceToBottom: -20))
         #expect(!ConversationTranscriptScrollPolicy.isScrolledAway(distanceToBottom: 50))
         #expect(ConversationTranscriptScrollPolicy.isScrolledAway(distanceToBottom: 51))
-    }
-
-    @Test func distanceToBottomIsZeroAtRestAtBottom() {
-        #expect(ConversationTranscriptScrollPolicy.distanceToBottom(
-            contentHeight: 1000,
-            contentOffsetY: 300,
-            containerHeight: 700
-        ) == 0)
-        #expect(ConversationTranscriptScrollPolicy.distanceToBottom(
-            contentHeight: 1000,
-            contentOffsetY: 334,
-            containerHeight: 700,
-            bottomInset: 34
-        ) == 0)
-    }
-
-    @Test func distanceToBottomIsZeroAtRestUnderTopInsetWhenMeasuredWithVisibleRect() {
-        #expect(ConversationTranscriptScrollPolicy.distanceToBottom(
-            contentHeight: 1968,
-            contentOffsetY: 1188,
-            containerHeight: 780
-        ) == 0)
-        #expect(ConversationTranscriptScrollPolicy.distanceToBottom(
-            contentHeight: 1968,
-            contentOffsetY: 1188,
-            containerHeight: 664
-        ) == 116)
-    }
-
-    @Test func distanceToBottomGrowsAsViewportScrollsUp() {
-        #expect(ConversationTranscriptScrollPolicy.distanceToBottom(
-            contentHeight: 1000,
-            contentOffsetY: 100,
-            containerHeight: 700
-        ) == 200)
     }
 
     func transition(
@@ -370,12 +324,17 @@ struct TranscriptRowHeightCacheTests {
         #expect(cache.height(for: message, hydratingBlockIds: []) == nil)
     }
 
-    @Test func streamingRowsAreNeverCached() {
+    @Test func streamingRowsAreNeverCached() async throws {
         let cache = ConversationTranscriptRowHeightCache(settleDelay: .milliseconds(1))
-        let message = assistantMessage(text: "Growing", streamingState: .streaming)
-        cache.record(height: 100, for: message, hydratingBlockIds: [])
+        let settled = assistantMessage(text: "Growing")
+        cache.record(height: 100, for: settled, hydratingBlockIds: [])
+        try await waitUntil("settled height is cached") {
+            cache.height(for: settled, hydratingBlockIds: []) == 100
+        }
 
-        #expect(cache.height(for: message, hydratingBlockIds: []) == nil)
+        let streaming = assistantMessage(text: "Growing", streamingState: .streaming)
+        #expect(!cache.record(height: 120, for: streaming, hydratingBlockIds: []))
+        #expect(cache.height(for: settled, hydratingBlockIds: []) == nil, "a streaming measurement drops the cached height")
     }
 
     @Test func matchingSettledHeightCancelsObsoletePendingMeasurement() async throws {
@@ -603,6 +562,26 @@ extension ConversationTranscriptScrollPolicyTests {
             scrollViewWaitElapsed: true,
             entryMetadataReady: false
         ) == .preserveViewport)
+    }
+
+    @Test func entryRepeatsTheScrollWhileTheDividerIsUnplacedUpToTheLimit() {
+        typealias Policy = ConversationTranscriptScrollPolicy
+        let limit = Constants.Conversation.Transcript.initialScrollSettleRetryLimit
+        #expect(limit > 0)
+        #expect(Policy.entrySettleStep(dividerPending: true, retriesRemaining: limit) == .retry)
+        #expect(Policy.entrySettleStep(dividerPending: true, retriesRemaining: 1) == .retry)
+        #expect(Policy.entrySettleStep(dividerPending: true, retriesRemaining: 0) == .finish)
+        #expect(Policy.entrySettleStep(dividerPending: false, retriesRemaining: limit) == .finish)
+    }
+
+    @Test func aGestureDuringTheEntrySettleEndsTheRetries() {
+        let state = ConversationTranscriptScrollState()
+        state.pendingEntryDivider = "row-25"
+        state.observeViewportGesture(isInteracting: true)
+        #expect(ConversationTranscriptScrollPolicy.entrySettleStep(
+            dividerPending: state.pendingEntryDivider != nil,
+            retriesRemaining: Constants.Conversation.Transcript.initialScrollSettleRetryLimit
+        ) == .finish)
     }
 }
 

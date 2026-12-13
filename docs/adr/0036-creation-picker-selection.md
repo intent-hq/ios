@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Recorded: 2026-11-20 (moved from code comments; the decisions are older)
-- Applies to: `CreationSelectionPolicy` (`Intent/Presentation/CreationSelectionPolicy.swift`), `SpecialistPickerView` selection helpers (`Intent/Presentation/SpecialistPickerSelection.swift`), `SpecialistModelFetchOutcome` (`Intent/Presentation/SpecialistModelFetchOutcome.swift`)
+- Applies to: `CreationSelectionPolicy` (`Intent/Presentation/CreationSelectionPolicy.swift`), `SpecialistPickerView` selection helpers (`Intent/Presentation/SpecialistPickerSelection.swift`)
 - Related issues: monorepo#1003
 
 ## Context
@@ -94,13 +94,3 @@ Applies to: `SpecialistPickerView.buildCreateAgentSelection(provider:model:)`
 
 The provider is omitted when it is auggie, because auggie is the daemon
 default. The model is sent only when one is selected for that provider.
-
-### 9. Model fetch outcomes
-
-Applies to: `SpecialistModelFetchOutcome`
-
-- `noModelUpdate`: the request is current, but its provider is no longer
-  selected.
-- `replaceModels`: the request is current, and its model catalog replaces the
-  visible one.
-- `superseded`: a newer request owns all model and loading state.

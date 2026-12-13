@@ -121,6 +121,8 @@ final class AgentDetailStore {
 
     func cached(agentId: String) -> AgentDetail? { snapshots[agentId] }
 
+    func isReading(agentId: String) -> Bool { entries[agentId]?.task != nil }
+
     func retain(agentId: String) -> UUID {
         let consumer = UUID()
         entry(for: agentId).consumers.insert(consumer)

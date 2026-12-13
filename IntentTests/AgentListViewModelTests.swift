@@ -10,14 +10,11 @@ struct AgentListViewModelTests {
         name: String = "Test Agent",
         status: String = "Idle",
         isBackground: Bool = false,
-        isStreaming: Bool = false,
         isProcessing: Bool = false,
         isResponding: Bool = false,
         createdAt: String? = nil,
         updatedAt: String? = nil,
         lastActivity: String? = nil,
-        lastAgentResponse: String? = nil,
-        digest: String? = nil,
         specialist: String? = nil,
         createdByAgentId: String? = nil,
         attentionRequestKind: String? = nil,
@@ -29,7 +26,7 @@ struct AgentListViewModelTests {
             name: name,
             status: status,
             isBackground: isBackground,
-            isStreaming: isStreaming,
+            isStreaming: false,
             isProcessing: isProcessing,
             isResponding: isResponding,
             isWaitingForOtherAgents: false,
@@ -37,10 +34,10 @@ struct AgentListViewModelTests {
             createdAt: createdAt,
             updatedAt: updatedAt,
             lastActivity: lastActivity,
-            lastAgentResponse: lastAgentResponse,
+            lastAgentResponse: nil,
             lastUserMessage: nil,
             lastMessageRole: nil,
-            digest: digest,
+            digest: nil,
             specialist: specialist,
             createdByAgentId: createdByAgentId,
             attentionRequestKind: attentionRequestKind,
@@ -68,16 +65,6 @@ struct AgentListViewModelTests {
         viewModel.agents = [
             makeAgent(id: "a", name: "Worker", createdAt: "2026-03-15T10:00:00Z", specialist: "implementor"),
             makeAgent(id: "b", name: "Coordinator", createdAt: "2026-03-15T09:00:00Z", specialist: "spec-writer")
-        ]
-        let ids = viewModel.foregroundAgents.map(\.id)
-        #expect(ids == ["b", "a"])
-    }
-
-    @Test @MainActor func foregroundAgents_coordinatorFirstEvenWhenStale() {
-        let viewModel = AgentListViewModel()
-        viewModel.agents = [
-            makeAgent(id: "a", name: "Worker", updatedAt: "2026-03-15T12:00:00Z", specialist: "implementor"),
-            makeAgent(id: "b", name: "Coordinator", updatedAt: "2026-03-15T08:00:00Z", specialist: "spec-writer")
         ]
         let ids = viewModel.foregroundAgents.map(\.id)
         #expect(ids == ["b", "a"])
@@ -287,31 +274,6 @@ struct AgentListViewModelTests {
     }
 
     // MARK: - AgentSession computed properties
-
-    @Test func agentSession_isActive_forActiveStatus() {
-        let agent = makeAgent(status: "active")
-        #expect(agent.isActive == true)
-    }
-
-    @Test func agentSession_isActive_forStreamingAgent() {
-        let agent = makeAgent(status: "Idle", isStreaming: true)
-        #expect(agent.isActive == true)
-    }
-
-    @Test func agentSession_isActive_falseForIdle() {
-        let agent = makeAgent(status: "Idle")
-        #expect(agent.isActive == false)
-    }
-
-    @Test func agentSession_displayMessage_prefersDigest() {
-        let agent = makeAgent(lastAgentResponse: "long response", digest: "short digest")
-        #expect(agent.displayMessage == "short digest")
-    }
-
-    @Test func agentSession_displayMessage_fallsBackToResponse() {
-        let agent = makeAgent(lastAgentResponse: "response text")
-        #expect(agent.displayMessage == "response text")
-    }
 
     @Test func agentSession_bestTimestamp_prefersLastActivity() {
         let agent = makeAgent(

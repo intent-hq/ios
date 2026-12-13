@@ -13,6 +13,7 @@ struct ConversationTranscriptView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.collapseToolActivity) private var collapseToolActivity
+    @Environment(\.collapseIntermediateOutput) private var collapseIntermediateOutput
     @Environment(\.workspaceTranscriptDesign) var usesWorkspaceDesign
     @Environment(\.conversationPresentation) var presentation
     @Environment(\.accessibilityReduceMotion) var reduceMotion
@@ -94,7 +95,7 @@ private extension ConversationTranscriptView {
         dividerAnchorId: String?
     ) -> some View {
         transcriptScrollBase(proxy: proxy, dividerAnchorId: dividerAnchorId)
-            .onChange(of: viewModel.filteredMessages.map(\.id)) { oldIDs, newIDs in
+            .onChange(of: viewModel.transcriptRowIDs) { oldIDs, newIDs in
                 handleMessageCountChange(from: oldIDs, to: newIDs, proxy: proxy)
             }
             .onChange(of: viewModel.isStreaming) { _, isStreaming in
@@ -187,20 +188,16 @@ private extension ConversationTranscriptView {
             )
         } action: { _, isNearTop in
             guard lifecycle.isVisible else { return }
-            scrollState.isNearHistoryTop = isNearTop
+            scrollState.historyPaging.isNearTop = isNearTop
             loadOlderMessagesIfNeeded(proxy: proxy)
         }
-        #if DEBUG
-        .demoEndDerealization(
-            triggerFile: DemoFixtures.configuredEndDerealizationTriggerFile,
-            onTrigger: withdrawEndRowForDemo,
-            onGeometryChange: restoreDerealizedEndIfMoved
-        )
-        #endif
         .onChange(of: dynamicTypeSize) { _, _ in
             scrollState.rowHeightCache.invalidateAll()
         }
         .onChange(of: collapseToolActivity) { _, _ in
+            scrollState.rowHeightCache.invalidateAll()
+        }
+        .onChange(of: collapseIntermediateOutput) { _, _ in
             scrollState.rowHeightCache.invalidateAll()
         }
         .onScrollGeometryChange(for: ScrolledAwayGeometry.self) { geometry in
@@ -232,7 +229,7 @@ private extension ConversationTranscriptView {
             if newPhase.isUserDriven {
                 takeOverPendingFollowIfGesture(isInteracting: true, proxy: proxy)
                 if hasInitiallyScrolled {
-                    scrollState.hasScrolledForHistory = true
+                    scrollState.historyPaging.hasUserScrolled = true
                     loadOlderMessagesIfNeeded(proxy: proxy)
                 }
             } else {
@@ -271,18 +268,13 @@ private extension ConversationTranscriptView {
         .onDisappear {
             traceSnapshot("disappear")
             send(.viewDisappeared, proxy: proxy)
-            scrollState.olderMessagesTask?.cancel()
-            scrollState.olderMessagesTask = nil
-            scrollState.hasScrolledForHistory = false
-            scrollState.isNearHistoryTop = false
+            scrollState.historyPaging.reset()
             scrollState.suspendViewport()
             scrollState.suspendEntryScroll()
             scrollState.isScrollingToBottom = false
             scrollState.isUserScrollPhase = false
             scrollState.goToEndRequested = false
-            cancelPastEndRePin()
-            cancelDeferredContainerRePin()
-            cancelBottomBandRePin()
+            scrollState.cancelSettleChecks()
             scrollState.trace.stop()
         }
     }

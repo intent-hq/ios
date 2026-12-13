@@ -103,18 +103,16 @@ extension NoteStore {
             return
         }
 
-        guard let event = Self.event(from: params) else { return }
-        guard let eventType = event["type"] as? String else { return }
+        guard let event = EventEnvelope(params: params), let eventType = event.type else { return }
 
-        let eventWorkspaceId = event["workspaceId"] as? String
+        let eventWorkspaceId = event.workspaceId
         guard eventWorkspaceId == workspaceId || eventWorkspaceId == nil else { return }
 
-        switch Self.classify(type: eventType, data: event["data"] as? [String: Any]) {
+        switch Self.classify(type: eventType, data: event.fields["data"] as? [String: Any] ?? [:]) {
         case .refetch:
             if !liveSubscription.isLive, let workspaceId {
                 queueEventRefresh(workspaceId: workspaceId)
             }
-            onNoteChanged?()
             if eventType != "note:created" {
                 for continuation in noteChangeContinuations.values {
                     continuation.yield()
@@ -165,6 +163,8 @@ extension NoteStore {
                     Task { await resnapshot() }
                 }
             }
+        case .timelineDelta:
+            break
         }
     }
 

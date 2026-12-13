@@ -16,13 +16,20 @@
 - Reuse [CoalescedRead](Intent/Services/CoalescedRead.swift) for single-flight reads with one trailing pass and [WorkspaceAuthorityGate](Intent/Services/WorkspaceAuthorityGate.swift) for parking callers until a value resolves; do not hand-roll task + pending + queued flags.
 - [StateFlagBudgetPolicyTests](IntentTests/StateFlagBudgetPolicyTests.swift) ratchets stored Bool flags and optional `Task` handles per type (four unless baselined; baselines only go down). Lower or delete a baseline entry when a type sheds flags; never raise one to fit new flags.
 - The `state_phase_flag` lint rule rejects Bools named after a step (`…Scheduled`, `…Queued`, `…Pending`, `…Awaiting…`, `…Performed`, `…InProgress`, `…InFlight`); suppress it on the line only for an independent one-off guard.
-- `DERIVED_DATA_DIR=<dir> scripts/periphery-assign-only.sh` (macOS, Periphery) lists new assign-only properties against [scripts/periphery-baseline.json](scripts/periphery-baseline.json); run it after state refactors.
+- `DERIVED_DATA_DIR=<dir> scripts/periphery-assign-only.sh` (macOS, Periphery 3 or newer) lists new assign-only properties against [scripts/periphery-baseline.json](scripts/periphery-baseline.json); run it after state refactors.
 
 ## Comments
 
 - Swift code has no comments ([ADR 0001](docs/adr/0001-no-code-comments.md)). Put non-obvious decisions in [docs/adr/](docs/adr/README.md) and workarounds in issues; only tool directives (`// swiftlint:`, `// periphery:`, `// fixture-protocol-version:`) and `// MARK:` section headings stay.
 - `python3 scripts/comment_budget.py check` ratchets per-file comment lines against [scripts/comment-budget.json](scripts/comment-budget.json); new files start at zero. Run `update` after deleting comments; it only lowers the baseline.
 - Burn down a slice with the [/delete-comment skill](.claude/skills/delete-comment/SKILL.md).
+
+## Test value
+
+- Add a test only if a real regression makes it fail: wrong behavior, or a broken protocol, storage, security or repository rule. A test that fails only when code is renamed, moved or reformatted is not a test.
+- Do not assert on the source text of one feature (`source.contains("…")`). Source scanning is only for repository-wide rules and security or privacy boundaries ([ADR 0214](docs/adr/0214-source-policy-tests.md)).
+- For a visionOS-only branch that the iOS test host cannot run, put the decision in a pure type that a test can call; `scripts/xcodebuild.sh build-visionos` covers the wiring.
+- One contract has one owning test at the strongest boundary. Extend its cases; do not restate it at another layer.
 
 ## Platform guards
 
@@ -59,8 +66,7 @@
 - Preserve the [CI contracts](README.md#ci-and-review-evidence) and [runner allocation](README.md#github-actions-runners), including independent lane resources, `fail-fast: false`, and an aggregate check requiring every lane to succeed.
 - Keep [smoke selectors](scripts/ui-smoke-tests.txt) small, update renamed tests, and maintain valid shard annotations; selection must reject duplicates and empty shards before native tests run.
 - Both workspace creation entry tests in [WorkspaceListMenuUITests](IntentUITests/WorkspaceListMenuUITests.swift) must exercise light and dark appearances on every run.
-- Transcript quarantine: [ConversationTranscriptFullGateUITests.swift](IntentUITests/ConversationTranscriptFullGateUITests.swift) extends `ConversationTranscriptScrollUITests`; select `ONLY_TESTING='IntentUITests/ConversationTranscriptScrollUITests'` with `TEST_RUNNER_INTENT_UITEST_FULL_GATE_REPRO=1` on a local wrapper run.
-- Full runs still honor skips and quarantines; keep `AppStoreScreenshotTests` excluded from both schemes and follow the separate [Mermaid quarantine](README.md#mermaid-ui-quarantine) (ios#735 is closed; lifting the remaining guard is tracked in ios#940).
+- Full runs still honor runtime skips; keep `AppStoreScreenshotTests` excluded from both schemes.
 - Preserve full-suite inventory partitioning and cross-lane coverage verification; only the first iPhone shard owns the [screenshot-retention contract](README.md#ui-evidence-artifacts).
 - Extend the explicit allowlist in [export_ui_evidence.py](scripts/export_ui_evidence.py); review the exported PNGs before claiming visual coverage and keep screenshots outside git.
 - Keep evidence exports separate per lane, record runner/toolchain details for timings, and retain failure/cancellation results and logs with `pipefail`.
@@ -81,6 +87,7 @@ Run the matching checks after changing tooling:
 | SwiftLint wrapper / input checker | `scripts/test-swiftlint.sh`; `scripts/test-check-swiftlint-inputs.sh`; Linux setup/runtime checks are in the [lint guide](README.md#strict-lint-on-linux) |
 | Xcode Cloud preparation | `scripts/test-ci-post-clone.sh` |
 | Comment ratchet | `python3 scripts/test_comment_budget.py`; `python3 scripts/comment_budget.py check` |
+| Assign-only property scan (`scripts/periphery-assign-only.sh`) | `scripts/test-periphery-assign-only.sh` |
 | UI attachment lifecycle check | `python3 scripts/check_ui_attachment_lifecycle.py`; `python3 scripts/test_check_ui_attachment_lifecycle.py` |
 | Capture-lifecycle verifier | `python3 scripts/test_fixture_capture_lifecycle.py` |
 | Protocol fixture versions | `python3 scripts/test_protocol_fixture_version.py`; `python3 scripts/protocol_fixture_version.py lint` |

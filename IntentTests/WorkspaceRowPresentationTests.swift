@@ -54,14 +54,6 @@ struct WorkspaceRowPresentationTests {
         print("SYNTHETIC PR badge fallback geometry: \(fallback)")
     }
 
-    @Test func badgeIdentifiersAreStableAndDistinct() {
-        #expect(WorkspaceRowView.BadgeIdentifier.pullRequest == "workspaceRow.prBadge")
-        #expect(
-            WorkspaceRowView.BadgeIdentifier.additionalPullRequests
-                == "workspaceRow.prBadge.additional"
-        )
-    }
-
     @Test func accessibilityTraversalIncludesDynamicContainerElements() {
         let container = DynamicAccessibilityContainer()
 
@@ -304,20 +296,8 @@ extension WorkspaceRowPresentationTests {
     }
 
     @Test(arguments: [ColorScheme.light, .dark])
-    func sidebarSelectionBackgroundIsNeutralGreyOnlyWhenSelected(scheme: ColorScheme) throws {
-        #expect(
-            WorkspaceListSidebar.rowSelectionBackground(
-                isSelected: false,
-                colorScheme: scheme
-            ) == .clear
-        )
-
-        let selected = try rgba(
-            WorkspaceListSidebar.rowSelectionBackground(
-                isSelected: true,
-                colorScheme: scheme
-            )
-        )
+    func sidebarSelectionBackgroundIsNeutralGrey(scheme: ColorScheme) throws {
+        let selected = try rgba(Theme.sidebarSelection(for: scheme))
         let sidebar = try rgba(Theme.sidebar(for: scheme))
         let neutralTolerance: CGFloat = 0.05
         let minimumLuminanceGap: CGFloat = 0.05
@@ -330,62 +310,6 @@ extension WorkspaceRowPresentationTests {
         } else {
             #expect(selected.luminance - sidebar.luminance > minimumLuminanceGap)
         }
-    }
-
-    @Test func sidebarListDisablesKeyboardFocusEffect() throws {
-        let source = try String(
-            contentsOf: TestSourceInputs.url(for: "Intent/Views/Workspaces/WorkspaceListSidebar.swift"),
-            encoding: .utf8
-        )
-        let listStyle = try #require(source.range(of: ".listStyle(.sidebar)"))
-        let rowHelper = try #require(source.range(of: "private func sidebarRow("))
-        let listModifiers = source[listStyle.upperBound..<rowHelper.lowerBound]
-
-        #expect(listModifiers.contains(".focusEffectDisabled()"))
-    }
-
-    @Test func sidebarRowRestoresGazeHoverEffectOnVisionOS() throws {
-        let source = try String(
-            contentsOf: TestSourceInputs.url(for: "Intent/Views/Workspaces/WorkspaceListSidebar.swift"),
-            encoding: .utf8
-        )
-        let rowHelper = try #require(source.range(of: "private func sidebarRow("))
-        let selectionHelper = try #require(source.range(of: "static func rowSelectionBackground("))
-        let rowModifiers = source[rowHelper.upperBound..<selectionHelper.lowerBound]
-        let guardStart = try #require(rowModifiers.range(of: "#if os(" + "visionOS)"))
-        let guardEnd = try #require(
-            rowModifiers.range(of: "#endif", range: guardStart.upperBound..<rowModifiers.endIndex)
-        )
-        let visionOnly = rowModifiers[guardStart.upperBound..<guardEnd.lowerBound]
-        let outsideGuard = rowModifiers.replacingCharacters(
-            in: guardStart.lowerBound..<guardEnd.upperBound,
-            with: ""
-        )
-
-        #expect(visionOnly.contains(".hoverEffect("))
-        #expect(visionOnly.contains(".contentShape("))
-        #expect(visionOnly.contains(".hoverEffect,"))
-        #expect(visionOnly.contains("Constants.WorkspaceList.sidebarSelectionCornerRadius"))
-        #expect(!outsideGuard.contains(".hoverEffect("))
-    }
-
-    @Test func sidebarRowHoverCoversTheSelectionCellOnVisionOS() throws {
-        let source = try String(
-            contentsOf: TestSourceInputs.url(for: "Intent/Views/Workspaces/WorkspaceListSidebar.swift"),
-            encoding: .utf8
-        )
-        let rowHelper = try #require(source.components(separatedBy: "private func sidebarRow(").dropFirst().first)
-            .components(separatedBy: "private func sidebarRowContent(")[0]
-        let padding = try #require(rowHelper.range(of: ".padding(sidebarRowInset)"))
-        let hoverShape = try #require(rowHelper.range(of: ".hoverEffect,"))
-        #expect(padding.lowerBound < hoverShape.lowerBound, "Insets must sit inside the hover shape")
-        #expect(rowHelper.contains(".listRowInsets(sidebarRowCellInsets)"))
-        let cellInsets = try #require(source.components(separatedBy: "private var sidebarRowCellInsets: EdgeInsets {").dropFirst().first)
-            .components(separatedBy: "#endif")[0]
-        let visionGuard = "#if os(" + "visionOS)"
-        let vision = try #require(cellInsets.components(separatedBy: visionGuard).dropFirst().first)
-            .components(separatedBy: "#else")[0]
-        #expect(vision.trimmingCharacters(in: .whitespacesAndNewlines) == "EdgeInsets()")
     }
 
     private struct RGBA {

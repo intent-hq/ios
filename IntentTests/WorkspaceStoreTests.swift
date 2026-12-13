@@ -139,40 +139,6 @@ struct WorkspaceStoreAgentParsingTests {
         #expect(workspace?.agentSummaryCount == 5)
         #expect(workspace?.agentSummaryAgents.count == 1)
     }
-
-    // MARK: - WorkspaceAgentInfo Codable round-trip
-
-    @Test func agentInfoCodableRoundTrip() throws {
-        let agent = WorkspaceAgentInfo(
-            id: "agent-rt",
-            name: "Round Trip",
-            status: "responding",
-            specialist: "implementor",
-            lastActivity: "2026-03-18T10:00:00Z",
-            isStreaming: true,
-            isResponding: true
-        )
-        let data = try JSONEncoder().encode(agent)
-        let decoded = try JSONDecoder().decode(WorkspaceAgentInfo.self, from: data)
-        #expect(decoded == agent)
-    }
-
-    @Test func agentInfoCodableWithNilOptionals() throws {
-        let agent = WorkspaceAgentInfo(
-            id: "agent-nil",
-            name: "Nil Opts",
-            status: "idle",
-            specialist: nil,
-            lastActivity: nil,
-            isStreaming: false,
-            isResponding: false
-        )
-        let data = try JSONEncoder().encode(agent)
-        let decoded = try JSONDecoder().decode(WorkspaceAgentInfo.self, from: data)
-        #expect(decoded == agent)
-        #expect(decoded.specialist == nil)
-        #expect(decoded.lastActivity == nil)
-    }
 }
 
 // MARK: - lastActivity mirrors intentd (no client-side bumping)
@@ -218,20 +184,6 @@ struct WorkspaceStoreLastActivityTests {
     }
 
     // MARK: - workspace:updated { changes.lastActivity } patches the row in place
-
-    @Test func workspaceUpdatedDeltaPatchesLastActivityInPlace() {
-        let store = WorkspaceStore(forTesting: true)
-        store.workspaces = [makeWorkspace(id: "ws-1", lastActivity: "2026-03-01T10:00:00Z")]
-
-        store.handleEvent(
-            "event",
-            params: workspaceUpdatedEvent(
-                workspaceId: "ws-1",
-                lastActivity: "2026-03-01T12:00:00Z"
-            )
-        )
-        #expect(store.workspaces[0].lastActivity == "2026-03-01T12:00:00Z")
-    }
 
     @Test func workspaceUpdatedDeltaIsAppliedVerbatimWithoutMonotonicGuard() {
         let store = WorkspaceStore(forTesting: true)

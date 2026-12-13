@@ -163,7 +163,7 @@ nonisolated final class IPadSidebarUITests: XCTestCase {
         let keyboard = app.keyboards.firstMatch
         XCTAssertTrue(keyboard.appears(timeout: Self.timeout))
         XCTAssertLessThanOrEqual(close.frame.maxY, keyboard.frame.minY)
-        try verifyBlockedTypingBackground(in: app, controls: background, panel: panel)
+        try verifyTypingBackgroundDismisses(in: app, controls: background, panel: panel, composerTap: composerTap)
         let transcript = try app.scrollViews.matching(identifier: "transcript.scrollView").singleHittableElement()
         transcript.coordinate(withNormalizedOffset: CGVector(dx: Self.transcriptTapX, dy: 0.5)).tap()
         XCTAssertTrue(keyboard.disappears(timeout: Self.timeout))
@@ -389,15 +389,22 @@ extension IPadSidebarUITests {
     }
 
     @MainActor
-    private func verifyBlockedTypingBackground(in app: XCUIApplication, controls: TypingBackgroundControls, panel: CGRect) throws {
+    private func verifyTypingBackgroundDismisses(
+        in app: XCUIApplication,
+        controls: TypingBackgroundControls,
+        panel: CGRect,
+        composerTap: IPadFocusBackgroundTap
+    ) throws {
+        let close = app.buttons["ipad.focus.close"]
         for control in [controls.connections, controls.workspace] {
-            try control.assertBlocked(in: app, focusedPane: panel) {
-                let editors = app.textViews.matching(identifier: "composer.textView").allElementsBoundByIndex.filter { $0.isHittable }
-                return app.buttons["ipad.focus.close"].isHittable
-                    && editors.count == 1 && editors.first?.value as? String == Self.draft
-                    && app.keyboards.firstMatch.exists
-                    && !app.buttons["conversation.back"].exists
-            }
+            try control.assertDismissesFocus(in: app, focusedPane: panel) { !close.exists }
+            XCTAssertTrue(app.keyboards.firstMatch.disappears(timeout: Self.timeout))
+            XCTAssertTrue(app.buttons["ipad.rail.workspaces"].isSelected, "The background tap must not reach the control underneath")
+            XCTAssertTrue(app.buttons["workspace.agent.demo-agent-implementor"].isSelected)
+            XCTAssertEqual(try app.textViews.matching(identifier: "composer.textView").singleHittableElement().value as? String, Self.draft)
+            try composerTap.activate(in: app)
+            XCTAssertTrue(close.wait(for: \.isHittable, toEqual: true, timeout: Self.timeout))
+            XCTAssertTrue(app.keyboards.firstMatch.appears(timeout: Self.timeout))
         }
     }
 

@@ -35,16 +35,25 @@ extension ConversationTranscriptView {
         #endif
     }
 
+    private func scheduleSettleCheck(
+        _ check: ConversationTranscriptScrollState.SettleCheck,
+        _ run: @escaping @MainActor () -> Void
+    ) {
+        guard lifecycle.isVisible else { return }
+        scrollState.settleChecks[check]?.cancel()
+        scrollState.settleChecks[check] = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(Constants.Conversation.Transcript.pastEndSettleMilliseconds))
+            guard !Task.isCancelled, lifecycle.isVisible else { return }
+            scrollState.settleChecks[check] = nil
+            run()
+        }
+    }
+
     func scheduleRePinIfRestingPastEnd(
         proxy: ScrollViewProxy,
         confirming: ScrollViewMomentumProxy.RestingGeometry? = nil
     ) {
-        guard lifecycle.isVisible else { return }
-        scrollState.pastEndRePinTask?.cancel()
-        scrollState.pastEndRePinTask = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(Constants.Conversation.Transcript.pastEndSettleMilliseconds))
-            guard !Task.isCancelled, lifecycle.isVisible else { return }
-            scrollState.pastEndRePinTask = nil
+        scheduleSettleCheck(.pastEnd) {
             let outcome = scrollMomentumProxy.rePinIfRestingPastEnd(
                 confirming: confirming,
                 isFollowing: isFollowing
@@ -66,18 +75,12 @@ extension ConversationTranscriptView {
         scrollState.isFollowing
     }
 
-    func cancelPastEndRePin() {
-        scrollState.pastEndRePinTask?.cancel()
-        scrollState.pastEndRePinTask = nil
-    }
-
     func rePinAfterContainerHeightChange(
         from oldContainerHeight: CGFloat,
         to newContainerHeight: CGFloat,
         proxy: ScrollViewProxy
     ) -> Bool {
         guard lifecycle.isVisible else { return false }
-        recordDemoRecoveryResize(from: oldContainerHeight, to: newContainerHeight)
         if oldContainerHeight != newContainerHeight {
             logScrollGeometry("container-height \(oldContainerHeight)->\(newContainerHeight)")
         }
@@ -112,12 +115,7 @@ extension ConversationTranscriptView {
     }
 
     private func scheduleDeferredContainerRePin(proxy: ScrollViewProxy) {
-        guard lifecycle.isVisible else { return }
-        scrollState.containerRePinTask?.cancel()
-        scrollState.containerRePinTask = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(Constants.Conversation.Transcript.pastEndSettleMilliseconds))
-            guard !Task.isCancelled, lifecycle.isVisible else { return }
-            scrollState.containerRePinTask = nil
+        scheduleSettleCheck(.container) {
             logScrollGeometry("container-settle-check")
             switch ConversationTranscriptScrollPolicy.deferredContainerRePinDecision(
                 distanceToBottom: scrollMomentumProxy.distanceToBottom,
@@ -140,11 +138,6 @@ extension ConversationTranscriptView {
         }
     }
 
-    func cancelDeferredContainerRePin() {
-        scrollState.containerRePinTask?.cancel()
-        scrollState.containerRePinTask = nil
-    }
-
     func scheduleBottomBandRePinIfNeeded(proxy: ScrollViewProxy) {
         guard lifecycle.isVisible else { return }
         guard ConversationTranscriptScrollPolicy.shouldRecheckBottomBandAfterEdge(
@@ -156,12 +149,7 @@ extension ConversationTranscriptView {
     }
 
     private func scheduleBottomBandRePin(proxy: ScrollViewProxy) {
-        guard lifecycle.isVisible else { return }
-        scrollState.bottomBandRePinTask?.cancel()
-        scrollState.bottomBandRePinTask = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(Constants.Conversation.Transcript.pastEndSettleMilliseconds))
-            guard !Task.isCancelled, lifecycle.isVisible else { return }
-            scrollState.bottomBandRePinTask = nil
+        scheduleSettleCheck(.bottomBand) {
             switch ConversationTranscriptScrollPolicy.bottomBandRePinDecision(
                 distanceToBottom: scrollMomentumProxy.distanceToBottom,
                 isInteracting: isUserInteracting,
@@ -182,11 +170,6 @@ extension ConversationTranscriptView {
         }
     }
 
-    func cancelBottomBandRePin() {
-        scrollState.bottomBandRePinTask?.cancel()
-        scrollState.bottomBandRePinTask = nil
-    }
-
     func applyScrolledAwayEdge(geometryAway: Bool, proxy: ScrollViewProxy) {
         applyScrolledAwayEdge(
             geometryAway: geometryAway,
@@ -201,7 +184,7 @@ extension ConversationTranscriptView {
         proxy: ScrollViewProxy
     ) {
         guard lifecycle.isVisible else { return }
-        if userIsScrolledAway, scrollState.olderMessagesTask != nil, !isInteracting, !isFollowing { return }
+        if userIsScrolledAway, scrollState.historyPaging.request != nil, !isInteracting, !isFollowing { return }
         let next = ConversationTranscriptScrollPolicy.scrolledAwayTransition(
             current: userIsScrolledAway,
             geometryAway: geometryAway,
@@ -230,10 +213,6 @@ extension ConversationTranscriptView {
 
     var isUserInteracting: Bool {
         scrollMomentumProxy.isInteracting || scrollState.isUserScrollPhase
-    }
-
-    private func applyLiveScrolledAwayEdge(proxy: ScrollViewProxy) {
-        applyLiveScrolledAwayEdge(isInteracting: isUserInteracting, proxy: proxy)
     }
 
     func applyLiveScrolledAwayEdge(isInteracting: Bool, proxy: ScrollViewProxy) {

@@ -11,7 +11,7 @@ extension ConversationTranscriptView {
             .font(.footnote)
             .frame(maxWidth: .infinity)
             .accessibilityIdentifier("transcript.historyRetry")
-        } else if !viewModel.hasOlderMessages, !viewModel.isLoading, !viewModel.filteredMessages.isEmpty {
+        } else if !viewModel.hasOlderMessages, !viewModel.isLoading, viewModel.hasTranscriptContent {
             Text("Beginning of conversation")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -23,9 +23,9 @@ extension ConversationTranscriptView {
     func loadOlderMessagesIfNeeded(proxy: ScrollViewProxy) {
         guard lifecycle.isVisible else { return }
         guard ConversationTranscriptScrollPolicy.shouldLoadOlderMessages(
-            isNearTop: scrollState.isNearHistoryTop,
+            isNearTop: scrollState.historyPaging.isNearTop,
             hasInitiallyScrolled: hasInitiallyScrolled,
-            hasUserScrolled: scrollState.hasScrolledForHistory,
+            hasUserScrolled: scrollState.historyPaging.hasUserScrolled,
             isFollowing: isFollowing,
             canRequestPage: viewModel.hasOlderMessages && !viewModel.isLoadingOlderMessages && viewModel.olderMessagesError == nil
         ) else { return }
@@ -33,8 +33,8 @@ extension ConversationTranscriptView {
     }
 
     private func requestOlderMessages(proxy: ScrollViewProxy) {
-        guard scrollState.olderMessagesTask == nil, viewModel.hasOlderMessages else { return }
-        scrollState.olderMessagesTask = Task { @MainActor in
+        guard scrollState.historyPaging.request == nil, viewModel.hasOlderMessages else { return }
+        scrollState.historyPaging.request = Task { @MainActor in
             await viewModel.loadOlderMessages {
                 preserveHistoryPosition()
             }
@@ -46,9 +46,9 @@ extension ConversationTranscriptView {
                 try? await Task.sleep(for: .seconds(Layout.initialScrollDelay))
                 guard !Task.isCancelled else { return }
             } while scrollState.hasPendingViewportRestoration
-            scrollState.olderMessagesTask = nil
+            scrollState.historyPaging.request = nil
             guard let geometry = scrollMomentumProxy.restingGeometry else { return }
-            scrollState.isNearHistoryTop = ConversationTranscriptScrollPolicy.isNearHistoryTop(
+            scrollState.historyPaging.isNearTop = ConversationTranscriptScrollPolicy.isNearHistoryTop(
                 contentOffsetY: geometry.contentOffsetY,
                 topInset: geometry.topInset,
                 viewportHeight: geometry.containerHeight

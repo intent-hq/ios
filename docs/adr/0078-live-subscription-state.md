@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Recorded: 2026-11-20 (moved from code comments; the decisions are older)
-- Applies to: `LiveSubscription` (`Intent/Services/LiveSubscription.swift`); used by `WorkspaceStore`, `NoteStore`, `TaskStore`, `CommentStore`
+- Applies to: `LiveSubscription` (`Intent/Services/LiveSubscription.swift`); used by `WorkspaceStore`, `NoteStore`
 
 ## Context
 
@@ -53,8 +53,8 @@ Applies to: `LiveSubscription.Feed`, the cases of `LiveSubscription`
 1. `acknowledge(_:)`: `*.subscribe` acknowledged a new id. It keeps the feed
    and any running resnapshot. It returns the previous id, and the caller must
    unregister that handler, even when it equals the new id.
-2. `clearId()`: drops the id and keeps the feed. Used for `TaskStore`'s failed
-   subscribe and for the step after a resnapshot's unsubscribe.
+2. `clearId()`: drops the id and keeps the feed. Used for the step after a
+   resnapshot's unsubscribe.
 3. `subscribeFailed()`: `*.subscribe` failed or acked without an id. It drops
    the id and falls back to legacy events.
 4. `requestResnapshot()`: a sequence gap was detected. It starts a resnapshot
@@ -69,7 +69,7 @@ Applies to: `LiveSubscription.Feed`, the cases of `LiveSubscription`
 
 ### 5. Races between resnapshots, reconnects, and acks
 
-Applies to: `LiveSubscription`, `WorkspaceStore`, `NoteStore`, `TaskStore`, `CommentStore`
+Applies to: `LiveSubscription`, `WorkspaceStore`, `NoteStore`
 
 1. A resnapshot parked on its `*.unsubscribe` sees that the connection
    generation advanced and does not open a duplicate subscription over the new

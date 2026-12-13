@@ -42,6 +42,18 @@ struct IPadFocusBackgroundTap {
         XCTAssertFalse(changed, "Background \(name) changed focus or context after a coordinate tap")
     }
 
+    func assertDismissesFocus(in app: XCUIApplication, focusedPane: CGRect, dismissed: () -> Bool) throws {
+        let keyboard = app.keyboards.firstMatch
+        let outsideKeyboard = !keyboard.exists || !keyboard.frame.insetBy(dx: -1, dy: -1).contains(point)
+        _ = try XCTUnwrap(
+            !focusedPane.insetBy(dx: -1, dy: -1).contains(point) && outsideKeyboard ? point : nil,
+            "Saved \(name) point \(point) must be outside the measured focused pane and keyboard"
+        )
+        XCTAssertFalse(dismissed(), "Focus must be active before tapping \(name)")
+        try coordinate(in: app).tap()
+        XCTAssertTrue(waitUntil(timeout: Self.timeout) { dismissed() }, "Tapping background \(name) must dismiss focus")
+    }
+
     func recordRestorationFailure(in app: XCUIApplication, name diagnosticName: String, activated: () -> Bool) {
         func attach(_ text: String, phase: String, to activity: any XCTActivity) {
             let attachment = XCTAttachment(string: text)

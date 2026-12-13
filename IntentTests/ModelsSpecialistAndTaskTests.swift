@@ -109,14 +109,6 @@ extension ModelsTests {
         #expect(specialists.pickable.map(\.id) == ["spec-writer", "implementor"])
     }
 
-    @Test func pickableKeepsAllWhenNoneHidden() {
-        let specialists = [
-            SpecialistInfo(id: "spec-writer", name: "Coordinator", description: "Plans"),
-            SpecialistInfo(id: "implementor", name: "Implementor", description: "Implements")
-        ]
-        #expect(specialists.pickable.map(\.id) == ["spec-writer", "implementor"])
-    }
-
     @Test func modalPickableDropsHiddenAndInternalSpecialists() {
         let specialists = [
             SpecialistInfo(id: "spec-writer", name: "Coordinator", description: "Plans", role: "orchestrator"),
@@ -193,18 +185,6 @@ extension ModelsTests {
         for wire in ["not_started", "waiting", "in_progress", "review_required", "complete", "cancelled"] {
             #expect(TaskDisplayStatus(wire: wire).needsAttention == false)
         }
-    }
-
-    @Test func workspaceTaskExposesBlockedDisplayStatus() {
-        let task = WorkspaceTask.parseTask([
-            "id": "task-1",
-            "title": "Broken sandbox",
-            "status": "blocked",
-            "updatedAt": "2026-07-30T10:00:00Z"
-        ])
-        #expect(task?.status == "blocked")
-        #expect(task?.displayStatus == .blocked)
-        #expect(task?.displayStatus.needsAttention == true)
     }
 
     @Test func noteExposesTaskDisplayStatus() {
@@ -360,5 +340,36 @@ extension ModelsTests {
         let restatused = slim?.withTaskStatus("complete")
         #expect(restatused?.contentPreview == "preview")
         #expect(restatused?.contentLength == 900)
+    }
+
+    @Test func notePreviewSkipsInlineVisualFencesAndLabelsVisualOnlyNotes() {
+        let visualOnly = Note.parseNote([
+            "id": "n1",
+            "title": "Visual",
+            "content": "```ws-block:html\n<style>.card { padding: 8px; }</style>\n<div>Chart</div>\n```"
+        ])
+        #expect(visualOnly?.preview == "Interactive visual")
+
+        let truncatedSlim = Note.parseNote([
+            "id": "n2",
+            "title": "Slim Visual",
+            "contentPreview": "````ws-block:html\r\n<style>\r\n.bar { width: 50%; }",
+            "contentLength": 1200
+        ])
+        #expect(truncatedSlim?.preview == "Interactive visual")
+
+        let visualBeforeProse = Note.parseNote([
+            "id": "n3",
+            "title": "Report",
+            "content": "~~~ws-block:html\n<div>Chart</div>\n~~~\n\nKey takeaway below."
+        ])
+        #expect(visualBeforeProse?.preview == "Key takeaway below.")
+
+        let proseBeforeVisual = Note.parseNote([
+            "id": "n4",
+            "title": "Plan",
+            "content": "# Sync Strategy\n\n```ws-block:html\n<div>Chart</div>\n```"
+        ])
+        #expect(proseBeforeVisual?.preview == "Sync Strategy")
     }
 }

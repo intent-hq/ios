@@ -66,8 +66,6 @@ import Observation
         await source.load(workspaceId: workspaceId, refresh: true)
     }
 
-    func handleEvent(_: String, params: Any) { source.handleEvent(params) }
-
     func runNow(hookId: String) async {
         guard let wsId = workspaceId else { return }
         do {

@@ -3,11 +3,9 @@ import Foundation
 enum PagedReads {
     static let maxPages = 1000
     static let notePageLimit = 500
-    static let commentPageLimit = 500
     static let workspacePageLimit = 200
     static let agentPageLimit = 200
     static let queuePageLimit = 200
-    static let taskPageLimit = 1000
     static let pageAttempts = 3
     private static let pageRetryBaseMilliseconds = 250
     static let pageRetryBase: Duration = .milliseconds(pageRetryBaseMilliseconds)
@@ -184,7 +182,7 @@ enum NoteContentPages {
         var first: Any = [String: Any]()
         for _ in 0..<PagedReads.wholeNoteAttempts {
             first = try await request(params)
-            guard let note = unwrap(first), let offset = nextOffset(note) else { return first }
+            guard let note = NoteReply(first)?.fields, let offset = nextOffset(note) else { return first }
             let walk = try await readRest(of: note, from: offset, params: params, sleep: sleep, request: request)
             switch walk {
             case .changed:
@@ -204,10 +202,19 @@ enum NoteContentPages {
         case whole(String)
     }
 
-    private static func unwrap(_ reply: Any) -> [String: Any]? { // swiftlint:disable:this discouraged_optional_collection
-        guard let dict = reply as? [String: Any] else { return nil }
-        if dict["note"] == nil { return dict }
-        return dict["note"] as? [String: Any]
+    private struct NoteReply {
+        let fields: [String: Any]
+
+        init?(_ reply: Any) {
+            guard let dict = reply as? [String: Any] else { return nil }
+            if dict["note"] == nil {
+                fields = dict
+            } else if let note = dict["note"] as? [String: Any] {
+                fields = note
+            } else {
+                return nil
+            }
+        }
     }
 
     private static func nextOffset(_ note: [String: Any]) -> Int? {
@@ -242,7 +249,7 @@ enum NoteContentPages {
         while let current = cursor, pages < PagedReads.maxPages {
             var pageParams = params
             pageParams["contentOffset"] = current
-            guard let chunk = try await readPage(pageParams, sleep: sleep, request: request) else { return .prefix }
+            guard let chunk = try await readPage(pageParams, sleep: sleep, request: request)?.fields else { return .prefix }
             guard sameRev(chunk["rev"], note["rev"]) else { return .changed }
             guard let text = chunk["content"] as? String, chunk["contentOffset"] as? Int == current else {
                 return .prefix
@@ -260,14 +267,14 @@ enum NoteContentPages {
         _ params: [String: Any],
         sleep: PagedReads.Sleep,
         request: PagedReads.Request
-    ) async throws -> [String: Any]? { // swiftlint:disable:this discouraged_optional_collection
+    ) async throws -> NoteReply? {
         for attempt in 0..<PagedReads.pageAttempts {
             if attempt > 0 {
                 await sleep(PagedReads.retryDelay(attempt: attempt))
                 try Task.checkCancellation()
             }
             do {
-                return unwrap(try await request(params))
+                return NoteReply(try await request(params))
             } catch is CancellationError {
                 throw CancellationError()
             } catch {

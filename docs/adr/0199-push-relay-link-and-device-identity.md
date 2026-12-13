@@ -40,9 +40,16 @@ Applies to: `PushRelayController.declined`, `removedConnections`, `relayOperatio
 - `removedConnections`: machines forgotten this run; a registration that
   finishes later is undone.
 - `relayOperations`: the tail of the relay registration and unlink chain.
-- `liveActivity`: the Live Activity whose push token the relay holds. When an
-  activity ends, the token is cleared only if it is still that activity, because
-  a newer activity may already hold the relay's token.
+- `trackedActivity`, `retiredActivities`, `tokenSync`: the single canonical
+  live activity whose push token the relay should hold. When a newer activity
+  arrives (for example after a push-to-start retry), `PushRelayController`
+  immediately promotes it, records all other activity IDs in
+  `retiredActivities` so replayed `activityUpdates` cannot resurrect them, and
+  ends them with `.immediate` before waiting for the new token. Token reports
+  (`LiveActivityTokenSync`) are coalesced through `CoalescedRead`, wrapped in
+  `BackgroundTaskManager`, and retried on transient failures and foreground
+  return so a missed background upload does not trigger duplicate
+  push-to-starts or out-of-order `null` clears.
 
 ### 3. Registration races with forgetting a machine
 
@@ -67,9 +74,13 @@ link is already gone and counts as confirmed.
 
 Applies to: `PushRelayController.applySnapshot()`
 
-The relay's content can be ahead of a stale card while the app was closed, so the
-app shows it at once when it becomes active. When nothing runs, the app clears a
-card that the relay's end push did not remove.
+The relay's content can be ahead of a stale card while the app was closed, so
+the app shows it at once on the single reconciled live activity when it becomes
+active (ending any duplicates rather than updating all of them). If the
+snapshot reports running work while `liveActivityActive` is false and a live
+activity already holds a push token on the device, the app forces a token
+re-upload so the relay adopts it instead of starting a second activity. When
+nothing runs, the app clears any card that the relay's end push did not remove.
 
 ### 6. ActivityKit streams stay off the main actor
 

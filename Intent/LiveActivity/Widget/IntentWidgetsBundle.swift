@@ -13,7 +13,8 @@ struct AgentLiveActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: AgentActivityAttributes.self) { context in
             AgentActivityLockScreenView(state: context.state, isStale: context.isStale)
-                .activitySystemActionForegroundColor(.primary)
+                .activityBackgroundTint(AgentActivityStyle.card(for: context.state.appearance).background)
+                .activitySystemActionForegroundColor(AgentActivityStyle.card(for: context.state.appearance).foreground)
         } dynamicIsland: { context in
             Self.dynamicIsland(for: context.state)
         }
@@ -28,12 +29,12 @@ struct AgentLiveActivityWidget: Widget {
                 AgentActivityExpandedRows(state: state)
             }
         } compactLeading: {
-            AgentActivityMark(tint: AgentActivityStyle.running)
+            AgentActivityMark()
                 .frame(width: AgentActivityStyle.markSize, height: AgentActivityStyle.markSize)
         } compactTrailing: {
             AgentActivityCompactCount(state: state)
         } minimal: {
-            AgentActivityMark(tint: AgentActivityStyle.running)
+            AgentActivityMark()
                 .frame(width: AgentActivityStyle.minimalMarkSize, height: AgentActivityStyle.minimalMarkSize)
         }
         .widgetURL(state.firstLinkURL)

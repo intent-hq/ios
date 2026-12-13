@@ -17,6 +17,7 @@ enum DemoDesignScenario: String, CaseIterable {
     case context
     case conversation
     case empty
+    case errorRow = "error-row"
     case goal
     case history
     case inlineVisual = "inline-visual"
@@ -89,6 +90,7 @@ final class DemoDesignFixtures {
         if ownsAgent, let response = queueResponse(for: method, params: params) { return response }
         if ownsAgent, let response = agentResponse(for: method, params: params) { return response }
         if ownsWorkspace, let response = monitorResponse(for: method, params: params) { return response }
+        if ownsWorkspace, let response = noteResponse(for: method, params: params) { return response }
         switch method {
         case "skill.list" where ownsWorkspace:
             return [
@@ -98,13 +100,25 @@ final class DemoDesignFixtures {
             ]
         case "workspace.list":
             return ["workspaces": [workspace] + (scenario == .mermaidHistory ? DemoFixtures.workspaces : [])]
-        case "note.list" where ownsWorkspace && scenario == .context: return ["notes": contextNotes]
-        case "note.get" where ownsWorkspace && scenario == .context:
-            return contextNotes.first { $0["id"] as? String == params["noteId"] as? String }.map { ["note": $0] }
         case "agent.list" where ownsWorkspace:
             return agentListResponse(params: params)
         default:
             return nil
+        }
+    }
+
+    private func noteResponse(for method: String, params: [String: Any]) -> Any? {
+        let notes: [[String: Any]]
+        switch scenario {
+        case .context: notes = contextNotes
+        case .inlineVisual: notes = inlineVisualNotes
+        default: return nil
+        }
+        switch method {
+        case "note.list": return ["notes": notes]
+        case "note.get":
+            return notes.first { $0["id"] as? String == params["noteId"] as? String }.map { ["note": $0] }
+        default: return nil
         }
     }
 
@@ -228,26 +242,25 @@ final class DemoDesignFixtures {
         )
     }
 
-    func event(for method: String, params: [String: Any]) -> [String: Any]? { // swiftlint:disable:this discouraged_optional_collection
+    func events(for method: String, params: [String: Any]) -> [[String: Any]] {
         if let written = pendingGoalEvent {
             pendingGoalEvent = nil
             let data: [String: Any] = ["agentId": Self.agentId, "goal": written as Any? ?? NSNull()]
-            return ["type": "agent:updated", "data": data]
+            return [["type": "agent:updated", "data": data]]
         }
         if params["agentId"] as? String == Self.agentId,
            ["agent.sendMessage", "agent.dismissQuestions"].contains(method) {
-            return [
-                "type": "agent:updated", "data": [
-                    "agentId": Self.agentId,
-                    "pendingQuestionsMessageId": pendingQuestionId,
-                    "dismissedQuestionsMessageId": questionsDismissed ? Self.questionMessageId : ""
-                ]
+            let data: [String: Any] = [
+                "agentId": Self.agentId,
+                "pendingQuestionsMessageId": pendingQuestionId,
+                "dismissedQuestionsMessageId": questionsDismissed ? Self.questionMessageId : ""
             ]
+            return [["type": "agent:updated", "data": data]]
         }
         guard params["workspaceId"] as? String == Self.workspaceId,
               params["monitorId"] as? String == Self.monitorId,
-              ["prMonitor.cancel", "prMonitor.flush"].contains(method) else { return nil }
-        return ["type": method == "prMonitor.cancel" ? "prMonitor:cancelled" : "prMonitor:emitted", "data": monitor]
+              ["prMonitor.cancel", "prMonitor.flush"].contains(method) else { return [] }
+        return [["type": method == "prMonitor.cancel" ? "prMonitor:cancelled" : "prMonitor:emitted", "data": monitor]]
     }
 }
 #endif

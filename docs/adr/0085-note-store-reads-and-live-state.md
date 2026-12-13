@@ -189,14 +189,15 @@ Applies to: `NoteStore.startObservingEvents(workspaceId:)`,
 3. `resumeObservation(workspaceId:)` restores observation and the live
    subscription when the cached workspace reappears.
 
-### 9. Event classification signatures use optional collections
+### 9. Event classification and the event envelope
 
-Applies to: `NoteStore.classify(type:data:)`, `NoteStore.event(from:)`
+Applies to: `NoteStore.classify(type:data:)`, `NoteStore.EventEnvelope`
 
 1. `classify` takes optional event data, because optional payload presence is
    part of the shared classification contract.
-2. `event(from:)` returns nil for a non-object event envelope, instead of
-   treating it as an empty event.
+2. `EventEnvelope(params:)` fails for a non-object event envelope, instead of
+   treating it as an empty event. It accepts the event nested under `event` or
+   at the top level.
 
 ### 10. Sorted notes match the desktop app
 
@@ -229,10 +230,10 @@ Applies to: `NoteStore.updateTaskLineStatus(noteId:workspaceId:line:status:)`,
 
 ### 12. The change stream registers synchronously
 
-Applies to: `NoteStore.noteChanges()`, `NoteStore.onNoteChanged`
+Applies to: `NoteStore.noteChanges()`
 
 `noteChanges()` registers synchronously, so no event delivered after the call
-is missed. `note:deleted` fires it (and `onNoteChanged`), so the detail view
+is missed. `note:deleted` fires it, so the detail view
 re-validates. A new note changes list membership but can never be the open
 note, so it does not refresh the open note. A cancelled consumer stops
 receiving events and does not keep the store alive (ios#250).

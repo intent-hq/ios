@@ -19,7 +19,6 @@ struct AgentConversationPresentation: Equatable {
 
     var showsModelPicker: Bool { modal == .modelPicker }
     var showsDeleteConfirmation: Bool { modal == .deleteConfirmation }
-    var showsDemoCover: Bool { modal == .demoCover }
 
     var showsRename: Bool {
         if case .rename = modal { return true }

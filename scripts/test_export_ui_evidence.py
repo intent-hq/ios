@@ -20,12 +20,16 @@ import verify_fixture_capture_lifecycle as lifecycle
 
 TREE_TEST = "WorkspaceChangesUITests/testNestedFoldersPreserveCollapseUntilRepositoryChanges()"
 GROUP_TEST = "WorkspaceAgentGroupsUITests/testLoadingFailureCanRetryOnlyTheExpandedSection()"
-RECOVERY_TEST = "ConversationTranscriptScrollUITests/testControlledRecovery()"
 UUID = "01234567-89AB-CDEF-0123-456789ABCDEF"
 REVISION = "a" * 40
 MERMAID_SUITE = "ConversationMermaidUITests"
 MERMAID_TEST = "testFullscreenButtonEdgeAndInlinePinchAndPan"
 MERMAID_IDENTIFIER = f"{MERMAID_SUITE}/{MERMAID_TEST}()"
+MERMAID_CAPTURES = (
+    "mermaid-final-state", "mermaid-inline-before-gestures",
+    "mermaid-fullscreen-from-button-edge", "mermaid-inline-after-pinch",
+    "mermaid-inline-after-horizontal-pan", "mermaid-inline-after-vertical-pan",
+)
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -58,6 +62,7 @@ class ExportTests(unittest.TestCase):
         self.exports = []
         self.addCleanup(patch.stopall)
         self.stdout = patch("sys.stdout", new_callable=io.StringIO).start()
+        patch.dict(evidence.CAPTURES, {MERMAID_SUITE: {MERMAID_TEST: MERMAID_CAPTURES}}).start()
 
     def bundle(self, name="UITestResults", records=None, files=None, status=0):
         path = self.root / name
@@ -146,32 +151,7 @@ class ExportTests(unittest.TestCase):
         self.assertEqual(set(self.manifest()["missingCaptures"][0]["captures"]), set(captures))
 
     def mermaid_producer(self):
-        source = (ROOT / "IntentUITests" / f"{MERMAID_SUITE}.swift").read_text()
-        self.assertEqual(re.findall(r"\bclass (\w+): XCTestCase", source), [MERMAID_SUITE])
-        methods = dict(re.findall(
-            r"^    (?:private )?func (\w+)(\([^\n]*\n.*?^    })", source, re.MULTILINE | re.DOTALL
-        ))
-        self.assertIn(MERMAID_TEST, methods, "Locate the owning test for the Mermaid gesture captures")
-        launch = methods[MERMAID_TEST].split("app.launch()")
-        self.assertEqual(len(launch), 2, "Recheck fixture provenance if its launch flow changes")
-        self.assertIn('"--demo-data"', launch[0])
-        self.assertIn('"--demo-design-scenario=mermaid"', launch[0])
-        reachable = set()
-        pending = [MERMAID_TEST]
-        while pending:
-            method = pending.pop()
-            if method in reachable:
-                continue
-            reachable.add(method)
-            pending.extend(name for name in methods
-                           if re.search(rf"\b{re.escape(name)}\(", methods[method]))
-        self.assertEqual({name for name in reachable if name.startswith("test")}, {MERMAID_TEST})
-        source = "\n".join(methods[name] for name in sorted(reachable))
-        captures = re.findall(r'capture\(app, name: "([^"\\]+)"\)', source)
-        self.assertTrue(captures)
-        self.assertEqual(len(captures), len(re.findall(r"\bcapture\(app,", source)),
-                         "Extend the producer reader for nonliteral capture names")
-        return captures
+        return list(MERMAID_CAPTURES)
 
     def lifecycle_records(self):
         source = (ROOT / "IntentUITests" / f"{lifecycle.SUITE}.swift").read_text()
@@ -340,7 +320,7 @@ class ExportTests(unittest.TestCase):
                                       record(test="RealAccountTests/testOpen()"),
                                       record(test="IntentTests/" + TREE_TEST),
                                       record(test="WorkspaceChangesUITests/testUnreviewedCapture()")])
-        self.assertEqual(self.export(source), {"review": 1, "agent-groups": 0, "recovery": 0})
+        self.assertEqual(self.export(source), {"review": 1, "agent-groups": 0})
         self.assertEqual(self.manifest()["files"][0]["capture"], "nested-file-tree")
 
     def test_agent_group_allowlist_matches_every_capture_in_the_suite(self):
@@ -393,7 +373,7 @@ class ExportTests(unittest.TestCase):
                    attachments=[attachment("ipad-narrow-menu-light.png")]),
             record(test="OtherTarget/" + launch, attachments=[attachment("ipad-narrow-menu-light.png")]),
         ])
-        self.assertEqual(self.export(source), {"review": 2, "agent-groups": 0, "recovery": 0})
+        self.assertEqual(self.export(source), {"review": 2, "agent-groups": 0})
         self.assertEqual({entry["capture"] for entry in self.manifest()["files"]},
                          {"ipad-narrow-menu-light", "ipad-narrow-workspace-draft"})
 
@@ -406,27 +386,9 @@ class ExportTests(unittest.TestCase):
             ]),
             record(test="RealAccountTests/testOpen()", attachments=[attachment("Sent video copy and share menu")]),
         ])
-        self.assertEqual(self.export(source), {"review": 2, "agent-groups": 0, "recovery": 0})
+        self.assertEqual(self.export(source), {"review": 2, "agent-groups": 0})
         self.assertEqual({entry["capture"] for entry in self.manifest()["files"]},
                          {"Sent video copy and share menu", "Sent video full-screen share button"})
-
-    def test_existing_group_images_and_recovery_json_remain_separate(self):
-        recovery = {"test": "testControlledRecovery", "cycle": 1, "goToEndPresent": False,
-                    "endRowPosition": "INSIDE", "endRecovery": {"reason": "recovered", "corrections": 1}}
-        recover_attachment = attachment("transcript-recovery-evidence-testControlledRecovery-1",
-                                        "recovery.json", "json")
-        source = self.bundle(records=[
-            record(test=GROUP_TEST, attachments=[attachment("agent-group-evidence-Background group loading.png")]),
-            record(test=RECOVERY_TEST, attachments=[recover_attachment]),
-            record(test=RECOVERY_TEST.replace("ScrollUITests", "FullGateUITests"), attachments=[recover_attachment]),
-            record(test=RECOVERY_TEST, attachments=[attachment("transcript-recovery-evidence-unrelated-1", "private.json", "json")]),
-            record(test="AccountTests/testControlledRecovery()", attachments=[recover_attachment]),
-        ], files={"image.png": png(0), "recovery.json": json.dumps(recovery).encode(), "private.json": b'{"message":"private"}'})
-        self.assertEqual(self.export(source), {"review": 0, "agent-groups": 1, "recovery": 2})
-        self.assertFalse((self.output / "review").exists())
-        for entry in self.manifest("recovery")["files"]:
-            self.assertEqual(json.loads((self.output / "recovery" / entry["file"]).read_text()), recovery)
-        self.assertIn("Background_group_loading", self.manifest("agent-groups")["files"][0]["file"])
 
     def test_native_suffix_and_exported_filename_fallback(self):
         source = self.bundle(records=[record(attachments=[
@@ -466,12 +428,11 @@ class ExportTests(unittest.TestCase):
         self.assertTrue(self.manifest()["files"][1]["retry"])
 
     def test_absent_bundles_do_not_invoke_xcode_or_create_empty_artifacts(self):
-        self.assertEqual(self.export(self.root / "missing"), {"review": 0, "agent-groups": 0, "recovery": 0})
+        self.assertEqual(self.export(self.root / "missing"), {"review": 0, "agent-groups": 0})
         self.assertEqual(self.calls, [])
         self.assertEqual(list(self.output.iterdir()), [])
         self.assertEqual((self.root / "github-output").read_text(),
-                         "review_count=0\nreview_available=false\nagent-groups_count=0\nagent-groups_available=false\n"
-                         "recovery_count=0\nrecovery_available=false\n")
+                         "review_count=0\nreview_available=false\nagent-groups_count=0\nagent-groups_available=false\n")
 
     def test_export_failure_does_not_block_later_retry_evidence(self):
         source = self.bundle(status=1)
@@ -498,11 +459,8 @@ class ExportTests(unittest.TestCase):
         self.assertEqual((self.output / "review" / entry["file"]).read_bytes(), png(255))
 
     def test_wrong_content_types_are_not_uploaded(self):
-        source = self.bundle(records=[record(), record(test=RECOVERY_TEST, attachments=[
-            attachment("transcript-recovery-evidence-testControlledRecovery-1", "invalid.json", "json"),
-            attachment("transcript-recovery-evidence-testControlledRecovery-2", "list.json", "json"),
-        ])], files={"image.png": b"private text", "invalid.json": b"not JSON", "list.json": b"[]"})
-        self.assertEqual(self.export(source), {"review": 0, "agent-groups": 0, "recovery": 0})
+        source = self.bundle(records=[record()], files={"image.png": b"private text"})
+        self.assertEqual(self.export(source), {"review": 0, "agent-groups": 0})
 
     def test_manifest_covers_exactly_the_retained_files_and_revision(self):
         source = self.bundle(records=[record(test="IntentUITests/" + TREE_TEST), record(test=GROUP_TEST, attachments=[

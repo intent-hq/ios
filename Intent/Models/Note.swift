@@ -150,17 +150,32 @@ struct Note: Identifiable, Equatable {
 
     var preview: String? {
         let body = content.isEmpty ? (contentPreview ?? "") : content
-        let stripped = body
-            .replacingOccurrences(of: "- [ ] ", with: "")
-            .replacingOccurrences(of: "- [x] ", with: "")
-            .replacingOccurrences(of: "- [/] ", with: "")
-            .replacingOccurrences(of: "#", with: "")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        let firstLine = stripped.components(separatedBy: .newlines).first { line in
-            !line.trimmingCharacters(in: .whitespaces).isEmpty
+        let lines = body.components(separatedBy: "\n").map { line in
+            line.hasSuffix("\r") ? String(line.dropLast()) : line
         }
-        guard let line = firstLine else { return nil }
-        return String(line.prefix(Constants.Note.previewCharacterLimit))
+        var hasInlineVisual = false
+        var index = 0
+        while index < lines.count {
+            let line = lines[index]
+            if let fence = MarkdownCodeFence(opening: line), fence.isInlineVisual {
+                hasInlineVisual = true
+                index += 1
+                while index < lines.count, !fence.closes(with: lines[index]) { index += 1 }
+                index = min(index + 1, lines.count)
+                continue
+            }
+            let cleaned = line
+                .replacingOccurrences(of: "- [ ] ", with: "")
+                .replacingOccurrences(of: "- [x] ", with: "")
+                .replacingOccurrences(of: "- [/] ", with: "")
+                .replacingOccurrences(of: "#", with: "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if !cleaned.isEmpty {
+                return String(cleaned.prefix(Constants.Note.previewCharacterLimit))
+            }
+            index += 1
+        }
+        return hasInlineVisual ? "Interactive visual" : nil
     }
 
     static func parseNote(_ dict: [String: Any]) -> Self? {

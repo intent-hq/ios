@@ -43,7 +43,7 @@ struct WorkspaceSharingModelTests {
             return
         }
         #expect(link.url == URL(string: "intent://invite?inviteId=inv-2"))
-        #expect(link.expiresAt == WorkspaceSharingModel.date("2026-11-23T10:00:00Z"))
+        #expect(link.expiresAt == Date(timeIntervalSince1970: 1_795_428_000))
         #expect(link.pinLogin == nil)
     }
 

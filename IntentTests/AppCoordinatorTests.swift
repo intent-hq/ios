@@ -55,15 +55,6 @@ final class AppCoordinatorTests {
 
     // MARK: - Navigation transitions
 
-    @Test @MainActor func onConnectionSuccess_setsWorkspaceList() {
-        let coordinator = AppCoordinator(persistence: persistence)
-        coordinator.onConnectionSuccess()
-        if case .workspaceList = coordinator.currentScreen {
-        } else {
-            Issue.record("Expected .workspaceList, got \(coordinator.currentScreen)")
-        }
-    }
-
     @Test @MainActor func notificationSelectionBeforeLoadRoutesAfterConnectionSuccess() {
         resetConnectionState()
         defer { resetConnectionState() }
@@ -127,7 +118,7 @@ final class AppCoordinatorTests {
         if case .connectionFailed = coordinator.currentScreen {} else {
             Issue.record("Notification replaced the connection failure screen")
         }
-        coordinator.onRetryConnection()
+        coordinator.restartConnectionAttempt()
         coordinator.onConnectionSuccess()
         if case let .agentConversation(agentId, _, _) = coordinator.currentScreen {
             #expect(agentId == "agent-1")
@@ -145,7 +136,7 @@ final class AppCoordinatorTests {
         if case .disconnected = coordinator.currentScreen {} else {
             Issue.record("Notification replaced the disconnected screen")
         }
-        coordinator.onRetryConnection()
+        coordinator.restartConnectionAttempt()
         coordinator.onConnectionSuccess()
         if case let .agentConversation(agentId, _, _) = coordinator.currentScreen {
             #expect(agentId == "agent-2")
@@ -183,15 +174,6 @@ final class AppCoordinatorTests {
             #expect(error == "timeout")
         } else {
             Issue.record("Expected .connectionFailed, got \(coordinator.currentScreen)")
-        }
-    }
-
-    @Test @MainActor func onRetryConnection_setsConnecting() {
-        let coordinator = AppCoordinator(persistence: persistence)
-        coordinator.onRetryConnection()
-        if case .connecting = coordinator.currentScreen {
-        } else {
-            Issue.record("Expected .connecting, got \(coordinator.currentScreen)")
         }
     }
 
@@ -364,15 +346,6 @@ extension AppCoordinatorTests {
         }
     }
 
-    @Test @MainActor func onOpenSettings_setsSettings() {
-        let coordinator = AppCoordinator(persistence: persistence)
-        coordinator.onOpenSettings()
-        if case .settings = coordinator.currentScreen {
-        } else {
-            Issue.record("Expected .settings, got \(coordinator.currentScreen)")
-        }
-    }
-
     @Test @MainActor func onLogOff_setsPairing() {
         resetConnectionState()
         defer { resetConnectionState() }
@@ -390,23 +363,6 @@ extension AppCoordinatorTests {
         if case .workspaceList = coordinator.currentScreen {
         } else {
             Issue.record("Expected .workspaceList, got \(coordinator.currentScreen)")
-        }
-    }
-
-    @Test @MainActor func onReconnect_setsPairing() {
-        let coordinator = AppCoordinator(persistence: persistence)
-        coordinator.onReconnect()
-        if case .pairing = coordinator.currentScreen {
-        } else {
-            Issue.record("Expected .pairing, got \(coordinator.currentScreen)")
-        }
-    }
-
-    @Test @MainActor func initialScreen_isLoading() {
-        let coordinator = AppCoordinator(persistence: persistence)
-        if case .loading = coordinator.currentScreen {
-        } else {
-            Issue.record("Expected initial screen to be .loading, got \(coordinator.currentScreen)")
         }
     }
 }

@@ -10,9 +10,8 @@
 
 Custom-styled buttons do not get the system's visionOS gaze highlight or hit
 target sizes. These helpers add them on visionOS and leave iOS unchanged; every
-gaze helper is a no-op off visionOS, which `WorkspaceControlGazeTests` checks. A
-new custom-styled control on visionOS needs a gaze helper, or it shows no hover
-feedback.
+gaze helper is a no-op off visionOS. A new custom-styled control on visionOS
+needs a gaze helper, or it shows no hover feedback.
 
 ## Decisions
 

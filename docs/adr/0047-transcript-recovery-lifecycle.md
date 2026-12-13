@@ -149,13 +149,18 @@ Applies to: the private per-event functions of `ConversationTranscriptRecoveryLi
 
 Applies to: `ConversationTranscriptScrollState`
 
-- `pastEndRePinTask` is the pending re-check of a viewport that read past the
-  end of the content.
-- `containerRePinTask` is the pending settle re-check of a container re-pin
-  that was deferred while the user was interacting with the scroll view.
-- `bottomBandRePinTask` is the pending settle re-check of a pinned viewport
-  that a geometry edge (or the end of streaming) read within the at-bottom
-  band (#346).
+- `settleChecks` holds at most one pending re-check per `SettleCheck` kind.
+  All kinds wait the same settle delay, replace an earlier check of the same
+  kind, and are cancelled together when the view disappears or the transcript
+  empties.
+  - `pastEnd` re-checks a viewport that read past the end of the content.
+  - `container` re-checks a container re-pin that was deferred while the user
+    was interacting with the scroll view.
+  - `bottomBand` re-checks a pinned viewport that a geometry edge (or the end
+    of streaming) read within the at-bottom band (#346).
+- `historyPaging` groups the state of loading earlier messages: whether the
+  viewport is near the top, whether the user has scrolled since entry, and the
+  page request in flight. It is reset as one value when the view disappears.
 - `isUserScrollPhase` is true while SwiftUI reports a user-driven scroll phase
   (tracking, interacting, decelerating). It is read next to the `UIScrollView`
   flags when a geometry edge decides whether it came from a gesture. An
@@ -174,8 +179,13 @@ Applies to: `ConversationTranscriptScrollState`
 
 ### 7. Demo diagnostics
 
-Applies to: `lastForcedFollowOutcome`, `lastForcedFollowCorrections`, `lastUnrealizedEndRecoveryReport`, `unrealizedEndRecoveryEpisodes`, `unrealizedEndRecoveryCorrections`, `demoEndDerealization`, `demoEndDerealizationTriggered`, `demoRecoveryResize`
+Applies to: `ConversationTranscriptScrollState.FollowReport` (`lastForcedFollowOutcome`, `forcedFollowRequestCount`, `lastForcedFollowCorrections`, `lastUnrealizedEndRecoveryReport`, `unrealizedEndRecoveryEpisodes`, `unrealizedEndRecoveryCorrections`), `demoEndDerealization`, `demoEndDerealizationTriggered`, `demoRecoveryResize`
 
+- The follow report is separate from the state that decides who scrolls. A
+  forced follow returns its landing outcome to its caller; the report keeps a
+  copy for the demo accessibility value only. One exception remains:
+  the recovery loop reads `unrealizedEndRecoveryCorrections` back as the
+  corrections it has spent.
 - `lastForcedFollowOutcome` records how the last forced follow ended
   (`landed`, `giveUp`, `yieldToUser`); it is nil while one is in flight or
   before the first. Under `--demo-data` it is read into the transcript's
@@ -190,15 +200,6 @@ Applies to: `lastForcedFollowOutcome`, `lastForcedFollowCorrections`, `lastUnrea
   transcript. `unrealizedEndRecoveryCorrections` counts the corrections of the
   in-flight (or last) episode, published as each one is issued so a
   cancellation records them.
-- `demoEndDerealization` exists only in Debug, for
-  `--demo-end-derealization-trigger-file`. While it is set, the end row is
-  withdrawn from the lazy stack, so its real `onDisappear` armed the recovery.
-  It keeps the live offset at withdrawal, which the restore is judged against
-  (`DemoFixtures.shouldRestoreDerealizedEnd`). It is never set outside
-  `--demo-data`. `demoEndDerealizationTriggered` is set once the trigger has
-  fired, so a re-run of the poll does not withdraw the row again.
-- `demoRecoveryResize` is a content-free receipt for the opt-in
-  footer/recovery overlap control.
 
 ## Consequences
 

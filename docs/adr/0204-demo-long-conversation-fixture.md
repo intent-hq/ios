@@ -95,13 +95,11 @@ A delegate row is a user-role row sent by delegate `index`. It carries the
 PROTOCOL §5.5 agent-to-agent attribution on the row metadata and on the text
 block's `messageMetadata`.
 
-### 9. Slim tool rows have two layouts and hydrate to a long listing
+### 9. Slim tool rows open their text message and hydrate to a long listing
 
-Applies to: `DemoFixtures.LongConversationSlimToolRowLayout`,
+Applies to: `DemoFixtures.truncatedToolBlocks(_:)`,
 `DemoFixtures.longConversationFullOutput(for:)`
 
-In `leading`, the tool blocks open the assistant's text message, matching a
-coordinator turn on the daemon. In `standalone`, the tool blocks occupy their
-own assistant message immediately before the related text message, which makes
-the row independently tappable. The hydrated output is a multi-screen numbered
-listing that expands the tool row after hydration.
+The tool blocks open the assistant's text message, matching a coordinator turn
+on the daemon. The hydrated output is a multi-screen numbered listing that
+expands the tool row after hydration.

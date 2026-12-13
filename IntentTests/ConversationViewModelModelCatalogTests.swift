@@ -3,8 +3,6 @@ import Foundation
 import Testing
 
 // swiftlint:disable identifier_name large_tuple
-// swiftlint:disable no_magic_numbers
-
 extension ConversationViewModelTests {
     @Test func changingModelWithHistoryWaitsForConfirmationAndPreservesDraft() async throws {
         let (vm, _, fake) = makeCatalogVM()
@@ -113,11 +111,13 @@ extension ConversationViewModelTests {
     }
 
     private func waitFor(_ description: String, _ condition: () -> Bool) async throws {
-        for _ in 0 ..< 200 {
+        let attempts = 200
+        let pollNanoseconds: UInt64 = 10_000_000
+        for _ in 0 ..< attempts {
             if condition() {
                 return
             }
-            try await Task.sleep(nanoseconds: 10_000_000)
+            try await Task.sleep(nanoseconds: pollNanoseconds)
         }
         Issue.record("Timed out waiting for \(description)")
     }
@@ -377,4 +377,3 @@ extension ConversationViewModelTests {
 }
 
 // swiftlint:enable identifier_name large_tuple
-// swiftlint:enable no_magic_numbers

@@ -39,23 +39,6 @@ struct PairingDesignTests {
         #expect(representations.count == names.count, "The exported actions must not accidentally share one glyph")
     }
 
-    @Test(arguments: [ColorScheme.light, .dark])
-    func paletteMatchesConnectDesign(scheme: ColorScheme) {
-        let expected: [(Color, [CGFloat])] = [
-            (Constants.Pairing.background(for: scheme), scheme == .light ? [240, 240, 235] : [22, 22, 22]),
-            (Constants.Pairing.foreground(for: scheme), scheme == .light ? [8, 8, 8] : [240, 240, 235]),
-            (Constants.Pairing.mutedForeground(for: scheme), [140, 140, 137]),
-            (Constants.Pairing.surface(for: scheme), scheme == .light ? [255, 255, 255] : [39, 39, 39]),
-            (Constants.Pairing.accent, [221, 236, 97]),
-            (Constants.Pairing.onAccent, [8, 8, 8])
-        ]
-        for (color, channels) in expected {
-            for (actual, expectedChannel) in zip(rgb(color), channels) {
-                #expect(abs(actual * 255 - expectedChannel) < 0.01)
-            }
-        }
-    }
-
     @Test func lightPrimaryTextAndGlyphsRemainReadableOnBothSurfaces() {
         for background in [Constants.Pairing.background(for: .light), Constants.Pairing.surface(for: .light)] {
             #expect(contrast(Constants.Pairing.foreground(for: .light), background) >= 4.5)

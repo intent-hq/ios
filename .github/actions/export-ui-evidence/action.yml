@@ -1,5 +1,5 @@
 name: Export UI evidence
-description: Retain allowlisted fixture screenshots, recovery records, and missing-capture diagnostics
+description: Retain allowlisted fixture screenshots and missing-capture diagnostics
 inputs:
   bundles:
     description: Result bundle paths, one per line; retry bundles are included automatically
@@ -37,14 +37,5 @@ runs:
       with:
         name: ios-agent-group-evidence${{ inputs.artifact-suffix }}
         path: ${{ runner.temp }}/ui-evidence-${{ github.job }}${{ inputs.artifact-suffix }}/agent-groups
-        retention-days: 14
-        if-no-files-found: ignore
-
-    - name: Upload transcript recovery evidence
-      if: always() && steps.evidence.outputs.recovery_available == 'true'
-      uses: actions/upload-artifact@v7
-      with:
-        name: ios-transcript-recovery-evidence${{ inputs.artifact-suffix }}
-        path: ${{ runner.temp }}/ui-evidence-${{ github.job }}${{ inputs.artifact-suffix }}/recovery
         retention-days: 14
         if-no-files-found: ignore

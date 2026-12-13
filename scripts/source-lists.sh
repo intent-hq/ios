@@ -77,7 +77,8 @@ list_swiftlint_sources() {
   local repo_root=$1
   source_lists_git_files "$repo_root" \
     'Intent/*.swift' 'IntentTests/*.swift' 'IntentUITests/*.swift' \
-    ':(exclude)Intent/Resources' ':(exclude)Intent/Assets.xcassets' ':(exclude)IntentTests/Fixtures' |
+    ':(exclude)Intent/Resources' ':(exclude)Intent/Assets.xcassets' \
+    ':(exclude)Intent/LiveActivity/Widget/Widget.xcassets' ':(exclude)IntentTests/Fixtures' |
     LC_ALL=C sort -zu |
     while IFS= read -r -d '' relative; do
       printf '$(SRCROOT)/%s\n' "$relative"
@@ -102,7 +103,8 @@ list_swiftlint_sources_on_disk() {
   (
     cd -- "$repo_root" &&
       find Intent IntentTests IntentUITests \
-        \( -path Intent/Resources -o -path Intent/Assets.xcassets -o -path IntentTests/Fixtures \) -prune -o \
+        \( -path Intent/Resources -o -path Intent/Assets.xcassets \
+          -o -path Intent/LiveActivity/Widget/Widget.xcassets -o -path IntentTests/Fixtures \) -prune -o \
         -type f -name '*.swift' -print
   ) | LC_ALL=C sort |
     while IFS= read -r relative; do

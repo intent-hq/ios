@@ -52,7 +52,7 @@ struct MobileTerminalView: View {
         }
         .onChange(of: canAttach) { _, active in
             if !active {
-                controls.terminalView?.resignFirstResponder()
+                _ = controls.terminalView?.resignFirstResponder()
                 connection.detach()
             }
         }

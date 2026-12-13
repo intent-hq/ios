@@ -284,9 +284,8 @@ nonisolated final class ManualHeartbeatClock: HeartbeatClock, @unchecked Sendabl
 }
 
 extension ConnectionManagerTests {
-    // swiftlint:disable no_magic_numbers
-    private static let defaultSettleTimeout: Duration = .seconds(3)
-    // swiftlint:enable no_magic_numbers
+    private static let defaultSettleSeconds = 3
+    private static let defaultSettleTimeout: Duration = .seconds(defaultSettleSeconds)
 
     @MainActor final class DisconnectCounter {
         private(set) var count = 0

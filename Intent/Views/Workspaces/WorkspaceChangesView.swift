@@ -40,10 +40,11 @@ struct WorkspaceChangesView: View {
                         .disabledWhileReadOnly()
                 }
             }
-            if store.isLoading, !store.hasLoaded {
+            if !store.hasLoaded, store.isLoading || store.errorMessage == nil {
                 ProgressView {
                     Text("Loading changes…").interFont(Constants.Typography.bodyS)
                 }
+                .availableWhenReconnected(isMissing: true)
             } else if store.hasLoaded {
                 fileSection("Unstaged", identifier: "unstaged", files: store.unstagedChanges)
                 fileSection("Staged", identifier: "staged", files: store.stagedChanges)
@@ -136,7 +137,8 @@ struct WorkspaceChangesView: View {
     }
 
     private func pullRequestRow(_ item: PullRequestListItem, showsRepository: Bool) -> some View {
-        Button {
+        let iconBaseline = pullRequestIconSize * WorkspaceChangesLayout.iconBaselineRatio
+        return Button {
             if let openPullRequest {
                 openPullRequest(item)
             } else if let url = item.url {
@@ -149,7 +151,7 @@ struct WorkspaceChangesView: View {
                     .scaledToFit()
                     .frame(width: pullRequestIconSize, height: pullRequestIconSize)
                     .foregroundStyle(PullRequestRowView.stateColor(item.status, colorScheme: colorScheme, contrast: contrast))
-                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + pullRequestIconSize * WorkspaceChangesLayout.iconBaselineRatio }
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + iconBaseline }
                     .accessibilityHidden(true)
                 WorkspaceChangesRow(title: item.title) {
                     HStack(spacing: WorkspaceChangesLayout.statsSpacing) {

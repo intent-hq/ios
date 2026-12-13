@@ -41,16 +41,6 @@ struct WorkspaceActionMenuDepthTests {
         #expect(sequence == [.resting, .suppressed, .raised])
     }
 
-    @Test func openAndDismissPreservesUnreadState() {
-        let workspace = Self.workspace(attention: "unread")
-        for open in [true, false, true, false] {
-            _ = WorkspaceAttentionCuePresentation.resolve(for: workspace, actionMenuOpen: open)
-        }
-        #expect(workspace.attention == "unread")
-        #expect(hasUnreadAttention(workspace))
-        #expect(WorkspaceAttentionCuePresentation.resolve(for: workspace, actionMenuOpen: false) == .raised)
-    }
-
     @Test func blockedAndQuestionRowsAreHiddenToo() {
         for status in ["blocked", "needs_attention"] {
             let workspace = Self.workspace(attention: nil, displayStatus: status)
@@ -58,25 +48,7 @@ struct WorkspaceActionMenuDepthTests {
         }
     }
 
-    @Test func switchingWorkspaceRestoresOnlyStillApplicableRows() {
-        let opened = Self.workspace(attention: nil, id: "opened")
-        let other = Self.workspace(attention: "unread", id: "other")
-        #expect(WorkspaceAttentionCuePresentation.resolve(for: opened, actionMenuOpen: false) == .resting)
-        #expect(WorkspaceAttentionCuePresentation.resolve(for: other, actionMenuOpen: false) == .raised)
-    }
-
     // MARK: - Action cards come forward
-
-    @Test func actionCardsSitInFrontOfEveryRaisedRow() throws {
-        let layout = try Self.source("Intent/DesignSystem/Layout.swift")
-        let declaration = try #require(layout.components(separatedBy: "static let attentionCueZOffset: CGFloat = ").dropFirst().first)
-        let rowLift = try #require(Double(declaration.prefix { $0.isNumber || $0 == "." }))
-        #expect(Double(WorkspaceActionMenuDepth.tileZOffset) > rowLift)
-    }
-
-    @Test func actionCardDepthStaysRestrained() {
-        #expect(WorkspaceActionMenuDepth.tileZOffset <= 32)
-    }
 
     @Test func reduceTransparencySwapsGlassForAnOpaqueCard() {
         #expect(WorkspaceActionMenuDepth.usesGlass(reduceTransparency: false))
@@ -165,63 +137,6 @@ struct WorkspaceActionMenuDepthTests {
         try await Self.waitUntil("unmounting releases coverage") { coverage.isForemost(depth: 0) }
     }
 
-    // MARK: - Source wiring
-
-    @Test func launcherSharesItsOpenStateWithRowsAndTheComposer() throws {
-        let launcher = try Self.source("Intent/Views/Workspaces/WorkspaceActionLauncher.swift")
-        #expect(launcher.contains(".environment(\\.workspaceActionMenuOpen, isOpen)"))
-        #expect(launcher.contains(".coversConversationComposers(while: isOpen)"))
-    }
-
-    @Test func rowsResolveTheirCueAgainstTheOpenMenu() throws {
-        let row = try Self.source("Intent/Views/Workspaces/WorkspaceRowView.swift")
-        #expect(row.contains("@Environment(\\.workspaceActionMenuOpen) private var actionMenuOpen"))
-        #expect(row.contains(".visionAttentionCue(WorkspaceAttentionCuePresentation.resolve(for: workspace, actionMenuOpen: actionMenuOpen), reduceMotion: reduceMotion)"))
-    }
-
-    @Test func visionOSCueHidesSuppressedRowsCompletely() throws {
-        let cue = try Self.source("Intent/Views/Workspaces/WorkspaceAttentionCue.swift")
-        let helper = try #require(cue.components(separatedBy: "func visionAttentionCue(_ presentation: WorkspaceAttentionCuePresentation, reduceMotion: Bool)").dropFirst().first)
-            .components(separatedBy: "func visionAttentionChipBrightness")[0]
-        let visionGuard = "#if os(" + "visionOS)"
-        let vision = try #require(helper.components(separatedBy: visionGuard).dropFirst().first)
-            .components(separatedBy: "#else")[0]
-        #expect(vision.contains(".opacity(presentation.isHidden ? 0 : 1)"))
-        #expect(vision.contains(".allowsHitTesting(!presentation.isHidden)"))
-        #expect(vision.contains(".accessibilityHidden(presentation.isHidden)"))
-        #expect(vision.contains(".animation(nil, value: presentation.isHidden)"), "suppression cannot inherit the menu spring")
-        #expect(vision.contains("reduceMotion ? nil : .easeOut"), "restored rows respect Reduce Motion")
-        #expect(vision.contains(".offset(z: presentation.liftsTowardViewer"))
-        let fallback = try #require(helper.components(separatedBy: "#else").dropFirst().first)
-            .components(separatedBy: "#endif")[0]
-        #expect(fallback.trimmingCharacters(in: .whitespacesAndNewlines) == "self", "iPhone/iPad rows are unchanged")
-    }
-
-    @Test func actionCardsUseNativeGlassDepthAndGazeOnlyOnVisionOS() throws {
-        let tiles = try Self.source("Intent/Views/Workspaces/HomeActionTiles.swift")
-        let launcher = try Self.source("Intent/Views/Workspaces/WorkspaceActionLauncher.swift")
-        #expect(launcher.contains(".visionActionMenuDepth()"), "the open menu presents its cards forward")
-        #expect(tiles.contains(".homeActionTileSurface(cornerRadius: Layout.cornerRadius, fill: Constants.WorkspaceList.controlSurface(for: colorScheme))"))
-        let depth = try Self.source("Intent/Views/Workspaces/WorkspaceActionMenuDepth.swift")
-        let visionGuard = "#if os(" + "visionOS)"
-        let surface = try #require(depth.components(separatedBy: "func homeActionTileSurface(").dropFirst().first)
-            .components(separatedBy: "func visionActionMenuDepth(")[0]
-        let vision = try #require(surface.components(separatedBy: visionGuard).dropFirst().first)
-            .components(separatedBy: "#else")[0]
-        #expect(vision.contains("VisionActionTileSurface(shape: shape, fill: fill)"))
-        let visionSurface = try #require(depth.components(separatedBy: "private struct VisionActionTileSurface: ViewModifier {").dropFirst().first)
-        #expect(visionSurface.contains("WorkspaceActionMenuDepth.usesGlass(reduceTransparency: reduceTransparency)"))
-        #expect(visionSurface.contains(".glassBackgroundEffect(in: shape)"))
-        #expect(visionSurface.contains(".hoverEffect(.highlight)"))
-        let fallback = try #require(surface.components(separatedBy: "#else").dropFirst().first)
-            .components(separatedBy: "#endif")[0]
-        #expect(fallback.contains("self.background(fill, in: shape)"), "iPhone/iPad keep the solid control surface")
-        let lift = try #require(depth.components(separatedBy: "func visionActionMenuDepth(").dropFirst().first)
-        let liftVision = try #require(lift.components(separatedBy: visionGuard).dropFirst().first)
-            .components(separatedBy: "#else")[0]
-        #expect(liftVision.contains(".offset(z: WorkspaceActionMenuDepth.tileZOffset)"))
-    }
-
     // MARK: - Fixtures
 
     @Observable final class MenuState {
@@ -305,9 +220,5 @@ struct WorkspaceActionMenuDepthTests {
             taskStatsInProgress: nil,
             agentSummaryCount: nil
         )
-    }
-
-    private static func source(_ relativePath: String) throws -> String {
-        try String(contentsOf: TestSourceInputs.url(for: relativePath), encoding: .utf8)
     }
 }

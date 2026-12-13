@@ -9,7 +9,3 @@ func workspaceActivityDisplayTime(_ workspace: Workspace) -> TimeInterval {
     }
     return 0
 }
-
-func isWorkspaceActivityMoreRecent(_ lhs: Workspace, than rhs: Workspace) -> Bool {
-    workspaceActivityDisplayTime(lhs) > workspaceActivityDisplayTime(rhs)
-}

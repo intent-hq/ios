@@ -47,6 +47,16 @@ final class InlineVisualSessionStore {
 struct InlineVisualView: View {
     let source: String
     let fenceKey: String
+
+    var body: some View {
+        InlineVisualCard(source: source, fenceKey: fenceKey)
+            .id(source)
+    }
+}
+
+private struct InlineVisualCard: View {
+    let source: String
+    let fenceKey: String
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.markdownImageGalleryBlockID) private var blockID
     @State private var phase = InlineVisualPhase.loading

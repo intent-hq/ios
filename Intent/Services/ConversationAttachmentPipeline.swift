@@ -17,14 +17,17 @@ enum ComposerImageRecovery {
 
 @MainActor
 @Observable final class ConversationAttachmentPipeline {
-    // swiftlint:disable no_magic_numbers
-    static let maxImageReferenceBytes = 30 * 1024 * 1024
-    nonisolated private static let maxOutgoingImageBytes = 1024 * 1024
+    private static let maxImageReferenceMebibytes = 30
+    static let maxImageReferenceBytes = maxImageReferenceMebibytes * ByteCount.mebibyte
+    nonisolated private static let maxOutgoingImageBytes = ByteCount.mebibyte
     private static let maxOutgoingImagesBytes = Constants.Conversation.Composer.maximumImageSelectionCount * maxOutgoingImageBytes
     nonisolated private static let maxOutgoingPixelSize: CGFloat = 2048
     nonisolated private static let maximumResizePasses = 3
-    nonisolated private static let compressionQualities: [CGFloat] = [Constants.Conversation.Composer.imageCompressionQuality, 0.6, 0.4]
-    // swiftlint:enable no_magic_numbers
+    nonisolated private static let reducedCompressionQuality: CGFloat = 0.6
+    nonisolated private static let minimumCompressionQuality: CGFloat = 0.4
+    nonisolated private static let compressionQualities: [CGFloat] = [
+        Constants.Conversation.Composer.imageCompressionQuality, reducedCompressionQuality, minimumCompressionQuality
+    ]
     private static let millisecondsPerSecond: TimeInterval = 1000
 
     enum ImagePlacementError: LocalizedError {

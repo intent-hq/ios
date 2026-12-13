@@ -1,8 +1,25 @@
 import SwiftUI
+import UIKit
 
 private enum WorkspaceComposerMetrics {
     static let lineFragmentPadding: CGFloat = 5
     static let disabledOpacity: Double = 0.4
+    static let layoutAnimationDuration: Double = 0.2
+    static let singleLineHeightTolerance: CGFloat = 1.5
+}
+
+enum WorkspaceComposerLayoutPolicy {
+    static func isStacked(text: String, font: UIFont, compactTextWidth: CGFloat) -> Bool {
+        guard compactTextWidth > 0, !text.isEmpty else { return false }
+        if text.contains(where: \.isNewline) { return true }
+        let bounds = text.boundingRect(
+            with: CGSize(width: compactTextWidth, height: .greatestFiniteMagnitude),
+            options: [.usesLineFragmentOrigin, .usesFontLeading],
+            attributes: [.font: font],
+            context: nil
+        )
+        return bounds.height > font.lineHeight * WorkspaceComposerMetrics.singleLineHeightTolerance
+    }
 }
 
 struct WorkspaceComposerRow: View {
@@ -19,6 +36,10 @@ struct WorkspaceComposerRow: View {
     var onPasteImages: (() -> Void)?
     var skillCompletion: ComposerSkillCompletion?
 
+    @State private var compactTextWidth: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.legibilityWeight) private var legibilityWeight
+
     private typealias Design = Constants.Conversation.Design
     private typealias Layout = Design.Composer
 
@@ -27,25 +48,56 @@ struct WorkspaceComposerRow: View {
     }
 
     var body: some View {
-        HStack(spacing: Layout.controlSpacing - controlInset) {
+        let layout = isStacked
+            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 0))
+            : AnyLayout(HStackLayout(spacing: controlSpacing))
+        layout {
             WorkspaceComposerEditor(text: $text, isFocused: $isFocused, onSend: onSend, onPasteImages: onPasteImages, skillCompletion: skillCompletion)
-            WorkspaceAttachmentMenu(onPhotos: onPhotos, onFiles: onFiles, photosEnabled: photosEnabled)
-            if hasDraft {
-                WorkspaceComposerAction(isStop: false, action: onSend)
-                    .disabled(!canSend)
-                    .requiresLiveConnection("Reconnect to send")
-            }
-            if isStreaming {
-                WorkspaceComposerAction(isStop: true, action: onStop)
-                    .requiresLiveConnection()
+                .padding(.trailing, isStacked ? stackedEditorTrailingPadding : 0)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+                    if !isStacked { compactTextWidth = width - editorInset * 2 }
+                }
+            HStack(spacing: controlSpacing) {
+                WorkspaceAttachmentMenu(onPhotos: onPhotos, onFiles: onFiles, photosEnabled: photosEnabled)
+                if hasDraft {
+                    WorkspaceComposerAction(isStop: false, action: onSend)
+                        .disabled(!canSend)
+                        .requiresLiveConnection("Reconnect to send")
+                }
+                if isStreaming {
+                    WorkspaceComposerAction(isStop: true, action: onStop)
+                        .requiresLiveConnection()
+                }
             }
         }
         .padding(.leading, Layout.leadingPadding - editorInset)
-        .padding(.trailing, hasDraft || isStreaming ? Layout.activeTrailingPadding : Layout.trailingPadding - controlInset)
+        .padding(.trailing, trailingPadding)
         .padding(.vertical, (Layout.minimumHeight - Design.minimumTapTarget) / 2)
         .frame(minHeight: Layout.minimumHeight)
         .background(WorkspaceComposerSurface(text: text, hasAttachments: hasAttachments, isStreaming: isStreaming))
+        .animation(.smooth(duration: WorkspaceComposerMetrics.layoutAnimationDuration), value: isStacked)
     }
+
+    private var isStacked: Bool {
+        WorkspaceComposerLayoutPolicy.isStacked(text: text, font: font, compactTextWidth: compactTextWidth)
+    }
+
+    private var font: UIFont {
+        Constants.Typography.bodyS.uiFont(compatibleWith: UITraitCollection { traits in
+            traits[UITraitPreferredContentSizeCategory.self] = UIContentSizeCategory(dynamicTypeSize)
+            traits[UITraitLegibilityWeight.self] = legibilityWeight == .bold ? .bold : .regular
+        })
+    }
+
+    private var trailingPadding: CGFloat {
+        hasDraft || isStreaming ? Layout.activeTrailingPadding : Layout.trailingPadding - controlInset
+    }
+
+    private var stackedEditorTrailingPadding: CGFloat {
+        Layout.leadingPadding - editorInset - trailingPadding
+    }
+
+    private var controlSpacing: CGFloat { Layout.controlSpacing - controlInset }
 
     private var editorInset: CGFloat {
         Constants.Conversation.Composer.textContainerInset + WorkspaceComposerMetrics.lineFragmentPadding
@@ -102,7 +154,7 @@ private struct WorkspaceComposerEditor: View {
                 textColor: UIColor(Design.Palette.foreground(for: colorScheme)),
                 skillCompletion: skillCompletion
             )
-            .frame(height: height)
+            .frame(minHeight: Constants.Conversation.Composer.minimumTextViewHeight, idealHeight: height, maxHeight: height)
             if text.isEmpty {
                 Text("Message")
                     .interFont(Constants.Typography.bodyS)

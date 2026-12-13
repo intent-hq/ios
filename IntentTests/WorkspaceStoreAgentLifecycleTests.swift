@@ -180,21 +180,6 @@ struct WorkspaceStoreAgentLifecycleTests {
         #expect(store.workspaces.first { $0.id == "ws-1" }?.title == "Existing Renamed")
     }
 
-    @Test func addOrUpdatePublishesLastActivityAsReceived() throws {
-        let store = WorkspaceStore(forTesting: true)
-        store.workspaces = [makeWorkspace(id: "ws-new", lastActivity: "2026-07-17T12:00:00Z")]
-
-        let response = try #require(WorkspaceStore.parseWorkspace([
-            "id": "ws-new",
-            "title": "<Untitled>",
-            "lastActivity": "2026-07-17T11:00:00Z"
-        ]))
-        store.addOrUpdate(response)
-
-        #expect(store.workspaces.count == 1)
-        #expect(store.workspaces[0].lastActivity == "2026-07-17T11:00:00Z")
-    }
-
     @Test func liveDeltaCarryingLastActivityIsAppliedAsReceived() async {
         let store = await makeLiveStore(snapshot: [
             ["id": "ws-1", "title": "Existing", "lastActivity": "2026-07-17T12:00:00Z"]

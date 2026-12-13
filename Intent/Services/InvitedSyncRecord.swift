@@ -22,12 +22,11 @@ struct InvitedSyncRecord {
               ConnectionPrincipal.number(object["v"]) == 2 else { return nil }
         let record = Self(object: object, account: account)
         if record.kind == "legacy-alias" {
-            guard validLegacyAccount(account), let keys = stringSet(object["personKeys"]),
-                  keys.allSatisfy(isPersonKey) else { return nil }
+            guard validLegacyAccount(account), validStringSet(object["personKeys"], where: isPersonKey) else { return nil }
             return record
         }
         guard !record.principalId.isEmpty, (try? InvitedSyncKey.fingerprint(record.fingerprint)) == record.fingerprint,
-              let aliases = stringSet(object["legacyAccounts"]), aliases.allSatisfy(validLegacyAccount),
+              validStringSet(object["legacyAccounts"], where: validLegacyAccount),
               ConnectionPrincipal.validClock(ConnectionPrincipal.number(object["removedThrough"])) else { return nil }
         if record.kind == "removal" { return validRemoval(record) ? record : nil }
         guard record.personKey == account, ConnectionPrincipal.validClock(ConnectionPrincipal.number(object["updatedAt"])) else { return nil }
@@ -68,10 +67,10 @@ struct InvitedSyncRecord {
     static func validPort(_ port: Double) -> Bool { port >= 1 && port <= Double(UInt16.max) && port.rounded(.down) == port }
     static func nullableString(_ value: Any?) -> Bool { value is NSNull || value is String }
 
-    static func stringSet(_ value: Any?) -> [String]? { // swiftlint:disable:this discouraged_optional_collection
+    static func validStringSet(_ value: Any?, where isValid: (String) -> Bool) -> Bool {
         guard let values = value as? [String], values.allSatisfy({ !$0.isEmpty }),
-              values.map({ Data($0.utf8) }) == InvitedSyncKey.sorted(values).map({ Data($0.utf8) }) else { return nil }
-        return values
+              values.map({ Data($0.utf8) }) == InvitedSyncKey.sorted(values).map({ Data($0.utf8) }) else { return false }
+        return values.allSatisfy(isValid)
     }
 
     private static func validPreferences(_ row: [String: Any]) -> Bool {

@@ -81,10 +81,16 @@ struct TestBundleInputsTests {
     @Test func unsafeOrIncompleteMembershipFails() throws {
         try withFixture { root in
             var files = validFiles()
+            try writeFixture(files, to: root)
             files["../Outside.swift"] = Data("outside".utf8)
             try writeFixture(files, to: root, writeFiles: false)
-            #expect(throws: TestBundleInputsError.self) {
-                try TestBundleInputs(rootURL: root)
+            do {
+                _ = try TestBundleInputs(rootURL: root)
+                Issue.record("Expected the path outside the root to be rejected")
+            } catch let TestBundleInputsError.unsafePath(path) {
+                #expect(path == "../Outside.swift")
+            } catch {
+                Issue.record("Expected an unsafe path error, received \(error)")
             }
 
             files = validFiles()

@@ -44,7 +44,6 @@ extension Constants.Conversation.Design {
         static let toolRowSpacing: CGFloat = 12
         static let toolLabelSpacing: CGFloat = 16
         static let disclosureSpacing: CGFloat = 12
-        static let expandedContentSpacing: CGFloat = 20
         static let expandedContentIndent = Constants.Conversation.Design.toolIconSize + Self.toolLabelSpacing
     }
 

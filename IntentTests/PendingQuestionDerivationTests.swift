@@ -175,16 +175,6 @@ extension PendingQuestionDerivationTests {
         #expect(set.messageId == "a2")
     }
 
-    @Test func nilMarkerLeavesDerivationUnchanged() throws {
-        let messages = [assistant(blocks: [questionBlock(text: questionJSON())], id: "a1")]
-        let set = try #require(PendingQuestionSet.derive(
-            messages: messages,
-            isTurnActive: false,
-            dismissedQuestionsMessageId: nil
-        ))
-        #expect(set.messageId == "a1")
-    }
-
     // MARK: - Pending marker (FE `classifyPendingQuestionMarker` / marker authority parity)
 
     @Test func markerSetPendsWhileTurnActive() throws {

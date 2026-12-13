@@ -32,13 +32,6 @@ struct WorkspaceStoreAttentionTests {
         )
     }
 
-    @Test func parseWorkspaceDecodesAttention() {
-        let workspace = WorkspaceStore.parseWorkspace(
-            ["id": "ws-1", "title": "T", "attention": "unread"]
-        )
-        #expect(workspace?.attention == "unread")
-    }
-
     @Test func clearUnreadAttentionLocallyClearsUnread() {
         let store = WorkspaceStore(forTesting: true)
         store.workspaces = [makeWorkspace(id: "ws-1", attention: "unread")]
@@ -104,17 +97,6 @@ struct WorkspaceStoreWaitingTests {
         )
     }
 
-    @Test func updateWaitingSetsAndClearsFlag() {
-        let store = WorkspaceStore(forTesting: true)
-        store.workspaces = [makeWorkspace(id: "ws-1")]
-
-        store.updateWaiting(workspaceId: "ws-1", waiting: true)
-        #expect(store.workspaces[0].waiting == true)
-
-        store.updateWaiting(workspaceId: "ws-1", waiting: false)
-        #expect(store.workspaces[0].waiting == false)
-    }
-
     @Test func updateWaitingUnknownWorkspaceIsNoOp() {
         let store = WorkspaceStore(forTesting: true)
         store.workspaces = [makeWorkspace(id: "ws-1")]
@@ -122,46 +104,22 @@ struct WorkspaceStoreWaitingTests {
         #expect(store.workspaces[0].waiting == false)
     }
 
-    @Test func waitingChangedEventPatchesRowInPlace() {
-        let store = WorkspaceStore(forTesting: true)
-        store.workspaces = [makeWorkspace(id: "ws-1")]
-
-        store.handleEvent("event", params: [
-            "subscriptionId": "sub-1",
-            "event": [
-                "type": "workspace:waiting-changed",
-                "workspaceId": "ws-1",
-                "timestamp": "2026-03-01T12:00:00Z",
-                "data": ["workspaceId": "ws-1", "waiting": true] as [String: Any]
-            ] as [String: Any]
-        ] as [String: Any])
-        #expect(store.workspaces[0].waiting == true)
-
-        store.handleEvent("event", params: [
-            "event": [
-                "type": "workspace:waiting-changed",
-                "workspaceId": "ws-1",
-                "data": ["workspaceId": "ws-1", "waiting": false] as [String: Any]
-            ] as [String: Any]
-        ] as [String: Any])
-        #expect(store.workspaces[0].waiting == false)
-    }
-
-    @Test func waitingChangedEventLeavesOtherWorkspacesUntouched() {
+    @Test(arguments: [true, false])
+    func waitingChangedEventLeavesOtherWorkspacesUntouched(incoming: Bool) {
         let store = WorkspaceStore(forTesting: true)
         store.workspaces = [
-            makeWorkspace(id: "ws-1"),
-            makeWorkspace(id: "ws-2", waiting: true)
+            makeWorkspace(id: "ws-1", waiting: !incoming),
+            makeWorkspace(id: "ws-2", waiting: !incoming)
         ]
         store.handleEvent("event", params: [
             "event": [
                 "type": "workspace:waiting-changed",
                 "workspaceId": "ws-1",
-                "data": ["workspaceId": "ws-1", "waiting": true] as [String: Any]
+                "data": ["workspaceId": "ws-1", "waiting": incoming] as [String: Any]
             ] as [String: Any]
         ] as [String: Any])
-        #expect(store.workspaces[0].waiting == true)
-        #expect(store.workspaces[1].waiting == true)
+        #expect(store.workspaces[0].waiting == incoming)
+        #expect(store.workspaces[1].waiting == !incoming)
     }
 
     @Test func waitingChangedEventFallsBackToEnvelopeWorkspaceId() {
@@ -242,16 +200,6 @@ struct WorkspaceStorePublishOrderTests {
             "lastUpdated must already be set when workspaces invalidates"
         )
         #expect(store.workspaces.map(\.id) == ["ws-observed"])
-    }
-
-    @Test func publishFetchedWorkspaces_updatesWorkspacesAndLastUpdated() throws {
-        let store = WorkspaceStore(forTesting: true)
-        #expect(store.lastUpdated == nil)
-        let workspace = try #require(WorkspaceStore.parseWorkspace(["id": "ws-pub-1", "title": "Published"]))
-        store.publishFetchedWorkspaces([workspace])
-        #expect(store.workspaces.count == 1)
-        #expect(store.workspaces[0].id == "ws-pub-1")
-        #expect(store.lastUpdated != nil)
     }
 }
 

@@ -295,7 +295,7 @@ extension AppCoordinator {
                 AppLog.app.warning(
                     "[AppCoordinator] UNEXPECTED -32602 without data.code == \"not-found\" for "
                         + "agent \(agentId) (data.code: \(nsError.intentErrorDataCode ?? "absent")) — "
-                        + "NOT treating as deletion: \(nsError.localizedDescription)"
+                        + "NOT treating as deletion: \(nsError.rawErrorText)"
                 )
             }
         }

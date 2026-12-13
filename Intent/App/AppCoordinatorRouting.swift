@@ -267,12 +267,6 @@ extension AppCoordinator {
         routeToConnectionFailure(error: error, retryPolicy: .automaticConnection)
     }
 
-    func onRetryConnection() {
-        guard !lifecycleState.hasReturnedToSavedMachines else { return }
-        connectionScreen = .connecting(startedByLaunch: false)
-        currentScreen = .connecting
-    }
-
     func onReconnect() {
         currentScreen = .pairing
         refreshSavedConnectionsPresentation()

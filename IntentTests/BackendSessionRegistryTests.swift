@@ -446,21 +446,6 @@ extension BackendSessionRegistryTests {
 // MARK: - BackendID
 
 struct BackendIDTests {
-    @Test func wrapsStoredConnectionID() {
-        let connection = StoredConnection(
-            server: PairedServer(
-                hosts: ["10.0.0.1"],
-                port: 4242,
-                name: "daemon",
-                pairedAt: Date()
-            ),
-            token: "tok"
-        )
-
-        #expect(BackendID(connection: connection).connectionID == connection.id)
-        #expect(BackendID(connection: connection) == BackendID(connection.id))
-    }
-
     @Test func roundTripsThroughCodable() throws {
         let id = BackendID(UUID())
         let data = try JSONEncoder().encode(id)

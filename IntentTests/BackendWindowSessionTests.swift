@@ -72,7 +72,7 @@ extension BackendSessionRegistryTests {
         window.bind(to: backend)
         let session = try #require(window.session)
         let coordinator = session.makeCoordinator()
-        coordinator.onRetryConnection()
+        coordinator.restartConnectionAttempt()
         session.connection.connectionState = .reconnecting(attempt: 1)
         window.updateNetworkObservation(for: .inactive)
         window.updateNetworkObservation(for: .active)

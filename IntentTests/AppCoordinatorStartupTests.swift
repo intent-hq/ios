@@ -60,7 +60,7 @@ extension AppCoordinatorTests {
             workspaceStore: WorkspaceStore(forTesting: true), connection: fake, persistence: persistence
         )
         coordinator.onConnectionFailed(error: "timeout")
-        coordinator.onRetryConnection()
+        coordinator.restartConnectionAttempt()
         fake.simulateConnect()
         await Self.drainStartupCallbacks()
         fake.connectionState = .reconnecting(attempt: 1)
@@ -174,7 +174,7 @@ extension AppCoordinatorTests {
         fake.simulateStoppedReconnection()
         await Self.drainStartupCallbacks()
         #expect(coordinator.showsConnectionLossOverlay)
-        coordinator.onRetryConnection()
+        coordinator.restartConnectionAttempt()
         coordinator.handleNotificationSelection(
             agentId: "agent", workspaceId: "workspace", agentName: "Agent", connectionId: stored.id
         )
@@ -194,7 +194,7 @@ extension AppCoordinatorTests {
         let coordinator = AppCoordinator(
             workspaceStore: WorkspaceStore(forTesting: true), connection: fake, persistence: persistence
         )
-        coordinator.onRetryConnection()
+        coordinator.restartConnectionAttempt()
         fake.simulateConnect()
         fake.simulateStoppedReconnection()
         fake.simulateConnect()
@@ -213,7 +213,7 @@ extension AppCoordinatorTests {
         let coordinator = AppCoordinator(
             workspaceStore: WorkspaceStore(forTesting: true), connection: fake, persistence: persistence
         )
-        coordinator.onRetryConnection()
+        coordinator.restartConnectionAttempt()
         let oldAttempt = coordinator.connectionAttemptId
         fake.simulateConnect()
         coordinator.restartConnectionAttempt()
@@ -239,7 +239,7 @@ extension AppCoordinatorTests {
             manager.disconnect()
             server.stop()
         }
-        coordinator.onRetryConnection()
+        coordinator.restartConnectionAttempt()
         try await manager.connect(hosts: ["127.0.0.1"], port: server.port, token: UUID().uuidString)
         try await waitUntil("first workspace request failed without usable data") {
             server.requestCount(method: "workspace.list") == 1 && !store.isLoading
@@ -319,7 +319,7 @@ extension AppCoordinatorTests {
         let fake = FakeConnectionManager()
         let store = WorkspaceStore(forTesting: true)
         let coordinator = AppCoordinator(workspaceStore: store, connection: fake, persistence: persistence)
-        coordinator.onRetryConnection()
+        coordinator.restartConnectionAttempt()
         fake.simulateConnect()
         store.publishFetchedWorkspaces([])
         coordinator.restartConnectionAttempt()

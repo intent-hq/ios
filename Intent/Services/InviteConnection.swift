@@ -146,8 +146,6 @@ nonisolated enum InviteFailure: Error, Equatable, Sendable {
 }
 
 nonisolated protocol InviteTransport: Sendable {
-    var routeLabel: String { get }
-
     func call(_ method: String, params: [String: Any], timeout: Duration) async throws -> Any
     func close() async
 }
@@ -197,13 +195,11 @@ nonisolated struct InviteClient: Sendable {
 }
 
 nonisolated final class InviteSocket: InviteTransport {
-    let routeLabel: String
     private let connection: RacedConnection
     private let requests = RequestCounter()
 
     private init(connection: RacedConnection) {
         self.connection = connection
-        routeLabel = connection.host
     }
 
     static func open(_ link: InviteLink, dialer: any TunnelDialing) async throws -> InviteSocket {

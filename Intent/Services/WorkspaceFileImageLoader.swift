@@ -60,13 +60,15 @@ final class WorkspaceFileImageLoader {
         }
     }
 
-    // swiftlint:disable no_magic_numbers
-    nonisolated static let chunkLength = 4 * 1024 * 1024
-    nonisolated static let pdfChunkLength = 256 * 1024
-    nonisolated static let maxFileBytes = 32 * 1024 * 1024
+    nonisolated private static let chunkMebibytes = 4
+    nonisolated private static let pdfChunkKibibytes = 256
+    nonisolated private static let maxFileMebibytes = 32
+    private static let cacheTotalCostMebibytes = 64
+    nonisolated static let chunkLength = chunkMebibytes * ByteCount.mebibyte
+    nonisolated static let pdfChunkLength = pdfChunkKibibytes * ByteCount.kibibyte
+    nonisolated static let maxFileBytes = maxFileMebibytes * ByteCount.mebibyte
     nonisolated static let maxPixelSize = 2048
-    static let cacheTotalCostLimit = 64 * 1024 * 1024
-    // swiftlint:enable no_magic_numbers
+    static let cacheTotalCostLimit = cacheTotalCostMebibytes * ByteCount.mebibyte
     private static let cacheFileCountLimit = 8
 
     // swiftlint:disable:next legacy_objc_type

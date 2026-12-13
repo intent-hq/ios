@@ -34,7 +34,9 @@ extension ConversationWatchedAgentsTests {
             return traffic.pendingCount == 0 && traffic.calls("chat.unsubscribe").count == 1 && traffic.calls("events.unsubscribe").count == 2
         }
         let total = fixture.connection.traffic()
-        for _ in 0..<20 { await Task.yield() }
+        try await expectNever("closed windows publishing the late reply") {
+            fixture.details.cached(agentId: "selected-child") != nil
+        }
         #expect(fixture.details.cached(agentId: "selected-child") == nil)
         #expect(total.methodCounts == [
             "chat.subscribe": 1, "agent.get": 2, "agent.getQueue": 1, "agent.getSubscriptions": 1,
@@ -62,7 +64,7 @@ extension ConversationWatchedAgentsTests {
         watched.setVisible("child", visible: true, consumer: consumer)
         try await waitUntil("delayed child request") { fixture.connection.traffic(since: checkpoint).pendingCount == 1 }
         watched.releaseVisibility(consumer: consumer)
-        for _ in 0..<20 { await Task.yield() }
+        try await waitUntil("cancelled child read retired") { !fixture.details.isReading(agentId: "child") }
         fixture.connection.suspendedResponse = nil
         watched.setVisible("child", visible: true, consumer: consumer)
         try await waitUntil("new row after reappearance") { watched.row("child").hasSummary }
@@ -174,7 +176,11 @@ extension ConversationWatchedAgentsTests {
         connection.resolvePending("agent.get", with: ["agent": ["id": "child", "workspaceId": "canonical", "name": "Child"]])
         let routed = try await route.value
         try await waitUntil("sent response accounted") { connection.traffic().pendingCount == 0 }
-        for _ in 0..<20 { await Task.yield() }
+        if survivingRoute {
+            try await waitUntil("surviving route publishes the response") { commands.agentDetails.cached(agentId: "child") != nil }
+        } else {
+            try await expectNever("ended selection publishing the response") { commands.agentDetails.cached(agentId: "child") != nil }
+        }
         #expect((commands.agentDetails.cached(agentId: "child") != nil) == survivingRoute)
         #expect((routed != nil) == survivingRoute)
         #expect(watched.errors.isEmpty)
@@ -272,7 +278,9 @@ extension ConversationWatchedAgentsTests {
         try await waitUntil("saturated selection fixture") { connection.traffic().pendingCount == 4 }
         let selected = Task { await watched.selectedAgent("selected-child") }
         defer { selected.cancel() }
-        for _ in 0..<20 { await Task.yield() }
+        try await waitUntil("selection read waits behind the busy slots") {
+            commands.agentDetails.isReading(agentId: "selected-child")
+        }
         watched.reset()
         gate.open()
         for task in busy { #expect(await task.value != nil) }

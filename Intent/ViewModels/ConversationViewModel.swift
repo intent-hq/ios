@@ -32,8 +32,6 @@ import SwiftUI
     var agentName: String
     let loadingStartedAt = Date()
 
-    var isTruncated: Bool { store.isTruncated }
-    var totalMessageCount: Int { store.totalMessageCount }
     var hasOlderMessages: Bool { store.hasOlderMessages }
     var isLoadingOlderMessages: Bool { store.isLoadingOlderMessages }
     var olderMessagesError: String? { store.olderMessagesError }

@@ -15,7 +15,7 @@ extension AppCoordinatorTests {
         switch action {
         case "retry":
             coordinator.onConnectionFailed(error: "timeout")
-            coordinator.onRetryConnection()
+            coordinator.restartConnectionAttempt()
         case "saved":
             coordinator.onReturnToSavedMachines()
             #expect(!coordinator.connectingStartedByLaunch)

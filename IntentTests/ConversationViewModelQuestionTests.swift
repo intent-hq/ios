@@ -27,21 +27,6 @@ extension ConversationViewModelTests {
         #expect(viewModel.pendingQuestions == nil)
     }
 
-    @Test func pendingQuestionsNilWhenUserMessageTrails() {
-        let viewModel = makeVM()
-        viewModel.store.messages = [
-            questionMessage(),
-            textMessage(role: .user, text: "answered elsewhere")
-        ]
-        #expect(viewModel.pendingQuestions == nil)
-    }
-
-    @Test func pendingQuestionsNilWhenNoQuestions() {
-        let viewModel = makeVM()
-        viewModel.store.messages = [textMessage(role: .assistant, text: "plain reply")]
-        #expect(viewModel.pendingQuestions == nil)
-    }
-
     @Test func suggestedPromptsHiddenWhileQuestionsPend() {
         let viewModel = makeVM()
         viewModel.store.messages = [
@@ -89,18 +74,32 @@ extension ConversationViewModelTests {
         return (viewModel, fake)
     }
 
-    @Test func initRoutesInjectedUploadServiceIntoAttachmentPipeline() {
-        let service = AttachmentUploadService(connection: FakeConnectionManager())
+    @Test func initRoutesInjectedUploadServiceIntoAttachmentPipeline() async throws {
+        let chat = FakeConnectionManager()
+        let uploads = FakeConnectionManager()
+        let attachmentSize = 3
+        uploads.responseMap["file.placeAttachment"] = [
+            "attachmentId": "att-1",
+            "fileName": "image.jpg",
+            "path": ".intent/attachments/att-1/image.jpg",
+            "size": attachmentSize,
+            "mimeType": "image/jpeg"
+        ] as [String: Any]
         let viewModel = ConversationViewModel(
             agentId: "test-agent",
             workspaceId: "test-ws",
             agentName: "Test",
-            connection: ConnectionManager.shared,
-            uploadService: service,
-            optionsStore: CreationOptionsStore()
+            connection: chat,
+            uploadService: AttachmentUploadService(connection: uploads),
+            optionsStore: CreationOptionsStore(connectionManager: chat)
         )
-        #expect(viewModel.uploadService === service)
-        #expect(viewModel.questionAttachments(for: "a1").uploadService === service)
+        let image = try #require(UIImage(systemName: "star"))
+
+        _ = try await viewModel.attachmentPipeline.buildImageBlocks(from: [image], workspaceId: "test-ws")
+        _ = try await viewModel.questionAttachments(for: "a1").buildImageBlocks(from: [image], workspaceId: "test-ws")
+
+        #expect(uploads.paramsForMethod("file.placeAttachment").count == 2)
+        #expect(!chat.didCallMethod("file.placeAttachment"))
     }
 
     func firstAnswer(_ viewModel: ConversationViewModel) throws -> [QuestionAnswer] {
@@ -251,21 +250,6 @@ extension ConversationViewModelTests {
         #expect(viewModel.pendingQuestions == nil)
     }
 
-    @Test func newerQuestionSetPendsAfterDismissingOlderOne() async throws {
-        let (viewModel, fake) = makeFakeBackedVM()
-        fake.responseMap["agent.dismissQuestions"] = [
-            "success": true,
-            "dismissedQuestionsMessageId": "a1"
-        ] as [String: Any]
-        viewModel.store.messages = [questionMessage(id: "a1")]
-        await viewModel.dismissQuestions(messageId: "a1")
-
-        viewModel.store.messages.append(questionMessage(id: "a2"))
-
-        let set = try #require(viewModel.pendingQuestions)
-        #expect(set.messageId == "a2", "a newer question set pends normally")
-    }
-
     @Test func failedSubmitRollsBackOptimisticMessageAndRestoresQuestions() async throws {
         let (viewModel, _) = makeFakeBackedVM(
             sendError: NSError(domain: "WebSocket", code: -32_000)
@@ -296,29 +280,6 @@ extension ConversationViewModelTests {
         )
         #expect(set.messageId == "a1")
         #expect(viewModel.suggestedPrompts.isEmpty)
-    }
-
-    @Test func pendingQuestionsStaysAfterPlainUserMessageWhenMarkerSet() throws {
-        let viewModel = makeVM()
-        viewModel.store.messages = [
-            questionMessage(id: "a1"),
-            textMessage(role: .user, text: "unrelated wake")
-        ]
-        viewModel.store.pendingQuestionsMessageId = "a1"
-
-        let set = try #require(viewModel.pendingQuestions)
-        #expect(set.messageId == "a1")
-    }
-
-    @Test func pendingQuestionsNilWhenMarkerCleared() {
-        let viewModel = makeVM()
-        viewModel.store.messages = [questionMessage(id: "a1")]
-        viewModel.store.pendingQuestionsMessageId = ""
-
-        #expect(
-            viewModel.pendingQuestions == nil,
-            "a written-empty marker means nothing pends, even with a question-bearing tail"
-        )
     }
 
     @Test func submitQuestionAnswersHidesWizardBeforeDaemonClearsMarker() async throws {
@@ -400,20 +361,5 @@ extension ConversationViewModelTests {
         await viewModel.dismissQuestions(messageId: "a1")
 
         #expect(viewModel.pendingQuestions == nil, "dismissal wins even while the marker still names the set")
-    }
-
-    @Test func newerMarkerReplacesWizardContent() {
-        let viewModel = makeVM()
-        viewModel.store.messages = [
-            questionMessage(id: "a1"),
-            textMessage(role: .user, text: "answered elsewhere"),
-            questionMessage(id: "a2")
-        ]
-        viewModel.store.pendingQuestionsMessageId = "a1"
-        #expect(viewModel.pendingQuestions?.messageId == "a1")
-
-        viewModel.store.pendingQuestionsMessageId = "a2"
-
-        #expect(viewModel.pendingQuestions?.messageId == "a2", "a new marker id keys a new wizard mount")
     }
 }

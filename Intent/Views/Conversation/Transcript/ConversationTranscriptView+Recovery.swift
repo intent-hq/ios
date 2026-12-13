@@ -27,7 +27,7 @@ extension ConversationTranscriptView {
                 hasInitiallyScrolled: hasInitiallyScrolled,
                 userIsScrolledAway: userIsScrolledAway,
                 correctionsLeft: correctionsLeft,
-                correctionsSpent: scrollState.unrealizedEndRecoveryCorrections,
+                correctionsSpent: scrollState.followReport.unrealizedEndRecoveryCorrections,
                 previousPageOffsetY: previousPageOffsetY,
                 timedOut: ContinuousClock.now >= deadline
             )
@@ -42,19 +42,19 @@ extension ConversationTranscriptView {
                 case .followToEnd:
                     guard !effects.isEmpty else { continue }
                     correctionsLeft -= 1
-                    scrollState.unrealizedEndRecoveryCorrections += 1
+                    scrollState.followReport.unrealizedEndRecoveryCorrections += 1
                 case .recover(let pageOffsetY):
                     guard !effects.isEmpty else { continue }
                     previousPageOffsetY = pageOffsetY
                     correctionsLeft -= 1
-                    scrollState.unrealizedEndRecoveryCorrections += 1
+                    scrollState.followReport.unrealizedEndRecoveryCorrections += 1
                     guard await followBackAfterPageUp(token, proxy: proxy) else { return }
                 }
                 previous = nil
             case .finish(let terminal):
                 scrollState.recoveryTasks[token] = nil
                 send(
-                    .recoveryFinished(token, terminal, corrections: scrollState.unrealizedEndRecoveryCorrections),
+                    .recoveryFinished(token, terminal, corrections: scrollState.followReport.unrealizedEndRecoveryCorrections),
                     proxy: proxy
                 )
                 return
@@ -79,7 +79,7 @@ extension ConversationTranscriptView {
                 .recoveryFinished(
                     token,
                     .yieldToUser,
-                    corrections: scrollState.unrealizedEndRecoveryCorrections
+                    corrections: scrollState.followReport.unrealizedEndRecoveryCorrections
                 ),
                 proxy: proxy
             )
@@ -92,10 +92,10 @@ extension ConversationTranscriptView {
         outcome: ConversationTranscriptScrollPolicy.UnrealizedEndRecoveryTerminal?,
         cancelled: Bool
     ) {
-        scrollState.lastUnrealizedEndRecoveryReport = ConversationTranscriptScrollPolicy.unrealizedEndRecoveryReport(
+        scrollState.followReport.lastUnrealizedEndRecoveryReport = ConversationTranscriptScrollPolicy.unrealizedEndRecoveryReport(
             outcome: outcome,
-            corrections: scrollState.unrealizedEndRecoveryCorrections,
-            episodes: scrollState.unrealizedEndRecoveryEpisodes,
+            corrections: scrollState.followReport.unrealizedEndRecoveryCorrections,
+            episodes: scrollState.followReport.unrealizedEndRecoveryEpisodes,
             endRealized: lifecycle.isEndRealized,
             cancelled: cancelled
         )

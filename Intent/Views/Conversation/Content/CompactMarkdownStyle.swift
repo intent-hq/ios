@@ -49,7 +49,6 @@ enum MarkdownLinkStyle {
 }
 
 extension StructuredText.Style where Self == CompactMarkdownStyle {
-    static var compact: Self { .init() }
 }
 
 struct CompactHeadingStyle: StructuredText.HeadingStyle {

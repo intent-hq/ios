@@ -49,7 +49,7 @@ struct SyncedBackendPublisher {
             floor(now().timeIntervalSince1970 * Self.millisecondsPerSecond),
             max(connection.syncUpdatedAt ?? 0, connection.pendingSyncUpdatedAt ?? 0) + 1
         )
-        if let target = target(for: connection), let rows = readRows() {
+        if let target = target(for: connection), case .rows(let rows) = readRows() {
             for entry in rows.compactMap(Entry.init) where matches(entry, connection: connection, target: target) {
                 clock = max(clock, entry.record.updatedAt + 1)
             }
@@ -60,7 +60,7 @@ struct SyncedBackendPublisher {
     func publish(_ connection: StoredConnection) -> Outcome {
         guard let clock = connection.pendingSyncUpdatedAt,
               let target = target(for: connection),
-              let rows = readRows()
+              case .rows(let rows) = readRows()
         else { return .retry }
         let entries = rows.compactMap(Entry.init)
         let winner = self.winner(in: entries, connection: connection, target: target)
@@ -78,7 +78,7 @@ struct SyncedBackendPublisher {
 
     func publishRoutes(_ connection: StoredConnection) -> Outcome {
         guard let pending = connection.pendingRoutePublication,
-              let target = target(for: connection), let rows = readRows(),
+              let target = target(for: connection), case .rows(let rows) = readRows(),
               let winner = self.winner(in: rows.compactMap(Entry.init), connection: connection, target: target)
         else { return .retry }
         guard !winner.record.deleted else { return .superseded(winner.record) }
@@ -123,7 +123,7 @@ struct SyncedBackendPublisher {
     private func write(_ payload: Data, account: String, rows: [[String: Any]], exists: Bool) -> Outcome {
         guard let accessGroup else { return .retry }
         let query = Self.itemQuery(account: account, accessGroup: accessGroup)
-        guard let freshRows = readRows(), Self.sameRows(rows, freshRows) else { return .retry }
+        guard case .rows(let freshRows) = readRows(), Self.sameRows(rows, freshRows) else { return .retry }
         let status: OSStatus
         if exists {
             status = keychain.update(matching: query, attributes: [kSecValueData as String: payload])
@@ -240,12 +240,17 @@ struct SyncedBackendPublisher {
         ]
     }
 
-    private func readRows() -> [[String: Any]]? { // swiftlint:disable:this discouraged_optional_collection
-        guard let accessGroup else { return nil }
+    private enum RegistryRows {
+        case unknown
+        case rows([[String: Any]])
+    }
+
+    private func readRows() -> RegistryRows {
+        guard let accessGroup else { return .unknown }
         switch keychain.list(matching: SyncedBackendRegistry.listQuery(accessGroup: accessGroup)) {
-        case .notFound: return []
-        case .rows(let rows): return rows
-        case .failure: return nil
+        case .notFound: return .rows([])
+        case .rows(let rows): return .rows(rows)
+        case .failure: return .unknown
         }
     }
 

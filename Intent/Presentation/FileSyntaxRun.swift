@@ -38,13 +38,10 @@ nonisolated struct FileSyntaxRun: Decodable, Sendable {
     @MainActor
     var uiColor: UIColor {
         guard let rgb else { return .label }
-        // swiftlint:disable no_magic_numbers
-        return UIColor(
-            red: CGFloat((rgb >> 16) & 0xff) / 255,
-            green: CGFloat((rgb >> 8) & 0xff) / 255,
-            blue: CGFloat(rgb & 0xff) / 255,
-            alpha: 1
-        )
-        // swiftlint:enable no_magic_numbers
+        let redShift: UInt32 = 16
+        let greenShift: UInt32 = 8
+        let channelMask: UInt32 = 0xff
+        let channel = { (shift: UInt32) in CGFloat((rgb >> shift) & channelMask) / CGFloat(channelMask) }
+        return UIColor(red: channel(redShift), green: channel(greenShift), blue: channel(0), alpha: 1)
     }
 }

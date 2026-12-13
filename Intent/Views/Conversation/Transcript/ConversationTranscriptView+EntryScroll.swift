@@ -29,7 +29,7 @@ extension ConversationTranscriptView {
                 scrollState.retireViewportRestoration()
                 return
             }
-            if viewModel.filteredMessages.suffix(Self.eagerTailMessageLimit).contains(where: { $0.id == target }) {
+            if viewModel.transcriptRowIDs.suffix(Self.eagerTailMessageLimit).contains(target) {
                 proxy.scrollTo("transcript-tail", anchor: .top)
                 let ownership = scrollState.viewportOwnershipRevision
                 DispatchQueue.main.asyncAfter(deadline: .now() + Constants.Conversation.Transcript.initialScrollDelay) {
@@ -66,9 +66,7 @@ extension ConversationTranscriptView {
         case .preserveViewport:
             return
         case .rearmEntryScroll:
-            cancelPastEndRePin()
-            cancelDeferredContainerRePin()
-            cancelBottomBandRePin()
+            scrollState.cancelSettleChecks()
             cancelPendingFollowOnTakeover(proxy: proxy)
             scrollState.rearmAfterTranscriptEmptied()
             return
@@ -82,8 +80,11 @@ extension ConversationTranscriptView {
         case .none:
             break
         }
-        let appendedUserMessage = newCount > oldCount && oldIDs.last != newIDs.last
-            && viewModel.filteredMessages.last?.role == .user
+        let appendedUserMessage = ConversationTranscriptScrollPolicy.appendClaimsViewport(
+            from: oldIDs,
+            to: newIDs,
+            last: viewModel.tailMessageForViewportClaim
+        )
         if appendedUserMessage {
             claimViewportForExplicitFollow(proxy: proxy)
             scrollState.userIsScrolledAway = false
@@ -176,10 +177,30 @@ extension ConversationTranscriptView {
         case .perform:
             scrollState.entryScroll = .settling
             performInitialScroll(proxy: proxy, generation: generation)
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + Constants.Conversation.Transcript.initialScrollSettleDelay
-            ) {
-                guard generation == scrollState.initialScrollGeneration else { return }
+            settleInitialScroll(
+                proxy: proxy,
+                generation: generation,
+                retriesRemaining: Constants.Conversation.Transcript.initialScrollSettleRetryLimit
+            )
+        }
+    }
+
+    private func settleInitialScroll(proxy: ScrollViewProxy, generation: Int, retriesRemaining: Int) {
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + Constants.Conversation.Transcript.initialScrollSettleDelay
+        ) {
+            guard generation == scrollState.initialScrollGeneration else { return }
+            let pendingDivider = scrollState.pendingEntryDivider
+            let step = ConversationTranscriptScrollPolicy.entrySettleStep(
+                dividerPending: pendingDivider != nil && pendingDivider == viewModel.newMessagesDividerRowId,
+                retriesRemaining: retriesRemaining
+            )
+            traceEvent("EntrySettle", "step=\(step) retriesRemaining=\(retriesRemaining)")
+            switch step {
+            case .retry:
+                performInitialScroll(proxy: proxy, generation: generation)
+                settleInitialScroll(proxy: proxy, generation: generation, retriesRemaining: retriesRemaining - 1)
+            case .finish:
                 scrollState.pendingEntryDivider = nil
                 scrollState.entryScroll = .positioned
             }
@@ -187,7 +208,7 @@ extension ConversationTranscriptView {
     }
 
     private func performInitialScroll(proxy: ScrollViewProxy, generation: Int) {
-        guard let dividerAnchor = viewModel.newMessagesDividerAnchorId else {
+        guard let dividerAnchor = viewModel.newMessagesDividerRowId else {
             traceEvent("EntryTarget", "target=end")
             scrollToBottom(proxy: proxy, forced: true, animated: false)
             return

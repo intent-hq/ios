@@ -191,7 +191,7 @@ extension ConnectionManager {
                 }
                 lastError = error
                 appendMismatch(from: error, to: &mismatches)
-                AppLog.connection.debug("[ConnectionManager] Host racing: \(error.localizedDescription)")
+                AppLog.connection.debug("[ConnectionManager] Host racing: \(String(describing: error))")
                 if cancellationObserved { break settle }
             }
         }
@@ -234,7 +234,7 @@ extension ConnectionManager {
                     if hasWinner, let error = error as? WebSocketTransportError, error.isCertificateMismatch {
                         diagnostics.record(candidate.diagnosticEvent(outcome: .recovered))
                     }
-                    AppLog.connection.debug("[ConnectionManager] Host racing: \(error.localizedDescription)")
+                    AppLog.connection.debug("[ConnectionManager] Host racing: \(String(describing: error))")
                 }
             }
             return lateMismatches

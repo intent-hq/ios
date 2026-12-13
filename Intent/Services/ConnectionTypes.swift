@@ -82,6 +82,10 @@ nonisolated extension NSError {
         userInfo[Self.intentErrorDataCodeKey] as? String
     }
 
+    var rawErrorText: String {
+        userInfo[NSDebugDescriptionErrorKey] as? String ?? localizedDescription
+    }
+
     var isEntityNotFound: Bool {
         domain == Self.webSocketErrorDomain
             && code == Self.jsonRPCInvalidParametersErrorCode

@@ -23,12 +23,6 @@ extension ConversationStore {
         return generation
     }
 
-    @discardableResult
-    func subscribeToStreaming(agentId: String, workspaceId: String) -> Int? {
-        guard !Task.isCancelled else { return nil }
-        return bindStreaming(agentId: agentId, workspaceId: workspaceId)
-    }
-
     func deactivateStreaming() {
         eventRegistrationGeneration &+= 1
         cancelBootstrap()
@@ -249,7 +243,7 @@ extension ConversationStore {
 
     private func handleQueueUpdated(_ data: [String: Any], receivedAt: Int) {
         guard !commands.queueSeedSupersedes(receivedAt) else { return }
-        if let decoded = ConversationCommands.decodeQueueSnapshot(
+        if case .messages(let decoded) = ConversationCommands.decodeQueueSnapshot(
             data["queue"],
             source: "agent:queue:updated"
         ) {
@@ -283,7 +277,7 @@ extension ConversationStore {
             response: Constants.Conversation.Sending.messageAppendSpringResponse,
             dampingFraction: Constants.Conversation.Sending.messageAppendSpringDamping
         )) {
-            messages.append(userMessage)
+            liveTranscript.appendOptimisticMessage(userMessage)
         }
     }
 }

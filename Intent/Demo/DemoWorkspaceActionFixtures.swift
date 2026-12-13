@@ -22,7 +22,6 @@ enum DemoWorkspaceActionFixtures {
         guard ["workspace.archive", "workspace.delete", "workspace.update"].contains(method),
               let workspaceId = params["workspaceId"] as? String,
               var workspace = DemoFixtures.workspaces.first(where: { $0["id"] as? String == workspaceId }) else { return nil }
-        if arguments.contains("--demo-workspace-action-error") { return ["success": false] }
         if method == "workspace.update", let title = params["title"] as? String {
             renamedTitles[workspaceId] = title
             workspace["title"] = title

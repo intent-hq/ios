@@ -3,6 +3,7 @@ import UIKit
 
 extension EnvironmentValues {
     @Entry var collapseToolActivity = true
+    @Entry var collapseIntermediateOutput = true
 }
 
 struct ConversationView: View {
@@ -317,6 +318,7 @@ private extension ConversationViewContent {
             answeringWorkspaceQuestions: $answeringWorkspaceQuestions
         ) { agentPresentation.present(.demoCover) }
             .environment(\.collapseToolActivity, collapseToolActivity)
+            .modifier(CollapseIntermediateOutputEnvironment())
     }
 
     private var dismissQuestionsErrorPresented: Binding<Bool> {
@@ -400,8 +402,10 @@ private extension ConversationViewContent {
             .disabledWhileReadOnly()
             .accessibilityIdentifier("conversation.actions.rename")
             Divider()
+            condensedTimelineMenuToggle
             Toggle("Collapse tool activity", isOn: $collapseToolActivity)
                 .accessibilityIdentifier("conversation.actions.collapseToolActivity")
+            CollapseIntermediateOutputToggle()
             Divider()
             Button(role: .destructive) {
                 handleAgentAction(.delete)
@@ -416,6 +420,19 @@ private extension ConversationViewContent {
         .buttonStyle(IntentContentButtonStyle())
         .accessibilityLabel(assistantStore == nil ? "Agent actions" : "Assistant actions")
         .accessibilityIdentifier(assistantStore == nil ? "conversation.actions.open" : "assistant.actions")
+    }
+
+    @ViewBuilder
+    private var condensedTimelineMenuToggle: some View {
+        if viewModel.supportsCondensedTimeline {
+            Toggle("Condensed view", isOn: Binding(
+                get: { viewModel.isCondensedTimelineEnabled },
+                set: { enabled in
+                    Task { await viewModel.setCondensedTimelineEnabled(enabled) }
+                }
+            ))
+            .accessibilityIdentifier("conversation.actions.condensedTimeline")
+        }
     }
 
     private func noteSheet(for noteInfo: NoteSheetInfo) -> some View {

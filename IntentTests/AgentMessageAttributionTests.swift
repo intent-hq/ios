@@ -89,10 +89,11 @@ struct AgentMessageAttributionTests {
             "type": AnyCodable("agent_message"),
             "fromAgentId": AnyCodable("agent-1")
         ]
+        let blockMeta = meta.merging(["fromAgentId": AnyCodable("agent-2")]) { _, new in new }
         let fromRow = ConversationMessage(
             id: "m1",
             role: .user,
-            contentBlocks: [ContentBlock(type: .text, text: "x")],
+            contentBlocks: [ContentBlock(type: .text, text: "x", messageMetadata: blockMeta)],
             timestamp: "2025-01-01T00:00:00Z",
             metadata: meta
         )
@@ -204,9 +205,9 @@ struct AgentMessageSenderHeaderTests {
             ContentBlock(type: .text, text: "[MESSAGE FROM AGENT Coordinator (agent-1)]\n\nDo the thing\nnow"),
             ContentBlock(type: .text, text: "[MESSAGE FROM AGENT Coordinator (agent-1)]\n\nkept")
         ]
-        #expect(MessageView.agentMessagePreview(from: blocks, agentMessage: attribution)
+        #expect(MessageBlockPartitioning.agentMessagePreview(from: blocks, agentMessage: attribution)
             == "Do the thing now [MESSAGE FROM AGENT Coordinator (agent-1)] kept")
-        #expect(MessageView.userCopyText(from: blocks, agentMessage: attribution)
+        #expect(MessageBlockPartitioning.userCopyText(from: blocks, agentMessage: attribution)
             == "Do the thing\nnow\n\n[MESSAGE FROM AGENT Coordinator (agent-1)]\n\nkept")
     }
 }

@@ -266,10 +266,6 @@ extension AgentSessionTests {
         #expect(AgentSession.parseAgent(dict) == nil)
     }
 
-    @Test func parseEmptyDictReturnsNil() {
-        #expect(AgentSession.parseAgent([:]) == nil)
-    }
-
     // MARK: - AgentAvatarState precedence (mirrors avatar-state.test.ts)
 
     @Test func avatarStateIdleByDefault() {

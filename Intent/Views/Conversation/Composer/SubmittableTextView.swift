@@ -148,6 +148,14 @@ class KeyCommandTextView: UITextView {
                 isShiftHeld = true
             }
         }
+        if isEscape(presses) {
+            if skillCompletion?.context != nil {
+                skillCompletion?.dismiss()
+            } else {
+                resignFirstResponder()
+            }
+            return
+        }
         super.pressesBegan(presses, with: event)
     }
 
@@ -157,7 +165,12 @@ class KeyCommandTextView: UITextView {
                 isShiftHeld = false
             }
         }
+        if isEscape(presses) { return }
         super.pressesEnded(presses, with: event)
+    }
+
+    private func isEscape(_ presses: Set<UIPress>) -> Bool {
+        presses.count == 1 && presses.first?.key?.keyCode == .keyboardEscape && presses.first?.key?.modifierFlags.isEmpty == true
     }
 
     override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent?) {

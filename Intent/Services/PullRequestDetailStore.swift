@@ -127,20 +127,4 @@ import Observation
         files = (result?["files"] as? [[String: Any]] ?? []).compactMap(PullRequestFile.init(wire:))
         filesTruncated = result?["truncated"] as? Bool == true || result?["nextToken"] is String
     }
-
-    func reset() {
-        for section in [Section.checks, .detail, .files, .reviews] {
-            sectionGenerations[section] = (sectionGenerations[section] ?? 0) &+ 1
-        }
-        loading.removeAll()
-        errors.removeAll()
-        detail = nil
-        checks = []
-        reviewers = []
-        files = []
-        filesTruncated = false
-        requestedReviewers = []
-        hasReviewsRequestedReviewers = false
-        lastReviews = []
-    }
 }

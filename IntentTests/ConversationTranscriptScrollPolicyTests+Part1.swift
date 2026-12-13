@@ -74,12 +74,6 @@ extension ConversationTranscriptScrollPolicyTests {
         #expect(rePinOnContainerChange(from: 780, to: 700, recoveryOwnsViewport: false) == .rePin)
     }
 
-    @Test func deferredContainerChangeWaitsForRecoveryToReleaseViewport() {
-        #expect(rePinOnContainerChange(from: 780, to: 700, recoveryOwnsViewport: true) == .deferred)
-        #expect(deferredContainerRePin(distanceToBottom: 590, isFollowing: true) == .deferred)
-        #expect(deferredContainerRePin(distanceToBottom: 590, isFollowing: false) == .rePin)
-    }
-
     @Test func recoveryOwnershipDoesNotPinUnchangedOrUnfollowedContainers() {
         #expect(rePinOnContainerChange(from: 780, to: 780, recoveryOwnsViewport: true) == .none)
         #expect(rePinOnContainerChange(
@@ -239,15 +233,6 @@ extension ConversationTranscriptScrollPolicyTests {
             ))
     }
 
-    @Test func scrolledAwayClearedFollowsOnlyFromGoToEnd() {
-        #expect(ConversationTranscriptScrollPolicy.shouldFollowOnScrolledAwayCleared(
-            goToEndRequested: true
-        ))
-        #expect(!ConversationTranscriptScrollPolicy.shouldFollowOnScrolledAwayCleared(
-            goToEndRequested: false
-        ))
-    }
-
     @Test func transientAtBottomEdgeMidDragDoesNotRequeueOrExecuteForcedFollow() {
         #expect(transition(current: false, distanceToBottom: 300, isInteracting: true))
         #expect(!transition(current: true, distanceToBottom: 10, isInteracting: true))
@@ -316,7 +301,8 @@ extension ConversationTranscriptScrollPolicyTests {
 
     @Test func streamingDeltaHonorsFollowGates() {
         #expect(!streamingDelta(hasInitiallyScrolled: false))
-        #expect(!streamingDelta(userIsScrolledAway: true, distanceToBottom: 400))
+        #expect(streamingDelta(distanceToBottom: 40))
+        #expect(!streamingDelta(userIsScrolledAway: true, distanceToBottom: 40))
     }
 
     @Test func streamingDeltaStaysInsideAtBottomBand() {

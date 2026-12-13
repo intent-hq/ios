@@ -4,7 +4,8 @@ import UIKit
 import UniformTypeIdentifiers
 
 nonisolated final class ImportedPhotoVideo: Transferable, Sendable, Equatable {
-    static let maxBytes = 200 * 1024 * 1024 // swiftlint:disable:this no_magic_numbers
+    private static let maxMebibytes = 200
+    static let maxBytes = maxMebibytes * ByteCount.mebibyte
 
     enum ImportError: LocalizedError, Equatable {
         case tooLarge

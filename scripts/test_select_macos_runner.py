@@ -57,7 +57,7 @@ class RunnerSelectionTests(unittest.TestCase):
                                         path.read_text(), re.IGNORECASE), [], str(path))
 
     def select(self, runners, token="fixture", curl_status=0, raw=None, pool_label="intent-ios", reservations=None,
-               force_hosted=""):
+               force_hosted="", pool_only=""):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             fixture = root / "response.json"
@@ -86,11 +86,13 @@ class RunnerSelectionTests(unittest.TestCase):
                 TEST_CALLED=str(root / "called"),
                 TEST_CURL_STATUS=str(curl_status),
                 FORCE_HOSTED=force_hosted,
+                RUNNER_POOL_ONLY=pool_only,
             )
             subprocess.run(["bash", str(SELECTOR)], env=env, check=True, capture_output=True)
             if reservations is not None:
                 reservations[:] = json.loads(allocation.read_text())
-            return (root / "output").read_text().strip(), (root / "called").exists()
+            output = root / "output"
+            return (output.read_text().strip() if output.exists() else ""), (root / "called").exists()
 
     def test_either_machine_can_select_pool(self):
         for name in ["Sams-MacBook-Pro-2-intent-ios", "Sams-MacBook-Pro-intent-ios"]:
@@ -180,6 +182,30 @@ class RunnerSelectionTests(unittest.TestCase):
         output, _ = self.select([runner("simulator", busy=True), runner("build", labels=labels)],
                                 pool_label="intent-ios-build")
         self.assertEqual(output, f"runs-on={routed_pool('build', 'intent-ios-build')}")
+
+    def test_pool_only_selects_and_reserves_idle_build_runner(self):
+        reservations = []
+        labels = ["self-hosted", "macOS", "ARM64", "intent-ios-build"]
+        output, _ = self.select([runner("simulator"), runner("build", labels=labels)],
+                                pool_label="intent-ios-build", reservations=reservations, pool_only="1")
+        self.assertEqual(output, f"runs-on={routed_pool('build', 'intent-ios-build')}")
+        self.assertEqual(reservations, ["build"])
+
+    def test_pool_only_never_falls_back_to_simulator_pool_or_hosted(self):
+        labels = ["self-hosted", "macOS", "ARM64", "intent-ios-build"]
+        cases = {"build busy": dict(runners=[runner("simulator"), runner("build", labels=labels, busy=True)]),
+                 "build reserved": dict(runners=[runner("simulator"), runner("build", labels=labels)],
+                                        reservations=["build"]),
+                 "no token": dict(runners=[runner("build", labels=labels)], token=""),
+                 "force hosted": dict(runners=[runner("build", labels=labels)], force_hosted="1"),
+                 "api error": dict(runners=[], curl_status=22)}
+        for name, case in cases.items():
+            with self.subTest(case=name):
+                reservations = case.pop("reservations", [])
+                before = list(reservations)
+                output, _ = self.select(pool_label="intent-ios-build", pool_only="1", reservations=reservations, **case)
+                self.assertEqual(output, "")
+                self.assertEqual(reservations, before)
 
     def test_missing_unique_routing_label_uses_hosted(self):
         output, _ = self.select([runner("unlabelled", routing=False)])
