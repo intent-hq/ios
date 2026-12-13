@@ -6,6 +6,9 @@ struct WorkspaceProposalEdits: Equatable {
     var githubRepository: String?
     var baseRef: String?
     var specialist: String?
+    var provider: String?
+    var model: String?
+    var reasoningEffort: String?
 }
 
 struct WorkspaceCreationProposal {
@@ -30,8 +33,14 @@ struct WorkspaceCreationProposal {
     var repository: String { githubURL ?? repositoryPath ?? "" }
     var branch: String? { params["baseRef"] as? String }
     var specialist: String? { initialAgent["specialist"] as? String ?? preview["specialist"]?.stringValue ?? params["specialist"] as? String }
+    var provider: String? { initialAgent["provider"] as? String }
+    var model: String? { initialAgent["model"] as? String }
+    var reasoningEffort: String? { initialAgent["reasoningEffort"] as? String }
     var edits: WorkspaceProposalEdits {
-        WorkspaceProposalEdits(title: title, initialPrompt: initialPrompt, baseRef: branch, specialist: specialist)
+        WorkspaceProposalEdits(
+            title: title, initialPrompt: initialPrompt, baseRef: branch, specialist: specialist,
+            provider: provider, model: model, reasoningEffort: reasoningEffort
+        )
     }
     var githubFullName: String? {
         if let name = githubURL.flatMap(Self.githubFullName(from:)) { return name }
@@ -80,9 +89,10 @@ struct WorkspaceCreationProposal {
         var agent = initialAgent
         agent.removeValue(forKey: "agentId")
         let specialist = edits.specialist ?? self.specialist
-        if specialist != self.specialist {
-            for key in ["name", "provider", "model", "reasoningEffort"] { agent[key] = nil }
-        }
+        if specialist != self.specialist { agent["name"] = nil }
+        agent["provider"] = edits.provider
+        agent["model"] = edits.provider == nil ? nil : edits.model
+        agent["reasoningEffort"] = edits.model == nil ? nil : edits.reasoningEffort
         agent["prompt"] = prompt.isEmpty ? nil : prompt
         agent["specialist"] = specialist
         agent["name"] = agent["name"] as? String ?? "Agent"

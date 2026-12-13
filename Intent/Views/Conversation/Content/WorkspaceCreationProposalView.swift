@@ -103,15 +103,39 @@ struct WorkspaceCreationProposalView: View {
                 .padding(.top, CreateWorkspaceFormStyle.agentSectionSpacing - CreateWorkspaceFormStyle.rowSpacing)
                 .padding(.bottom, CreateWorkspaceFormStyle.controlPadding - CreateWorkspaceFormStyle.rowSpacing * 2)
             AgentOptionField("Specialist") { specialistPicker }
+            AgentModelFields(
+                providers: providerOptions.providers,
+                isLoadingProviders: providerOptions.isLoading,
+                providerGuidance: providerOptions.guidance,
+                selectedProvider: selectedProvider,
+                models: models,
+                selectedModel: modelBinding,
+                daemonDefaultLabel: CreationSelectionPolicy.defaultModelLabel(
+                    provider: selectedProvider, specialist: selectedSpecialist, models: models
+                ),
+                reasoningLevels: CreationSelectionPolicy.workspaceReasoningLevels(
+                    provider: selectedProvider, model: modelBinding.wrappedValue, models: models
+                ),
+                selectedReasoningEffort: $edits.reasoningEffort,
+                isLoadingModels: selectedProvider != nil && edits.provider.flatMap(optionsStore.models(for:)) == nil,
+                onSelectProvider: selectProvider,
+                onRetryProviders: { Task { await providerOptions.load() } }
+            )
         }
         .foregroundStyle(CreateWorkspaceFormStyle.foreground(for: colorScheme))
         .disabled(store.isBusy || hasAttempt)
         .task {
             async let repositories: Void = githubStore.loadIfNeeded()
+            async let providers: Void = loadProviders()
             await optionsStore.ensureSpecialists()
             await repositories
+            await providers
         }
         .task(id: selectedRepository) { await loadBranches() }
+        .task(id: edits.provider) {
+            guard let provider = edits.provider else { return }
+            await optionsStore.ensureModels(providerId: provider)
+        }
     }
 
     private var promptCard: some View {
@@ -160,12 +184,37 @@ struct WorkspaceCreationProposalView: View {
             .pickerStyle(.inline)
         } label: {
             CreateWorkspaceChoiceLabel(title: specialistName(edits.specialist))
-                .copyContextMenuPassthrough()
         }
         .buttonStyle(IntentContentButtonStyle())
         .accessibilityLabel("Specialist")
         .accessibilityValue(specialistName(edits.specialist))
         .accessibilityIdentifier("proposal.specialist")
+    }
+
+    private var providerOptions: WorkspaceProviderOptions { optionsStore.workspaceProviderOptions }
+    private var selectedProvider: ProviderInfo? { providerOptions.providers.first { $0.id == edits.provider } }
+    private var selectedSpecialist: SpecialistInfo? { optionsStore.specialists.first { $0.id == edits.specialist } }
+    private var models: [ModelInfo] { edits.provider.flatMap(optionsStore.models(for:)) ?? [] }
+
+    private var modelBinding: Binding<ModelInfo?> {
+        Binding(get: { models.first { $0.id == edits.model } }, set: { model in
+            edits.model = model?.id
+            edits.reasoningEffort = CreationSelectionPolicy.reconciledReasoningEffort(
+                current: edits.reasoningEffort, effortLevels: model?.effortLevels ?? []
+            )
+        })
+    }
+
+    private func selectProvider(_ provider: ProviderInfo) {
+        guard provider.isSelectable, provider.id != edits.provider else { return }
+        edits.provider = provider.id
+        edits.model = nil
+        edits.reasoningEffort = nil
+    }
+
+    private func loadProviders() async {
+        if case .loaded = providerOptions.state { return }
+        await providerOptions.load()
     }
 
     private var repositoryBinding: Binding<String> {
