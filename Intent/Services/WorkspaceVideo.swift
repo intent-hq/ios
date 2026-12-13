@@ -126,9 +126,16 @@ nonisolated final class WorkspaceVideo: Sendable, Hashable {
         generator.requestedTimeToleranceBefore = posterTolerance
         generator.requestedTimeToleranceAfter = posterTolerance
         let duration = try await asset.load(.duration)
-        let frame = try await generator.image(at: duration > posterTime ? posterTime : .zero)
+        let poster: CGImage
+        do {
+            poster = try await generator.image(at: duration > posterTime ? posterTime : .zero).image
+        } catch {
+            try Task.checkCancellation()
+            generator.requestedTimeToleranceAfter = .positiveInfinity
+            poster = try await generator.image(at: .zero).image
+        }
         try Task.checkCancellation()
-        let video = WorkspaceVideo(url: fileURL, poster: UIImage(cgImage: frame.image), byteCount: byteCount)
+        let video = WorkspaceVideo(url: fileURL, poster: UIImage(cgImage: poster), byteCount: byteCount)
         retained = true
         return video
     }

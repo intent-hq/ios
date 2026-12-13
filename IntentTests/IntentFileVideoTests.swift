@@ -8,9 +8,10 @@ import UIKit
 
 @MainActor
 struct IntentFileVideoTests {
-    @Test(arguments: ["mp4", "mov", "m4v"])
-    func fileVideoProducesPlayablePoster(_ ext: String) async throws {
-        let bytes = try await Self.videoBytes()
+    @Test(arguments: ["mp4", "mov", "m4v"], [0, 1])
+    func fileVideoProducesPlayablePoster(_ ext: String, firstFrameSecond: Int) async throws {
+        let start = CMTime(value: Int64(firstFrameSecond), timescale: 1)
+        let bytes = try await Self.videoBytes(duration: 2, firstFrame: start)
         let connection = FakeConnectionManager()
         let midpoint = bytes.count / 2
         connection.responseQueueMap["file.readChunk"] = [
@@ -287,7 +288,7 @@ struct IntentFileVideoTests {
         ["content": data.base64EncodedString(), "bytesRead": data.count, "size": size]
     }
 
-    static func videoBytes(side: Int = 16, duration: Double = 1) async throws -> Data {
+    static func videoBytes(side: Int = 16, duration: Double = 1, firstFrame: CMTime = .zero) async throws -> Data {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("video-test-\(UUID()).mp4")
         defer { try? FileManager.default.removeItem(at: url) }
         let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
@@ -310,7 +311,7 @@ struct IntentFileVideoTests {
             memset(base, 0x7F, CVPixelBufferGetDataSize(frame))
         }
         CVPixelBufferUnlockBaseAddress(frame, [])
-        #expect(adaptor.append(frame, withPresentationTime: .zero))
+        #expect(adaptor.append(frame, withPresentationTime: firstFrame))
         writer.endSession(atSourceTime: CMTime(seconds: duration, preferredTimescale: 30))
         input.markAsFinished()
         await writer.finishWriting()
