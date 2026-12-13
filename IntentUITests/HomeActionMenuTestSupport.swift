@@ -25,10 +25,23 @@ extension XCUIElementQuery {
     }
 }
 
+extension XCUIElement {
+    @MainActor
+    func tap(revealing target: XCUIElement) -> Bool {
+        tap()
+        if target.wait(for: \.isHittable, toEqual: true, timeout: HomeActionMenuTestSupport.revealProbe) { return true }
+        let allowNotifications = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons["Allow"]
+        if allowNotifications.exists { allowNotifications.tap() }
+        if isHittable { tap() }
+        return target.wait(for: \.isHittable, toEqual: true, timeout: HomeActionMenuTestSupport.timeout)
+    }
+}
+
 private enum HomeActionMenuTestSupport {
     static let timeout: TimeInterval = 30
     static let maximumSwipes = 12
     static let indexProbe: TimeInterval = 2
+    static let revealProbe: TimeInterval = 5
     static let dragHoldDuration: TimeInterval = 0.1
     static let bytesPerPixel = 4
     static let bitsPerChannel = 8
@@ -40,10 +53,9 @@ extension XCUIApplication {
     func hideWorkspaceSidebar(file: StaticString = #filePath, line: UInt = #line) {
         let actions = buttons["Workspace actions"].firstMatch
         XCTAssertTrue(actions.wait(for: \.isHittable, toEqual: true, timeout: HomeActionMenuTestSupport.timeout), file: file, line: line)
-        actions.tap()
         let collapse = buttons["ipad.sidebar.collapse"]
-        XCTAssertTrue(collapse.wait(for: \.isHittable, toEqual: true, timeout: HomeActionMenuTestSupport.timeout), file: file, line: line)
-        collapse.tap()
+        XCTAssertTrue(actions.tap(revealing: collapse), file: file, line: line)
+        XCTAssertTrue(collapse.tap(revealing: buttons["ipad.sidebar.expand"]), file: file, line: line)
     }
 
     @MainActor
