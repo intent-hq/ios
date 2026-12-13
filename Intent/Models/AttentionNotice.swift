@@ -16,12 +16,13 @@ extension ConversationMessage {
         guard role == .assistant || role == .error,
               turnNumber == nil || notice.turnNumber == nil || turnNumber == notice.turnNumber,
               toolCalls.isEmpty, toolResults.isEmpty, error == nil,
-              !contentBlocks.isEmpty, contentBlocks.allSatisfy({ $0.type == .text }),
-              let message = summary.message, message != summary.category.fallbackMessage else {
+              !contentBlocks.isEmpty, contentBlocks.allSatisfy({ $0.type == .text }) else {
             return false
         }
         let text = joinedTextContent
-        return !text.isEmpty && (text == message || text == summary.rawDetails)
+        guard !text.isEmpty else { return false }
+        if text == summary.rawDetails { return true }
+        return text == summary.message && summary.message != summary.category.fallbackMessage
     }
 
     var attentionNotice: AttentionNotice? {

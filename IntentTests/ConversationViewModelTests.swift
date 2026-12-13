@@ -72,6 +72,22 @@ struct ConversationViewModelTests {
 
     // MARK: - Transcript membership & observation
 
+    @Test func usageLimitFallbackOnlyHidesExactRawEcho() throws {
+        let viewModel = makeVM()
+        let reason = #"{"codexErrorInfo":"usageLimitExceeded"}"#
+        let card = try #require(ConversationMessage.parseMessage([
+            "id": "card", "role": "system",
+            "contentBlocks": [["type": "text", "text": reason, "meta": ["kind": "turn-failure"]]]
+        ]))
+        let fallback = try #require(TurnFailureCategory.usageLimit.fallbackMessage)
+        viewModel.store.messages = [
+            textMessage(role: .assistant, text: reason, id: "raw"),
+            card,
+            textMessage(role: .assistant, text: fallback, id: "fallback")
+        ]
+        #expect(viewModel.filteredMessages.map(\.id) == ["card", "fallback"])
+    }
+
     @Test func usageLimitEchoIsHiddenAcrossHistoryReplacement() throws {
         let viewModel = makeVM()
         let message = "You've hit your usage limit. Visit https://chatgpt.com/settings/usage or try again at 8:07 AM."
