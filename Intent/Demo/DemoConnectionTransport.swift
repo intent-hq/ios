@@ -58,6 +58,11 @@ final class DemoConnectionTransport: ConnectionRequestTransport {
             try await DemoFixtures.wait(for: gate)
         }
         let response = DemoFixtures.response(for: method, params: params)
+        deliverFollowUps(for: method, params: params, on: connection)
+        return response
+    }
+
+    private func deliverFollowUps(for method: String, params: [String: Any], on connection: ConnectionManager) {
         if let push = DemoFixtures.subscriptionPush(for: method, params: params) {
             connection.subscriptionRouter.route(push)
         }
@@ -69,7 +74,6 @@ final class DemoConnectionTransport: ConnectionRequestTransport {
         for event in DemoFixtures.designScenario?.events(for: method, params: params) ?? [] {
             for handler in Array(connection.eventHandlers.values) { handler("event", event) }
         }
-        return response
     }
 }
 
