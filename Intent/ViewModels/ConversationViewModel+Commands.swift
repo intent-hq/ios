@@ -4,7 +4,7 @@ extension ConversationViewModel {
     var messages: [ConversationMessage] { store.messages }
 
     var filteredMessages: [ConversationMessage] {
-        store.messages
+        store.liveTranscript.visibleMessages
     }
     var supportsCondensedTimeline: Bool { store.supportsCondensedTimeline }
     var isCondensedTimelineEnabled: Bool { store.isCondensedTimelineEnabled }
