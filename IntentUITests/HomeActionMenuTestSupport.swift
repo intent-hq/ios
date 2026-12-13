@@ -28,6 +28,7 @@ extension XCUIElementQuery {
 private enum HomeActionMenuTestSupport {
     static let timeout: TimeInterval = 30
     static let maximumSwipes = 12
+    static let indexProbe: TimeInterval = 2
     static let dragHoldDuration: TimeInterval = 0.1
     static let bytesPerPixel = 4
     static let bitsPerChannel = 8
@@ -48,11 +49,16 @@ extension XCUIApplication {
     @MainActor
     func renderedHomeActionIsDark(_ action: String) throws -> Bool {
         let tile = buttons["intent.menu.\(action)"]
+        return try renderedIsDark(at: CGPoint(x: tile.frame.midX, y: tile.frame.midY))
+    }
+
+    @MainActor
+    func renderedIsDark(at point: CGPoint) throws -> Bool {
         let image = try XCTUnwrap(screenshot().image.cgImage)
         let scale = CGFloat(image.width) / frame.width
         let region = CGRect(
-            x: (tile.frame.midX - frame.minX) * scale,
-            y: (tile.frame.midY - frame.minY) * scale,
+            x: (point.x - frame.minX) * scale,
+            y: (point.y - frame.minY) * scale,
             width: 1,
             height: 1
         )
@@ -69,6 +75,38 @@ extension XCUIApplication {
         ))
         context.draw(pixel, in: CGRect(x: 0, y: 0, width: 1, height: 1))
         return Double(bytes[0]) / HomeActionMenuTestSupport.channelMaximum < 0.5
+    }
+
+    @MainActor
+    func assistantIndexTitle() -> XCUIElement {
+        staticTexts.matching(NSPredicate(format: "identifier == %@ AND label == %@", "workspaces.title", "Assistant")).firstMatch
+    }
+
+    @MainActor
+    func firstAssistantThreadRow() -> XCUIElement {
+        buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "assistant.list.thread.")).firstMatch
+    }
+
+    @MainActor
+    func openFirstAssistantThreadIfIndexed(file: StaticString = #filePath, line: UInt = #line) {
+        guard assistantIndexTitle().appears(timeout: HomeActionMenuTestSupport.indexProbe) else { return }
+        let thread = firstAssistantThreadRow()
+        XCTAssertTrue(thread.appears(timeout: HomeActionMenuTestSupport.timeout), file: file, line: line)
+        thread.tap()
+        if !thread.wait(for: \.isHittable, toEqual: false, timeout: HomeActionMenuTestSupport.indexProbe) {
+            thread.tap()
+        }
+    }
+
+    @MainActor
+    func openWorkspaceCreation(file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(buttons["intent.menu.open"].appears(timeout: HomeActionMenuTestSupport.timeout), file: file, line: line)
+        let create = buttons["workspaces.create"]
+        if create.exists {
+            create.tap()
+        } else {
+            openHomeAction("workspace", file: file, line: line)
+        }
     }
 
     @MainActor

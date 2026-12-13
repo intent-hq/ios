@@ -66,6 +66,7 @@ nonisolated final class AssistantProposalUITests: XCTestCase {
         let assistantTile = app.buttons["intent.menu.assistant"]
         XCTAssertTrue(assistantTile.appears(timeout: Self.timeout))
         assistantTile.tap()
+        app.openFirstAssistantThreadIfIndexed()
         return app
     }
 }

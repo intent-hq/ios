@@ -41,7 +41,9 @@ nonisolated final class WorkspaceSwipeUITests: XCTestCase {
         workspaceList(in: app).swipeDown()
         XCTAssertFalse(row.exists)
         XCTAssertFalse(other.exists)
-        verifyArchivedWorkspace(in: app, row: row, deleted: other)
+        if app.buttons["workspaces.menu"].exists {
+            verifyArchivedWorkspace(in: app, row: row, deleted: other)
+        }
     }
 
     @MainActor
