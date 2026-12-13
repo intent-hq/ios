@@ -84,7 +84,7 @@ struct AssistantMessageView: View {
                         let inputs = groupInputs(group)
                         ResponseGroupView(
                             group: group,
-                            isLast: group.activity == nil && isLastGroup(at: index),
+                            isLast: group.activity == nil && isTrailing(at: index),
                             workspaceId: workspaceId,
                             onNavigateToNote: onNavigateToNote,
                             toolResults: inputs.toolResults,
@@ -118,10 +118,7 @@ struct AssistantMessageView: View {
         return workspaceDesign ? Constants.Conversation.Design.Transcript.toolRowSpacing : Layout.contentSpacing
     }
 
-    private func isLastGroup(at index: Int) -> Bool {
-        !renderBlocks.suffix(from: index + 1).contains { candidate in
-            if case .group(let group) = candidate { return group.activity == nil }
-            return false
-        }
+    private func isTrailing(at index: Int) -> Bool {
+        renderBlocks.suffix(from: index + 1).allSatisfy(\.isToolActivity)
     }
 }

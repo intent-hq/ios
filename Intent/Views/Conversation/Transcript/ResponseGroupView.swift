@@ -129,7 +129,6 @@ struct ResponseGroupBody: View, Equatable {
             groupContent
         }
         .padding(.bottom, group.activity == nil ? Layout.bottomPadding : 0)
-        .onAppear { disclosure.initialize(.group(group.id), default: expandsByDefault) }
     }
 
     private var headerButton: some View {
@@ -215,33 +214,7 @@ struct ResponseGroupBody: View, Equatable {
                 .padding(.leading, workspaceDesign ? Design.Transcript.expandedContentIndent : Layout.contentIndent)
                 .overlay(alignment: .leading) { if !workspaceDesign { contentRail } }
                 .transition(.opacity.combined(with: .move(edge: .top)))
-        } else if group.activity == nil {
-            collapsedGroupContent
         }
-    }
-
-    private var collapsedGroupContent: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.vertical) {
-                groupChildrenView
-                    .id("group-content-bottom")
-            }
-            .scrollIndicators(.hidden)
-            .frame(maxHeight: Constants.Conversation.ResponseGroup.collapsedMaximumHeight)
-            .mask(
-                VStack(spacing: 0) {
-                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
-                        .frame(height: Constants.Conversation.ResponseGroup.collapsedFadeHeight)
-                    Color.black
-                }
-            )
-            .onAppear {
-                proxy.scrollTo("group-content-bottom", anchor: .bottom)
-            }
-        }
-        .padding(.leading, workspaceDesign ? Design.Transcript.expandedContentIndent : Layout.contentIndent)
-        .overlay(alignment: .leading) { if !workspaceDesign { contentRail } }
-        .transition(.opacity)
     }
 
     private var contentRail: some View {

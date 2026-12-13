@@ -47,12 +47,4 @@ struct TranscriptDisclosure: DynamicProperty {
             }
         )
     }
-
-    func initialize(_ key: TranscriptDisclosureState.DisclosureKey, default defaultValue: Bool) {
-        if let retained {
-            if retained.values[key] == nil { retained.values[key] = defaultValue }
-        } else if local[key] == nil {
-            local[key] = defaultValue
-        }
-    }
 }
