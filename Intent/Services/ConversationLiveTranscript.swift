@@ -12,16 +12,38 @@ final class ConversationLiveTranscript {
         didSet { messageIDsNeedRefresh = true }
     }
     @ObservationIgnored private var cachedMessageIDs: Set<String> = []
+    @ObservationIgnored private var hiddenEchoes: Set<Int> = []
     @ObservationIgnored private var messageIDsNeedRefresh = true
 
+    var visibleMessages: [ConversationMessage] {
+        refreshMessageIDs()
+        guard !hiddenEchoes.isEmpty else { return messages }
+        return messages.indices.compactMap { hiddenEchoes.contains($0) ? nil : messages[$0] }
+    }
+
     var messageIDs: Set<String> {
-        _ = messages
-        if messageIDsNeedRefresh {
-            let updatedIDs = Set(messages.lazy.map(\.id))
-            if updatedIDs != cachedMessageIDs { cachedMessageIDs = updatedIDs }
-            messageIDsNeedRefresh = false
-        }
+        refreshMessageIDs()
         return cachedMessageIDs
+    }
+
+    private func refreshMessageIDs() {
+        _ = messages
+        guard messageIDsNeedRefresh else { return }
+        hiddenEchoes.removeAll()
+        var updatedIDs = Set(messages.lazy.map(\.id))
+        for index in messages.indices where messages[index].role == .system {
+            let notice = messages[index]
+            guard let summary = notice.attentionNotice?.turnFailureSummary,
+                  summary.category == .usageLimit else { continue }
+            for neighbor in [index - 1, index + 1] where messages.indices.contains(neighbor) {
+                if messages[neighbor].echoesUsageLimit(of: notice, summary: summary) {
+                    hiddenEchoes.insert(neighbor)
+                    updatedIDs.remove(messages[neighbor].id)
+                }
+            }
+        }
+        if updatedIDs != cachedMessageIDs { cachedMessageIDs = updatedIDs }
+        messageIDsNeedRefresh = false
     }
 
     var isStreaming = false {

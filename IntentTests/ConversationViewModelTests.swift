@@ -72,6 +72,36 @@ struct ConversationViewModelTests {
 
     // MARK: - Transcript membership & observation
 
+    @Test func usageLimitEchoIsHiddenAcrossHistoryReplacement() throws {
+        let viewModel = makeVM()
+        let message = "You've hit your usage limit. Visit https://chatgpt.com/settings/usage or try again at 8:07 AM."
+        let reason = #"Internal error: {"message":"\#(message)","codexErrorInfo":"usageLimitExceeded"}"#
+        let card = try #require(ConversationMessage.parseMessage([
+            "id": "card", "role": "system",
+            "contentBlocks": [["type": "text", "text": reason, "meta": ["kind": "turn-failure"]]]
+        ]))
+        let echo = textMessage(role: .assistant, text: message, id: "echo")
+        let transcript = viewModel.store.liveTranscript
+        transcript.messages = [echo]
+        #expect(viewModel.filteredMessageIDs == ["echo"])
+        transcript.messages.append(card)
+        #expect(viewModel.filteredMessages.map(\.id) == ["card"])
+        #expect(viewModel.filteredMessageIDs == ["card"])
+        #expect(transcript.messages.count == 2)
+
+        let distinct = textMessage(role: .assistant, text: message + " More details.", id: "distinct")
+        transcript.replaceHistory(with: [distinct, card, echo], metadata: [:])
+        #expect(viewModel.filteredMessages.map(\.id) == ["distinct", "card"])
+        #expect(viewModel.filteredMessages.last?.attentionNotice?.reason == reason)
+        var earlier = echo
+        earlier.turnNumber = 1
+        var later = card
+        later.turnNumber = 2
+        let user = textMessage(role: .user, text: message, id: "user")
+        transcript.messages = [earlier, later, user]
+        #expect(viewModel.filteredMessageIDs == ["echo", "card", "user"])
+    }
+
     @Test func transcriptMembershipTracksMutationsAndReset() {
         let viewModel = makeVM()
         viewModel.store.messages = [textMessage(role: .assistant, text: "First", id: "first")]

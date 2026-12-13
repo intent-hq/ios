@@ -4,7 +4,7 @@ extension ConversationViewModel {
     var messages: [ConversationMessage] { store.messages }
 
     var filteredMessages: [ConversationMessage] {
-        store.messages
+        store.liveTranscript.visibleMessages
     }
     var filteredMessageIDs: Set<String> { store.liveTranscript.messageIDs }
     var isStreaming: Bool { store.isStreaming }
