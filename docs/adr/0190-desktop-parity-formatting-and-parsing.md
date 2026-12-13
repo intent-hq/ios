@@ -4,7 +4,7 @@
 - Recorded: 2026-11-20 (moved from code comments; the decisions are older)
 - Applies to: `DurationFormat` (`Intent/Utils/DurationFormat.swift`),
   `ISO8601DateFormatter` lenient parsing (`Intent/Utils/ISO8601+Lenient.swift`),
-  `TaskStats`, `LinkedTaskLine`, `TaskContentParser` (`Intent/Utils/TaskStats.swift`),
+  `TaskStats`, `TaskContentParser` (`Intent/Utils/TaskStats.swift`),
   `workspaceActivityDisplayTime(_:)` (`Intent/Utils/WorkspaceActivityTime.swift`)
 
 ## Context
@@ -63,17 +63,7 @@ The regex matches `[text](intent://local/task/{id})`; group 1 is the text and
 group 2 is the id. Line terminators are excluded from both classes so an
 unclosed link cannot consume a later line's `)` and match across lines.
 
-### 5. Linked task lines support checkbox rendering
-
-Applies to: `LinkedTaskLine`
-
-A `LinkedTaskLine` holds enough line information for a renderer to replace the
-line's checkbox. `lineRange` is the full line, excluding the line terminator.
-`checkboxMarker` is the marker before the link (" ", "x", "/") when the line is a
-checkbox list item, or nil when the line has no checkbox. An uppercase "X" in the
-source is normalized to "x".
-
-### 6. Workspace activity order mirrors the desktop sidebar
+### 5. Workspace activity order mirrors the desktop sidebar
 
 Applies to: `workspaceActivityDisplayTime(_:)`
 

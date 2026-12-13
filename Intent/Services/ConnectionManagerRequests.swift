@@ -7,7 +7,7 @@ extension ConnectionManager {
     private static let notConnectedErrorCode = -4
 
     static func notConnectedRequestError() -> NSError {
-        localRequestError(code: notConnectedErrorCode, message: "Not connected", classification: .notConnected)
+        localRequestError(code: notConnectedErrorCode, message: "Not connected to \(UserFacingErrorText.hostComputer).", classification: .notConnected)
     }
 
     // MARK: - Public API
@@ -95,7 +95,7 @@ extension ConnectionManager {
             if let continuation = self?.pendingRequests.removeValue(forKey: id) {
                 continuation.resume(throwing: Self.localRequestError(
                     code: Self.requestTimedOutErrorCode,
-                    message: "Request timed out",
+                    message: UserFacingErrorText.timedOut(host: ""),
                     classification: .requestTimeout
                 ))
             }
@@ -170,9 +170,14 @@ extension ConnectionManager {
             let errorData = error["data"] as? [String: Any]
             let dataMessage = (error["data"] as? String) ?? (errorData?["message"] as? String)
             let effectiveMessage = dataMessage.flatMap { $0.isEmpty ? nil : $0 } ?? topMessage
-            let description = parsedCode == nil ? effectiveMessage : "\(effectiveMessage) (\(code))"
-            var userInfo: [String: Any] = [NSLocalizedDescriptionKey: description]
-            if let dataCode = errorData?["code"] as? String {
+            let dataCode = errorData?["code"] as? String
+            var userInfo: [String: Any] = [
+                NSLocalizedDescriptionKey: UserFacingErrorText.remote(
+                    message: effectiveMessage, code: parsedCode, dataCode: dataCode
+                ),
+                NSDebugDescriptionErrorKey: parsedCode == nil ? effectiveMessage : "\(effectiveMessage) (\(code))"
+            ]
+            if let dataCode {
                 userInfo[NSError.intentErrorDataCodeKey] = dataCode
             }
             return .error(
@@ -306,7 +311,7 @@ extension ConnectionManager {
     }
 
     nonisolated static let globalEventTypes = [
-        "workspace:*", "note:*", "agent:*", "task:*", "browser:*", "specialists:changed", "settings:changed", "host:members-changed"
+        "workspace:*", "note:*", "agent:*", "browser:*", "specialists:changed", "settings:changed", "host:members-changed"
     ]
     nonisolated static let globalSubscriptionMaxAttempts = 5
     nonisolated static let globalSubscriptionBackoffMaximumSeconds = 8
@@ -331,7 +336,24 @@ extension ConnectionManager {
         connectionGeneration == generation && socket === currentSocket
     }
 
-    // swiftlint:disable:next function_body_length
+    private func requestGlobalSubscription(attempt: Int) async throws {
+        let owner = DiagnosticRequestContext.Owner(
+            operation: .subscriptionGlobal,
+            site: .connectionManager,
+            outcome: attempt >= Self.globalSubscriptionMaxAttempts ? .exhausted : .retrying,
+            kind: .subscriptionRecovery
+        )
+        _ = try await DiagnosticRequestContext.$owner.withValue(owner) {
+            try await request(
+                "events.subscribe",
+                params: [
+                    "eventTypes": Self.globalEventTypes,
+                    "replaceGroup": "global"
+                ]
+            )
+        }
+    }
+
     private func runGlobalSubscription(
         socket currentSocket: WebSocketConnection,
         generation: Int,
@@ -343,21 +365,7 @@ extension ConnectionManager {
                   isCurrentGlobalSubscription(socket: currentSocket, generation: generation)
             else { return }
             do {
-                let owner = DiagnosticRequestContext.Owner(
-                    operation: .subscriptionGlobal,
-                    site: .connectionManager,
-                    outcome: attempt >= Self.globalSubscriptionMaxAttempts ? .exhausted : .retrying,
-                    kind: .subscriptionRecovery
-                )
-                _ = try await DiagnosticRequestContext.$owner.withValue(owner) {
-                    try await request(
-                        "events.subscribe",
-                        params: [
-                            "eventTypes": Self.globalEventTypes,
-                            "replaceGroup": "global"
-                        ]
-                    )
-                }
+                try await requestGlobalSubscription(attempt: attempt)
                 guard !Task.isCancelled,
                       isCurrentGlobalSubscription(socket: currentSocket, generation: generation)
                 else { return }

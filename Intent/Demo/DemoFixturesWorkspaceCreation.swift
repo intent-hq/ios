@@ -13,6 +13,9 @@ extension DemoFixtures {
             return ["exists": path.hasSuffix("/existing-project") || workspaceCreationKeys[.newRepository(path: path)] != nil, "path": path]
         case "workspace.create":
             return workspaceCreateResponse(params: params)
+        case "repo.list" where LaunchOptions.current.contains("--demo-recent-repos"):
+            let names = ["console", "mobile", "web", "design", "api", "billing", "analytics", "infra", "cli", "auth", "sdk", "examples"]
+            return ["repos": names.map { ["owner": "nova-labs", "name": $0, "defaultBranch": "main"] }]
         case "github.repos.list":
             return [
                 "repos": [
@@ -20,6 +23,8 @@ extension DemoFixtures {
                     ["owner": "nova-labs", "name": "docs", "defaultBranch": "main"]
                 ]
             ]
+        case "github.repos.search" where params["query"] as? String == "archive":
+            return ["repos": [["owner": "nova-labs", "name": "archive", "defaultBranch": "main"]]]
         case "github.branches.list", "github.branches.listCached":
             return ["branches": ["main", "feature/docs"], "defaultBranch": "main"]
         default:

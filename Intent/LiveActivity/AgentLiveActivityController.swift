@@ -20,11 +20,8 @@ final class AgentLiveActivityController {
     private var isRelayDriven = RelayLinkState.load(from: .standard).isRelayDriven
 
     private init() {
-        let existing = isRelayDriven ? [] : Activity<AgentActivityAttributes>.activities
-        activityID = existing.first?.id
-        for extra in existing.dropFirst() {
-            let id = extra.id
-            Task { await Self.end(id: id, content: nil, policy: .immediate) }
+        if !isRelayDriven {
+            reconcileLocalActivities()
         }
         if !isEnabled { setEnabled(false) }
         activeObserver = NotificationCenter.default.addObserver(
@@ -49,29 +46,28 @@ final class AgentLiveActivityController {
             return
         }
         dismissedRunningKeys = []
-        if isRelayDriven {
-            Task { await Self.endAll() }
-            return
-        }
-        guard let id = activityID else { return }
         activityID = nil
-        Task { await Self.end(id: id, content: nil, policy: .immediate) }
+        Task { await LiveActivityReconciler.endAll() }
     }
 
-    func setRelayDriven(_ driven: Bool) {
-        guard driven != isRelayDriven else { return }
+    @discardableResult
+    func setRelayDriven(_ driven: Bool) -> String? {
+        guard driven != isRelayDriven else { return nil }
         isRelayDriven = driven
         publishTask?.cancel()
         publishTask = nil
         dismissedRunningKeys = []
         if driven {
-            guard let id = activityID else { return }
+            let endedID = activityID
             activityID = nil
-            Task { await Self.end(id: id, content: nil, policy: .immediate) }
-        } else {
-            activityID = Activity<AgentActivityAttributes>.activities.first?.id
-            schedulePublish()
+            if let endedID {
+                Task { await LiveActivityReconciler.end(ids: [endedID]) }
+            }
+            return endedID
         }
+        reconcileLocalActivities()
+        schedulePublish()
+        return nil
     }
 
     func appearanceChanged() {
@@ -131,22 +127,28 @@ final class AgentLiveActivityController {
         state.appearance = Self.appearance
         let content = ActivityContent(state: state, staleDate: .now.addingTimeInterval(Self.staleAfter))
 
-        let activityState = activityID.flatMap(Self.state(id:))
-        if activityState == .dismissed {
+        let records = LiveActivityReconciler.currentRecords()
+        if let id = activityID, records.first(where: { $0.id == id })?.state == .dismissed {
             dismissedRunningKeys = result.runningKeys
         }
-        guard let id = activityID, activityState == .active || activityState == .stale else {
+        let plan = LiveActivityReconciler.reconcile(records, preferredID: activityID, keepEnded: false)
+        if !plan.toEnd.isEmpty {
+            await LiveActivityReconciler.end(ids: plan.toEnd)
+            guard isEnabled, !isRelayDriven else { return }
+        }
+        guard let kept = plan.kept else {
             activityID = nil
             start(content, running: result.runningKeys)
             return
         }
+        activityID = kept.id
         if result.runningKeys.isEmpty {
             guard isSettled else { return }
             activityID = nil
-            await Self.end(id: id, content: nil, policy: .immediate)
+            await LiveActivityReconciler.endAll()
             return
         }
-        await Self.update(id: id, content: content)
+        await Self.update(id: kept.id, content: content)
     }
 
     private static func demoState(_ state: AgentActivityAttributes.ContentState) -> AgentActivityAttributes.ContentState {
@@ -186,8 +188,17 @@ final class AgentLiveActivityController {
         return state
     }
 
-    nonisolated private static func state(id: String) -> ActivityState? {
-        Activity<AgentActivityAttributes>.activities.first { $0.id == id }?.activityState
+    private func reconcileLocalActivities() {
+        let plan = LiveActivityReconciler.reconcile(
+            LiveActivityReconciler.currentRecords(),
+            preferredID: activityID,
+            keepEnded: false
+        )
+        activityID = plan.kept?.id
+        if !plan.toEnd.isEmpty {
+            let idsToEnd = plan.toEnd
+            Task { await LiveActivityReconciler.end(ids: idsToEnd) }
+        }
     }
 
     nonisolated private static func update(
@@ -197,21 +208,6 @@ final class AgentLiveActivityController {
         await Activity<AgentActivityAttributes>.activities.first { $0.id == id }?.update(content)
     }
 
-    nonisolated private static func end(
-        id: String,
-        content: ActivityContent<AgentActivityAttributes.ContentState>?,
-        policy: ActivityUIDismissalPolicy
-    ) async {
-        await Activity<AgentActivityAttributes>.activities.first { $0.id == id }?
-            .end(content, dismissalPolicy: policy)
-    }
-
-    nonisolated private static func endAll() async {
-        for activity in Activity<AgentActivityAttributes>.activities {
-            await activity.end(nil, dismissalPolicy: .immediate)
-        }
-    }
-
     private func start(_ content: ActivityContent<AgentActivityAttributes.ContentState>, running: Set<String>) {
         dismissedRunningKeys.formIntersection(running)
         guard !running.isEmpty, !running.isSubset(of: dismissedRunningKeys),
@@ -219,8 +215,18 @@ final class AgentLiveActivityController {
               ActivityAuthorizationInfo().areActivitiesEnabled
         else { return }
         do {
-            activityID = try Activity.request(attributes: AgentActivityAttributes(), content: content).id
+            let newID = try Activity.request(attributes: AgentActivityAttributes(), content: content).id
+            activityID = newID
             dismissedRunningKeys = []
+            let cleanup = LiveActivityReconciler.reconcile(
+                LiveActivityReconciler.currentRecords(),
+                preferredID: newID,
+                keepEnded: false
+            )
+            if !cleanup.toEnd.isEmpty {
+                let idsToEnd = cleanup.toEnd
+                Task { await LiveActivityReconciler.end(ids: idsToEnd) }
+            }
         } catch {
             AppLog.notifications.warning("[AgentLiveActivity] Could not start: \(error)")
         }

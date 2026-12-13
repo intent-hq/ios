@@ -20,8 +20,6 @@ extension ConversationAttachmentPipeline {
         maximumPhotoImageCount.map { max(0, $0 - pendingImages.count) }
     }
 
-    func addImage(_ image: UIImage) { pendingImages.append(image) }
-
     func startLoadingSelectedPhotos(workspaceId: String) {
         guard photoImportTask == nil, !selectedPhotoItems.isEmpty else { return }
         photoImportTask = Task { [weak self] in

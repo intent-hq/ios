@@ -249,6 +249,28 @@ extension ConnectionManagerTests {
         #expect(error.localizedDescription.contains("de:ad:be:ef"))
     }
 
+    @Test(arguments: [
+        (WebSocketTransportError.failed(
+            host: "192.168.1.42:5179",
+            message: "POSIXErrorCode(rawValue: 61): Connection refused",
+            diagnosticFailure: DiagnosticFailure(origin: .transport, classification: .transportUnknown, code: .connectionRefused)
+        ), "Intent isn’t accepting connections at 192.168.1.42:5179. Make sure Intent is open on that computer."),
+        (.timedOut(host: ConnectionManager.tunnelCandidateLabel),
+         "Intent didn’t hear back from the computer running Intent in time. Make sure that computer is awake and online."),
+        (.disconnected(host: "mac.local:5179", code: 1006, reason: ""),
+         "The connection to mac.local:5179 dropped. Try again."),
+        (.failed(host: "mac.local:5179", message: "TailcatKit client init failed"),
+         "Couldn’t connect to mac.local:5179. Try again."),
+        (.failed(
+            host: "mac.local:5179",
+            message: "WebSocket upgrade failed with HTTP 401",
+            diagnosticFailure: DiagnosticFailure(origin: .transport, classification: .httpFailure)
+        ), "The connection was refused by mac.local:5179. Check the address and port. If they’re right, pair this device again.")
+    ])
+    func transportErrorDescriptionIsReadable(error: WebSocketTransportError, expected: String) {
+        #expect(error.localizedDescription == expected)
+    }
+
     // MARK: - Host race certificate mismatch collection
 
     private actor FakeRaceConnection: HostRacingConnection {
@@ -468,14 +490,5 @@ extension ConnectionManagerTests {
         #expect(manager.port == 9999)
         #expect(manager.token == "tok-rotated")
         #expect(manager.certFingerprint == "ff:ee")
-    }
-
-    // MARK: - Invalid message handling
-
-    @Test @MainActor func dispatchInvalidJsonDoesNotCrash() {
-        let manager = ConnectionManager.shared
-        manager.dispatchMessage("not valid json")
-        manager.dispatchMessage("")
-        manager.dispatchMessage("{}")
     }
 }

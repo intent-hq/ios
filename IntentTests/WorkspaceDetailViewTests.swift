@@ -45,6 +45,7 @@ struct WorkspaceDetailViewTests {
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
         let persistence = PersistenceManager(defaults: defaults)
+        persistence.saveWorkspaceTab(workspaceId: "earlier-workspace", tab: tab.persistedValue)
         persistence.saveWorkspaceTab(workspaceId: "saved-workspace", tab: tab.persistedValue)
         let session = makePinnedSession(connection: FakeConnectionManager())
 
@@ -54,6 +55,7 @@ struct WorkspaceDetailViewTests {
         #expect(saved.currentTab == tab)
         #expect(unsaved.currentTab == .agents)
         #expect(persistence.loadWorkspaceTab(workspaceId: "saved-workspace") == tab.persistedValue)
+        #expect(persistence.loadWorkspaceTab(workspaceId: "earlier-workspace") == tab.persistedValue)
         #expect(persistence.loadWorkspaceTab(workspaceId: "new-workspace") == nil)
     }
 

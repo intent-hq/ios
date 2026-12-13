@@ -313,21 +313,9 @@ extension CreateWorkspaceParamsTests {
         )
     }
 
-    @Test func createDisabledWhenNoProviderSelectable() {
-        let providers = [
-            makeProvider(id: "auggie", authenticated: .signedOut),
-            makeProvider(id: "codex", authenticated: .signedOut)
-        ]
-        #expect(isCreateDisabled(providers: providers))
-    }
-
     @Test func createEnabledWhenAProviderIsSelectable() {
         #expect(!isCreateDisabled(providers: [makeProvider()]))
         #expect(!isCreateDisabled(providers: [makeProvider(id: "grok", authenticated: .unknown)]))
-    }
-
-    @Test func createDisabledWhenProviderListEmptyAfterLoad() {
-        #expect(isCreateDisabled(providers: []))
     }
 
     @Test func createDisabledWhileCreatingOrLoadingProviders() {

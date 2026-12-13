@@ -289,18 +289,6 @@ extension ConversationViewModelTests {
         #expect(viewModel.pendingFiles.count == 1)
     }
 
-    @Test func clearPendingFilesEmptiesList() throws {
-        let viewModel = makeVM()
-        viewModel.addFiles([
-            try makeTempFile(name: "a.txt", bytes: 1),
-            try makeTempFile(name: "b.txt", bytes: 2)
-        ])
-
-        viewModel.clearPendingFiles()
-
-        #expect(viewModel.pendingFiles.isEmpty)
-    }
-
     @Test func hasPendingAttachmentsCoversImagesAndFiles() throws {
         let viewModel = makeVM()
         #expect(!viewModel.hasPendingAttachments)

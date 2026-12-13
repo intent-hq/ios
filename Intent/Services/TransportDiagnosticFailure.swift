@@ -48,19 +48,17 @@ nonisolated enum TransportDiagnosticFailure {
         }
     }
 
-    // swiftlint:disable no_magic_numbers
     private static func closeCode(_ code: Int) -> DiagnosticFailure.Code {
-        switch code {
-        case 1000: .normalClose
-        case 1001: .goingAway
-        case 1002: .protocolError
-        case 1006: .abnormalClose
-        case 1007: .invalidPayload
-        case 1008: .policyViolation
-        case 1009: .messageTooLarge
-        case 1011: .internalError
+        switch URLSessionWebSocketTask.CloseCode(rawValue: code) {
+        case .normalClosure: .normalClose
+        case .goingAway: .goingAway
+        case .protocolError: .protocolError
+        case .abnormalClosure: .abnormalClose
+        case .invalidFramePayloadData: .invalidPayload
+        case .policyViolation: .policyViolation
+        case .messageTooBig: .messageTooLarge
+        case .internalServerError: .internalError
         default: .other
         }
     }
-    // swiftlint:enable no_magic_numbers
 }

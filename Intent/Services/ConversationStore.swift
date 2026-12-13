@@ -57,14 +57,6 @@ import SwiftUI
         get { watchedAgentCoordinator.watchedAgents }
         set { watchedAgentCoordinator.watchedAgents = newValue }
     }
-    var isTruncated: Bool {
-        get { liveTranscript.isTruncated }
-        set { liveTranscript.isTruncated = newValue }
-    }
-    var totalMessageCount: Int {
-        get { liveTranscript.totalMessageCount }
-        set { liveTranscript.totalMessageCount = newValue }
-    }
     var hasOlderMessages: Bool { liveTranscript.hasOlderMessages }
     var isLoadingOlderMessages: Bool { liveTranscript.isLoadingOlderMessages }
     var olderMessagesError: String? { liveTranscript.olderMessagesError }
@@ -96,7 +88,10 @@ import SwiftUI
     @ObservationIgnored let watchedAgentCoordinator: ConversationWatchedAgents
     var agentId: String? {
         didSet {
-            if agentId != oldValue { liveTranscript.resetOlderHistory() }
+            if agentId != oldValue {
+                liveTranscript.condensed.resetData()
+                liveTranscript.resetOlderHistory()
+            }
         }
     }
     var workspaceId: String?

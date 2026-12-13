@@ -153,8 +153,7 @@ merge retries on the next registry read.
 
 ### 11. The legacy single pairing is migrated once, and only after a positive "missing" read
 
-Applies to: `PersistenceManager.migrateLegacyPairingIfNeeded()`,
-`PersistenceManager.clearPairing()`
+Applies to: `PersistenceManager.migrateLegacyPairingIfNeeded()`
 
 The legacy single pairing (Keychain `serverInfo` plus `apiToken`, or the even
 older `UserDefaults` key `pairedServer`) moves into the connections list one
@@ -162,9 +161,6 @@ time. Migration runs only after the registry was positively identified as
 missing. It never falls back to older defaults after a failed Keychain server
 read. Legacy entries are removed only after the new blob is written
 successfully.
-
-`clearPairing` does not erase legacy entries when their prerequisite reads
-failed, even when a newer registry exists and therefore needs no migration.
 
 ### 12. `PairedServer.tcAddress` is optional
 

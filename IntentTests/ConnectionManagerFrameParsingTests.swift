@@ -48,7 +48,8 @@ extension ConnectionManagerTests {
         #expect(error.code == invalidParamsCode)
         #expect(error.intentErrorDataCode == "not-found")
         #expect(error.isEntityNotFound)
-        #expect(error.localizedDescription == "unknown agent id: gone (-32602)")
+        #expect(error.localizedDescription == "This was deleted or moved on the computer running Intent.")
+        #expect(error.rawErrorText == "unknown agent id: gone (-32602)")
         #expect(frame?.label == "id=9")
     }
 
@@ -66,7 +67,8 @@ extension ConnectionManagerTests {
         #expect(error.code == invalidParamsCode)
         #expect(error.intentErrorDataCode == nil)
         #expect(!error.isEntityNotFound)
-        #expect(error.localizedDescription == "unknown agent id: gone (-32602)")
+        #expect(error.localizedDescription == "Unknown agent id: gone.")
+        #expect(error.rawErrorText == "unknown agent id: gone (-32602)")
     }
 
     @Test func parseInboundFrameErrorWithStringDataPreservesServerDetail() {
@@ -84,7 +86,8 @@ extension ConnectionManagerTests {
         #expect(error.domain == "WebSocket")
         #expect(error.code == internalErrorCode)
         #expect(error.intentErrorDataCode == nil)
-        #expect(error.localizedDescription == "source control api error: 503: Service Unavailable (-32603)")
+        #expect(error.localizedDescription == "Your Git host is having problems right now. Try again in a few minutes.")
+        #expect(error.rawErrorText == "source control api error: 503: Service Unavailable (-32603)")
         #expect(DiagnosticErrorOwnership.failure(for: error) == DiagnosticFailure(
             origin: .remoteRPC, classification: .remoteRejected, code: .internalError
         ))
@@ -101,7 +104,7 @@ extension ConnectionManagerTests {
             return
         }
         #expect(error.intentErrorDataCode == nil)
-        #expect(error.localizedDescription == "Internal error (-32603)")
+        #expect(error.localizedDescription == "Something went wrong on the computer running Intent. Try again.")
     }
 
     @Test func parseInboundFrameErrorWithoutCodeUsesFallbackAndPlainDescription() {
@@ -113,7 +116,29 @@ extension ConnectionManagerTests {
             return
         }
         #expect(error.code == -1)
-        #expect(error.localizedDescription == "boom")
+        #expect(error.localizedDescription == "Boom.")
+    }
+
+    @Test(arguments: [
+        (#"{"code":-32601,"message":"Method not found"}"#,
+         "This needs a newer version of Intent on the computer running Intent. Update Intent there, then try again."),
+        (#"{"code":-32603,"message":"internal error: api error: {\"message\":\"branch is protected\"}"}"#,
+         "Branch is protected."),
+        (#"{"code":-32000,"message":"slow down","data":{"code":"rate-limited"}}"#,
+         "Too many requests. Wait a moment, then try again."),
+        (#"{"code":-32603,"message":"github api error: 401 Bad credentials"}"#,
+         "GitHub rejected the request. Reconnect your account on the computer running Intent, then try again."),
+        (#"{"code":-32000,"message":"Workspace has uncommitted changes."}"#,
+         "Workspace has uncommitted changes.")
+    ])
+    func parseInboundFrameErrorDescriptionIsReadable(errorObject: String, expected: String) {
+        let frame = ConnectionManager.parseInboundFrame(#"{"jsonrpc":"2.0","id":12,"error":"# + errorObject + "}")
+        guard case let .error(_, error)? = frame else {
+            Issue.record("Expected .error, got \(String(describing: frame))")
+            return
+        }
+        #expect(error.localizedDescription == expected)
+        #expect(!error.localizedDescription.contains("(-32"))
     }
 
     @Test func parseInboundFrameNotification() throws {

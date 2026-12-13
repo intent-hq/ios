@@ -84,7 +84,6 @@ final class PersistenceRegistryReadFailureTests {
         let upsert = manager.upsertConnectionWithOutcome(connection(host: "new.local"))
         #expect(!upsert.persisted)
         #expect(upsert.registryReadError == error)
-        #expect(!manager.savePairing(server: connection().server, token: "replacement-fixture"))
         for deleted in [false, true] {
             let merge = manager.mergeSyncedBackends(records: [record(deleted: deleted)])
             #expect(!merge.changed)
@@ -97,7 +96,6 @@ final class PersistenceRegistryReadFailureTests {
         #expect(!manager.touchLastConnected(id: stored.id))
         #expect(!manager.deleteConnection(id: stored.id))
         #expect(!manager.deleteConnection(id: UUID()))
-        #expect(!manager.clearPairing())
         #expect(!manager.setActiveConnection(id: UUID()))
         #expect(fake.items == before)
         #expect(fake.updateCallCount == writes)
@@ -131,7 +129,6 @@ final class PersistenceRegistryReadFailureTests {
 
     @Test func missingLegacyItemsRemainAUsableEmptyBaseline() {
         #expect(manager.deleteConnection(id: UUID()))
-        #expect(manager.clearPairing())
         let incoming = connection()
         #expect(manager.upsertConnectionWithOutcome(incoming).persisted)
         #expect(manager.loadConnectionsWithOutcome() == .loaded([incoming]))
@@ -171,7 +168,6 @@ final class PersistenceRegistryReadFailureTests {
         #expect(!manager.upsertConnectionWithOutcome(connection()).persisted)
         #expect(manager.mergeSyncedBackends(records: [record()]).registryReadError == .unavailable(errSecInteractionNotAllowed))
         #expect(!manager.deleteConnection(id: UUID()))
-        #expect(!manager.clearPairing())
         #expect(!manager.setActiveConnection(id: UUID()))
         #expect(fake.items == before)
         #expect(fake.updateCallCount == writes)
@@ -195,7 +191,6 @@ final class PersistenceRegistryReadFailureTests {
         let writes = fake.updateCallCount
         #expect(manager.loadConnectionsWithOutcome() == .failed(.malformed))
         #expect(!manager.upsertConnectionWithOutcome(connection()).persisted)
-        #expect(!manager.clearPairing())
         #expect(fake.items == before)
         #expect(fake.updateCallCount == writes)
         #expect(fake.deleteCallCount == 0)
@@ -217,17 +212,5 @@ final class PersistenceRegistryReadFailureTests {
         #expect(fake.deleteCallCount == 0)
         #expect(manager.defaults.string(forKey: manager.activeConnectionIdKey) == previousActive)
         #expect(manager.defaults.data(forKey: manager.serverKey) != nil)
-    }
-
-    @Test func clearPairingChecksLegacyReadsBeforeDeletingActiveRecord() throws {
-        let stored = manager.upsertConnection(connection())
-        #expect(manager.setActiveConnection(id: stored.id))
-        try seedLegacy()
-        let before = fake.items
-        fake.readFailures[manager.keychainAccountToken] = errSecNotAvailable
-        #expect(!manager.clearPairing())
-        #expect(fake.items == before)
-        #expect(fake.deleteCallCount == 0)
-        #expect(manager.activeConnection()?.id == stored.id)
     }
 }

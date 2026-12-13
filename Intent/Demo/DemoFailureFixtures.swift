@@ -6,6 +6,7 @@ enum DemoFailureFixtures {
     private static let nextToken = "demo-failure-page-2"
     private static let firstPageSize = 2
     private static let largeFile = "docs/Large screenshot.png"
+    private static let largeFileMebibytes = 40
     private static let corruptFile = "docs/Corrupt photo.png"
     private static let offlineFile = "docs/Offline photo.png"
     private static let garbledFile = "docs/Garbled reply.png"
@@ -13,7 +14,7 @@ enum DemoFailureFixtures {
     private static var fired: Set<String> = []
     private static var failedReads: [String: Int] = [:]
     private static let requestTimedOut = NSError(
-        domain: "DemoFailureFixtures", code: 0, userInfo: [NSLocalizedDescriptionKey: "Request timed out"]
+        domain: "DemoFailureFixtures", code: 0, userInfo: [NSLocalizedDescriptionKey: UserFacingErrorText.timedOut(host: "")]
     )
 
     private static var enabled: Set<String> {
@@ -78,8 +79,7 @@ enum DemoFailureFixtures {
         let bytes: Data
         switch path {
         case largeFile:
-            // swiftlint:disable:next no_magic_numbers
-            return ["content": "", "bytesRead": 0, "size": 40 * 1024 * 1024]
+            return ["content": "", "bytesRead": 0, "size": largeFileMebibytes * ByteCount.mebibyte]
         case corruptFile:
             bytes = Data("This is not an image.".utf8)
         case offlineFile:

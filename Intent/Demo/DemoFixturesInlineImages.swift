@@ -68,9 +68,11 @@ extension DemoFixtures {
         ]
     }
 
-    // swiftlint:disable no_magic_numbers
     private static func galleryImagePNG(_ index: Int) -> Data {
-        let size = CGSize(width: 600, height: 400)
+        let width: CGFloat = 600
+        let height: CGFloat = 400
+        let labelFontSize: CGFloat = 180
+        let size = CGSize(width: width, height: height)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         let colors: [UIColor] = [.systemBlue, .systemGreen, .systemOrange]
@@ -78,14 +80,13 @@ extension DemoFixtures {
             colors[index % colors.count].setFill()
             context.fill(CGRect(origin: .zero, size: size))
             let label = NSAttributedString(string: "\(index + 1)", attributes: [
-                .font: UIFont.systemFont(ofSize: 180, weight: .bold),
+                .font: UIFont.systemFont(ofSize: labelFontSize, weight: .bold),
                 .foregroundColor: UIColor.white
             ])
             let labelSize = label.size()
             label.draw(at: CGPoint(x: (size.width - labelSize.width) / 2, y: (size.height - labelSize.height) / 2))
         }
     }
-    // swiftlint:enable no_magic_numbers
 
     private static func imageBlockConversation(role: String) -> [[String: Any]] {
         [

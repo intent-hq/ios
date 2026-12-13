@@ -86,7 +86,7 @@ extension NoteStoreIntegrationTests {
     // MARK: - noteChanges() stream (detail-view refresh)
 
     @MainActor
-    private final class NoteChangesProbe {
+    final class NoteChangesProbe {
         private(set) var fired = 0
         private(set) var finished = false
         private var consumer: Task<Void, Never>?
@@ -223,8 +223,6 @@ extension NoteStoreIntegrationTests {
         try await waitUntil("deinit to finish live noteChanges() streams") { probe.finished }
         await probe.cancel()
     }
-
-    // MARK: - deinit removes event + subscription handlers (monorepo#2211, monorepo#2213)
 
     // MARK: - Identical refetch stays quiet (no re-render underneath swipe-back)
 

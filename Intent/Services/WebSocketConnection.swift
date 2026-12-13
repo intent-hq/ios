@@ -386,7 +386,8 @@ extension WebSocketConnection {
                     guard let error else { return }
                     WebSocketPingSupport.takePending(pending)?.resume(throwing: WebSocketTransportError.failed(
                         host: host,
-                        message: String(describing: error)
+                        message: String(describing: error),
+                        diagnosticFailure: TransportDiagnosticFailure.classify(error)
                     ))
                 }
                 if !queued {

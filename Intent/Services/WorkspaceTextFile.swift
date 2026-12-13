@@ -5,7 +5,8 @@ nonisolated final class WorkspaceTextFile: Sendable {
     let content: String
     let byteCount: Int
     let lineIndex: FileLineIndex
-    static let maxBytes = 5 * 1024 * 1024 // swiftlint:disable:this no_magic_numbers
+    private static let maxMebibytes = 5
+    static let maxBytes = maxMebibytes * ByteCount.mebibyte
 
     private init(url: URL, content: String, byteCount: Int) {
         self.url = url

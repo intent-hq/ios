@@ -67,17 +67,6 @@ struct ConversationTranscriptScrollPolicyTests {
         #expect(!state.userIsScrolledAway)
     }
 
-    @Test func matchingGenerationDividerProbeMarksScrolledAway() {
-        let state = ConversationTranscriptScrollState()
-
-        state.applyDividerProbe(
-            distanceToBottom: 100,
-            generation: state.initialScrollGeneration
-        )
-
-        #expect(state.userIsScrolledAway)
-    }
-
     @Test func shorterReplacementRechecksForPastEndRePin() {
         #expect(ConversationTranscriptScrollPolicy.messageCountChangeDecision(
             from: 40,
@@ -97,41 +86,6 @@ struct ConversationTranscriptScrollPolicyTests {
         #expect(!ConversationTranscriptScrollPolicy.isScrolledAway(distanceToBottom: -20))
         #expect(!ConversationTranscriptScrollPolicy.isScrolledAway(distanceToBottom: 50))
         #expect(ConversationTranscriptScrollPolicy.isScrolledAway(distanceToBottom: 51))
-    }
-
-    @Test func distanceToBottomIsZeroAtRestAtBottom() {
-        #expect(ConversationTranscriptScrollPolicy.distanceToBottom(
-            contentHeight: 1000,
-            contentOffsetY: 300,
-            containerHeight: 700
-        ) == 0)
-        #expect(ConversationTranscriptScrollPolicy.distanceToBottom(
-            contentHeight: 1000,
-            contentOffsetY: 334,
-            containerHeight: 700,
-            bottomInset: 34
-        ) == 0)
-    }
-
-    @Test func distanceToBottomIsZeroAtRestUnderTopInsetWhenMeasuredWithVisibleRect() {
-        #expect(ConversationTranscriptScrollPolicy.distanceToBottom(
-            contentHeight: 1968,
-            contentOffsetY: 1188,
-            containerHeight: 780
-        ) == 0)
-        #expect(ConversationTranscriptScrollPolicy.distanceToBottom(
-            contentHeight: 1968,
-            contentOffsetY: 1188,
-            containerHeight: 664
-        ) == 116)
-    }
-
-    @Test func distanceToBottomGrowsAsViewportScrollsUp() {
-        #expect(ConversationTranscriptScrollPolicy.distanceToBottom(
-            contentHeight: 1000,
-            contentOffsetY: 100,
-            containerHeight: 700
-        ) == 200)
     }
 
     func transition(

@@ -51,6 +51,26 @@ struct WorkspaceChangesLoadPhaseTests {
         #expect(!store.isLoading && !store.hasLoaded)
     }
 
+    @Test func aConnectionLossWaitsForReconnectInsteadOfFailing() async throws {
+        let fake = makeFake()
+        fake.errorMap["gitRoot.list"] = ConnectionManager.notConnectedRequestError()
+        fake.errorMap["file-tracking.getChanges"] = ConnectionManager.notConnectedRequestError()
+        let store = WorkspaceChangesStore(connectionManager: fake)
+        await store.refresh(workspaceId: "workspace-1")
+        #expect(store.loadPhase == .idle)
+        #expect(store.errorMessage == nil && store.repositoryErrorMessage == nil)
+
+        fake.errorMap = [:]
+        await store.refresh(workspaceId: "workspace-1")
+        let loadedAt = try #require(store.loadPhase.lastLoadedAt)
+        fake.errorMap["file-tracking.getChanges"] = ConnectionManager.notConnectedRequestError()
+        fake.errorMap["file-tracking.loadCommits"] = ConnectionManager.notConnectedRequestError()
+        await store.refresh(workspaceId: "workspace-1")
+        await store.loadMoreCommits()
+        #expect(store.loadPhase == .loaded(loadedAt) && store.errorMessage == nil)
+        #expect(store.unstagedChanges.count == 1 && store.commits.count == 1)
+    }
+
     @Test func aFailedRefreshKeepsRowsAndTheMessageThroughRetry() async throws {
         let fake = makeFake()
         let store = WorkspaceChangesStore(connectionManager: fake)

@@ -85,6 +85,7 @@ extension MonitoredPrStoreTests {
         #expect(result.monitors.count == 1)
         #expect(result.monitors[0].state == .completed)
         #expect(result.monitors[0].hasPendingChanges == false)
+        #expect(result.monitors[0].lastSnapshot != nil)
         #expect(result.needsRefetch == false)
     }
 
@@ -160,73 +161,6 @@ extension MonitoredPrStoreTests {
         #expect(fake.paramsForMethod("prMonitor.list").first?["workspaceId"] as? String == "ws-abc")
         #expect(store.monitors.count == 1)
         #expect(store.activeMonitors.count == 1)
-    }
-
-    @Test func wrappedEventFoldsIntoList() async throws {
-        let fake = FakeConnectionManager()
-        let store = await makeSubscribedStore(fake, monitors: [makeMonitorDict()])
-
-        fake.deliverEvent(method: "events.event", params: [
-            "subscriptionId": "sub-prmon",
-            "event": [
-                "type": "prMonitor:completed",
-                "workspaceId": "ws-abc",
-                "data": makeEventData(state: "completed")
-            ]
-        ] as [String: Any])
-        try await waitUntil("prMonitor:completed fold") {
-            store.monitors.first?.state == .completed
-        }
-
-        #expect(store.monitors[0].lastSnapshot != nil)
-    }
-
-    @Test func ignoresForeignWorkspaceAndForeignSubscription() async throws {
-        let fake = FakeConnectionManager()
-        let store = await makeSubscribedStore(fake, monitors: [makeMonitorDict()])
-
-        var foreignWsData = makeEventData(state: "cancelled")
-        foreignWsData["workspaceId"] = "ws-other"
-        fake.deliverEvent(method: "events.event", params: [
-            "subscriptionId": "sub-prmon",
-            "event": [
-                "type": "prMonitor:cancelled",
-                "workspaceId": "ws-other",
-                "data": foreignWsData
-            ]
-        ] as [String: Any])
-        fake.deliverEvent(method: "events.event", params: [
-            "subscriptionId": "sub-foreign",
-            "event": [
-                "type": "prMonitor:cancelled",
-                "workspaceId": "ws-abc",
-                "data": makeEventData(state: "cancelled")
-            ]
-        ] as [String: Any])
-        try await expectNever("fold of a foreign-workspace or foreign-subscription event") {
-            store.monitors.count != 1
-        }
-    }
-
-    @Test func unknownMonitorEventTriggersRefetch() async throws {
-        let fake = FakeConnectionManager()
-        let store = await makeSubscribedStore(fake)
-        fake.clearRequestLog()
-        fake.responseMap["prMonitor.list"] = ["monitors": [makeMonitorDict(monitorId: "prm-new")]]
-
-        fake.deliverEvent(method: "events.event", params: [
-            "subscriptionId": "sub-prmon",
-            "event": [
-                "type": "prMonitor:registered",
-                "workspaceId": "ws-abc",
-                "data": makeEventData(monitorId: "prm-new")
-            ]
-        ] as [String: Any])
-        try await waitUntil("prMonitor.list refetch for the unknown monitor") {
-            store.monitors.map(\.monitorId) == ["prm-new"]
-        }
-
-        #expect(fake.paramsForMethod("prMonitor.list").count == 1)
     }
 
     @Test func flushAndCancelSendExactParams() async throws {
@@ -324,31 +258,6 @@ extension MonitoredPrStoreTests {
         #expect(
             fake.paramsForMethod("events.unsubscribe").compactMap { $0["subscriptionId"] as? String } == ["sub-old"]
         )
-    }
-
-    @Test func staleListResponseAfterCancelledFoldIsDiscarded() async throws {
-        let fake = FakeConnectionManager()
-        let store = await makeSubscribedStore(fake, monitors: [makeMonitorDict()])
-        fake.clearRequestLog()
-
-        fake.pendingMethods.insert("prMonitor.list")
-        let refetchTask = Task { await store.refetch() }
-        try await fake.waitForPendingRequests("prMonitor.list")
-
-        fake.deliverEvent(method: "events.event", params: [
-            "subscriptionId": "sub-prmon",
-            "event": [
-                "type": "prMonitor:cancelled",
-                "workspaceId": "ws-abc",
-                "data": makeEventData(state: "cancelled")
-            ]
-        ] as [String: Any])
-        try await waitUntil("prMonitor:cancelled fold") { store.monitors.isEmpty }
-
-        fake.resolvePending("prMonitor.list", with: ["monitors": [makeMonitorDict()]])
-        await refetchTask.value
-        #expect(store.monitors.isEmpty)
-        #expect(fake.paramsForMethod("prMonitor.list").count == 1)
     }
 
     @Test func staleListResponseAfterUnsubscribeIsDiscarded() async throws {

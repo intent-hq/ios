@@ -369,40 +369,6 @@ extension PersistenceManager {
     }
 
     @discardableResult
-    func savePairing(server: PairedServer, token: String) -> Bool {
-        let outcome = upsertConnectionWithOutcome(
-            StoredConnection(server: server, token: token)
-        )
-        guard outcome.persisted else { return false }
-        guard setActiveConnection(id: outcome.connection.id) else { return false }
-        publishPendingBackends()
-        return true
-    }
-
-    func loadPairing() -> (server: PairedServer, token: String)? {
-        guard let connection = activeConnection() else { return nil }
-        return (connection.server, connection.token)
-    }
-
-    @discardableResult
-    func clearPairing() -> Bool {
-        guard let connections = loadConnectionsWithOutcome().connections else { return false }
-        for account in [keychainAccountServer, keychainAccountToken] {
-            switch readDataFromKeychain(account: account) {
-            case .unavailable, .malformed: return false
-            case .missing, .value: break
-            }
-        }
-        if let connection = connections.first(where: { $0.id == activeConnectionIdLocked() }) {
-            guard deleteConnection(id: connection.id) else { return false }
-        }
-        deleteFromKeychain(account: keychainAccountToken)
-        deleteFromKeychain(account: keychainAccountServer)
-        defaults.removeObject(forKey: serverKey)
-        return true
-    }
-
-    @discardableResult
     func saveDataToKeychain(data: Data, account: String) -> Bool {
         keychainStorage.save(data: data, service: keychainService, account: account)
     }

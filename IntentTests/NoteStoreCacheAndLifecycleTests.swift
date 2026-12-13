@@ -173,23 +173,6 @@ extension NoteStoreIntegrationTests {
 }
 
 extension NoteStoreIntegrationTests {
-    // MARK: - note:deleted event triggers onNoteChanged
-
-    @Test func noteDeletedEventTriggersOnNoteChanged() async throws {
-        let fake = FakeConnectionManager()
-        let store = NoteStore(connectionManager: fake)
-        fake.responseMap["note.list"] = ["notes": []]
-        store.startObservingEvents(workspaceId: "ws-1")
-
-        var called = false
-        store.onNoteChanged = { called = true }
-
-        fake.deliverEvent(method: "events.event", params: [
-            "event": ["type": "note:deleted", "workspaceId": "ws-1", "noteId": "note-1"]
-        ])
-        try await waitUntil("onNoteChanged") { called }
-    }
-
     // MARK: - deinit removes event + subscription handlers (monorepo#2211, monorepo#2213)
 
     @Test func deinitRemovesEventHandler() async throws {

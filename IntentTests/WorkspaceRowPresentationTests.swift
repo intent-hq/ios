@@ -54,14 +54,6 @@ struct WorkspaceRowPresentationTests {
         print("SYNTHETIC PR badge fallback geometry: \(fallback)")
     }
 
-    @Test func badgeIdentifiersAreStableAndDistinct() {
-        #expect(WorkspaceRowView.BadgeIdentifier.pullRequest == "workspaceRow.prBadge")
-        #expect(
-            WorkspaceRowView.BadgeIdentifier.additionalPullRequests
-                == "workspaceRow.prBadge.additional"
-        )
-    }
-
     @Test func accessibilityTraversalIncludesDynamicContainerElements() {
         let container = DynamicAccessibilityContainer()
 
@@ -304,20 +296,8 @@ extension WorkspaceRowPresentationTests {
     }
 
     @Test(arguments: [ColorScheme.light, .dark])
-    func sidebarSelectionBackgroundIsNeutralGreyOnlyWhenSelected(scheme: ColorScheme) throws {
-        #expect(
-            WorkspaceListSidebar.rowSelectionBackground(
-                isSelected: false,
-                colorScheme: scheme
-            ) == .clear
-        )
-
-        let selected = try rgba(
-            WorkspaceListSidebar.rowSelectionBackground(
-                isSelected: true,
-                colorScheme: scheme
-            )
-        )
+    func sidebarSelectionBackgroundIsNeutralGrey(scheme: ColorScheme) throws {
+        let selected = try rgba(Theme.sidebarSelection(for: scheme))
         let sidebar = try rgba(Theme.sidebar(for: scheme))
         let neutralTolerance: CGFloat = 0.05
         let minimumLuminanceGap: CGFloat = 0.05

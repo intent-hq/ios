@@ -23,14 +23,6 @@ struct ConversationViewModelDividerLatchTests {
         )
     }
 
-    @Test func latchesAnchorOnEntryAndExposesIt() {
-        let viewModel = makeViewModel()
-        viewModel.store.messages = ["m1", "m2", "m3", "m4"].map { message($0) }
-        viewModel.store.lastSeenMessageId = "m2"
-        viewModel.latchNewMessagesDividerAnchorIfNeeded()
-        #expect(viewModel.newMessagesDividerAnchorId == "m2")
-    }
-
     @Test func markerConvergenceAfterEntryDoesNotMoveDivider() {
         let viewModel = makeViewModel()
         viewModel.store.messages = ["m1", "m2", "m3", "m4"].map { message($0) }
@@ -51,14 +43,6 @@ struct ConversationViewModelDividerLatchTests {
         viewModel.latchNewMessagesDividerAnchorIfNeeded()
         #expect(viewModel.newMessagesDividerAnchorId == nil)
         viewModel.store.lastSeenMessageId = "m1"
-        viewModel.latchNewMessagesDividerAnchorIfNeeded()
-        #expect(viewModel.newMessagesDividerAnchorId == nil)
-    }
-
-    @Test func markerAtNewestLatchesNil() {
-        let viewModel = makeViewModel()
-        viewModel.store.messages = ["m1", "m2"].map { message($0) }
-        viewModel.store.lastSeenMessageId = "m2"
         viewModel.latchNewMessagesDividerAnchorIfNeeded()
         #expect(viewModel.newMessagesDividerAnchorId == nil)
     }

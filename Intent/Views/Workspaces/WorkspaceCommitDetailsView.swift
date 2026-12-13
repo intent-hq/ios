@@ -2,7 +2,7 @@ import SwiftUI
 
 struct WorkspaceCommitDetailsView: View {
     let commit: WorkspaceCommit
-    @State private var copied = false
+    @State private var copyConfirmation = CopyConfirmation()
     @Environment(\.workspaceViewerUsesPanel) private var usesPanel
     @Environment(\.colorScheme) private var colorScheme
 
@@ -15,7 +15,7 @@ struct WorkspaceCommitDetailsView: View {
                 }
                 detail("Author") { Text(commit.author).textSelection(.enabled) }
                 detail("Date") {
-                    if let date = ISO8601DateFormatter().date(from: commit.date) {
+                    if let date = ISO8601DateFormatter.lenientDate(from: commit.date) {
                         Text(date.formatted(date: .abbreviated, time: .shortened))
                     } else {
                         Text(commit.date).textSelection(.enabled)
@@ -32,13 +32,7 @@ struct WorkspaceCommitDetailsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(usesPanel ? IPadShellStyle.panel(for: colorScheme) : Theme.background(for: colorScheme))
         .accessibilityIdentifier("commit.details")
-        .task(id: copied) {
-            guard copied else { return }
-            do {
-                try await Task.sleep(for: .seconds(2))
-                copied = false
-            } catch {}
-        }
+        .hidesCopyConfirmation($copyConfirmation)
     }
 
     private var hashRow: some View {
@@ -48,12 +42,12 @@ struct WorkspaceCommitDetailsView: View {
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
             IntentIconButton(
-                icon: copied ? .check : .copy,
-                label: copied ? "Copied" : "Copy commit hash",
+                icon: copyConfirmation.isShown ? .check : .copy,
+                label: copyConfirmation.isShown ? "Copied" : "Copy commit hash",
                 showsBackground: false
             ) {
                 UIPasteboard.general.string = commit.hash
-                copied = true
+                copyConfirmation.show()
                 HapticManager.impact(.light)
             }
             .accessibilityIdentifier("commit.copy")

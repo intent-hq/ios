@@ -7,7 +7,8 @@
   `AgentActivityContent` (`Intent/LiveActivity/AgentActivityContent.swift`),
   `AgentActivityStyle`, `AgentActivityRowStyle`, `AgentActivityExpandedHeadline`
   (`Intent/LiveActivity/AgentActivityViews.swift`),
-  `AgentLiveActivityController` (`Intent/LiveActivity/AgentLiveActivityController.swift`)
+  `AgentLiveActivityController` (`Intent/LiveActivity/AgentLiveActivityController.swift`),
+  `LiveActivityReconciler` (`Intent/LiveActivity/LiveActivityReconciler.swift`)
 
 ## Context
 
@@ -97,8 +98,16 @@ machine is linked to the push relay, the relay drives it instead, and this
 controller only ends activities when the switch turns off.
 
 The relay starts its own activity with push tokens, so an app-started one ends
-when the first machine links. The app adopts the relay's activity when the last
-machine unlinks.
+when the first machine links, returning its ID so `PushRelayController` retires
+it and never adopts it as a relay activity. The app adopts at most one live
+activity through `LiveActivityReconciler` when the last machine unlinks and
+immediately ends any extras.
+
+Both app-driven and relay-driven paths enforce a single Live Activity per
+device through `LiveActivityReconciler`: only one live activity is kept
+(preferring the newly arrived or most recently updated live instance), and
+every other visible activity is ended with `.immediate`. Turning Live
+Activities off always ends all activities.
 
 There is only ever one writer, because two writers on one activity make the card
 flicker and show old content. With no linked machine, an app-driven card is

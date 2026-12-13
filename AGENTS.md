@@ -16,7 +16,7 @@
 - Reuse [CoalescedRead](Intent/Services/CoalescedRead.swift) for single-flight reads with one trailing pass and [WorkspaceAuthorityGate](Intent/Services/WorkspaceAuthorityGate.swift) for parking callers until a value resolves; do not hand-roll task + pending + queued flags.
 - [StateFlagBudgetPolicyTests](IntentTests/StateFlagBudgetPolicyTests.swift) ratchets stored Bool flags and optional `Task` handles per type (four unless baselined; baselines only go down). Lower or delete a baseline entry when a type sheds flags; never raise one to fit new flags.
 - The `state_phase_flag` lint rule rejects Bools named after a step (`…Scheduled`, `…Queued`, `…Pending`, `…Awaiting…`, `…Performed`, `…InProgress`, `…InFlight`); suppress it on the line only for an independent one-off guard.
-- `DERIVED_DATA_DIR=<dir> scripts/periphery-assign-only.sh` (macOS, Periphery) lists new assign-only properties against [scripts/periphery-baseline.json](scripts/periphery-baseline.json); run it after state refactors.
+- `DERIVED_DATA_DIR=<dir> scripts/periphery-assign-only.sh` (macOS, Periphery 3 or newer) lists new assign-only properties against [scripts/periphery-baseline.json](scripts/periphery-baseline.json); run it after state refactors.
 
 ## Comments
 
@@ -87,6 +87,7 @@ Run the matching checks after changing tooling:
 | SwiftLint wrapper / input checker | `scripts/test-swiftlint.sh`; `scripts/test-check-swiftlint-inputs.sh`; Linux setup/runtime checks are in the [lint guide](README.md#strict-lint-on-linux) |
 | Xcode Cloud preparation | `scripts/test-ci-post-clone.sh` |
 | Comment ratchet | `python3 scripts/test_comment_budget.py`; `python3 scripts/comment_budget.py check` |
+| Assign-only property scan (`scripts/periphery-assign-only.sh`) | `scripts/test-periphery-assign-only.sh` |
 | UI attachment lifecycle check | `python3 scripts/check_ui_attachment_lifecycle.py`; `python3 scripts/test_check_ui_attachment_lifecycle.py` |
 | Capture-lifecycle verifier | `python3 scripts/test_fixture_capture_lifecycle.py` |
 | Protocol fixture versions | `python3 scripts/test_protocol_fixture_version.py`; `python3 scripts/protocol_fixture_version.py lint` |

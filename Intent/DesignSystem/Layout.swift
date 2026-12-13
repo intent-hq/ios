@@ -123,8 +123,6 @@ extension Constants.Conversation.ResponseGroup {
     static let contentIndent: CGFloat = 18
     static let railInset: CGFloat = 8
     static let railWidth: CGFloat = 1
-    static let collapsedMaximumHeight: CGFloat = 100
-    static let collapsedFadeHeight: CGFloat = 24
 }
 
 extension Constants.Conversation.ToolCall {

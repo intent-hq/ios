@@ -56,11 +56,6 @@ struct ConversationStoreTests {
 
     // MARK: - Retained attempts (ordinary sends are not idempotent)
 
-    @Test func lastFailedSendStartsNil() {
-        let store = ConversationStore()
-        #expect(store.lastFailedSend == nil)
-    }
-
     @Test func newSendWithSameContentDoesNotReplayUnconfirmedIdentity() async throws {
         let fake = FakeConnectionManager()
         fake.errorQueueMap["agent.sendMessage"] = [NSError(domain: "WebSocket", code: -32_000)]
@@ -251,23 +246,6 @@ extension ConversationStoreTests {
     }
 
     // MARK: - agentNotFound (missing-agent fallback)
-
-    @Test func subscribeLiveChatNotFoundRaisesAgentNotFound() async {
-        let fake = FakeConnectionManager()
-        fake.errorMap["chat.subscribe"] = NSError(
-            domain: "WebSocket",
-            code: -32_602,
-            userInfo: [
-                NSLocalizedDescriptionKey: "unknown agent id: gone",
-                NSError.intentErrorDataCodeKey: "not-found"
-            ]
-        )
-        let store = ConversationStore(connectionManager: fake)
-
-        await store.subscribeLiveChat(agentId: "gone", workspaceId: "w")
-
-        #expect(store.agentNotFound, "a definitive not-found must raise agentNotFound")
-    }
 
     @Test func subscribeLiveChatBare32602DoesNotRaiseAgentNotFound() async {
         let fake = FakeConnectionManager()

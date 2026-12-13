@@ -141,7 +141,7 @@ struct DeepLinkPairingView: View {
                 coordinator.onDeepLinkPaired(stored)
             } catch {
                 guard !Task.isCancelled else { return }
-                errorMessage = "Connection failed: \(error.localizedDescription)"
+                errorMessage = error.localizedDescription
                 isValidating = false
             }
         }

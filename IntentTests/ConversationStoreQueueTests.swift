@@ -164,11 +164,6 @@ extension ConversationStoreTests {
 
     // MARK: - Pending-questions marker (PROTOCOL §5.5 pendingQuestionsMessageId)
 
-    @Test func pendingMarkerStartsNil() {
-        let store = ConversationStore()
-        #expect(store.pendingQuestionsMessageId == nil)
-    }
-
     @Test func fetchAgentStreamingStateRestoresPendingMarkerFromMetadata() async {
         let fake = FakeConnectionManager()
         fake.responseMap["agent.get"] = [

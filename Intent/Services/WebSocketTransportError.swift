@@ -18,22 +18,26 @@ nonisolated enum WebSocketTransportError: LocalizedError, Sendable {
     var errorDescription: String? {
         switch self {
         case .invalidURL(let host):
-            "Invalid WebSocket URL for \(host)"
+            "“\(host)” isn’t a valid address. Check it, then try again."
         case .missingCertificatePin(let host):
-            "No trusted certificate is saved for \(host). Re-pair this device to connect securely."
+            "No trusted certificate is saved for \(UserFacingErrorText.displayHost(host)). "
+                + "Pair this device again to connect securely."
         case .timedOut(let host):
-            "Connection to \(host) timed out"
-        case let .failed(host, message, _):
-            "Connection to \(host) failed: \(message)"
-        case let .disconnected(host, code, reason):
-            "Disconnected from \(host) (\(code)): \(reason)"
+            UserFacingErrorText.timedOut(host: host)
+        case let .failed(host, _, _), let .disconnected(host, _, _):
+            UserFacingErrorText.connection(host: host, failure: TransportDiagnosticFailure.classify(self))
         case let .certificateMismatch(host, fingerprint):
-            "Certificate fingerprint mismatch for \(host). Received: \(fingerprint)"
+            Self.mismatchText(hosts: [host]) + " New fingerprint: \(fingerprint)."
         case .certificateMismatches(let mismatches):
-            "Certificate fingerprint mismatch for "
-                + mismatches.map { "\($0.host) (received: \($0.fingerprint))" }
-                    .joined(separator: ", ")
+            Self.mismatchText(hosts: mismatches.map(\.host)) + " New fingerprints: "
+                + mismatches.map { "\($0.host) \($0.fingerprint)" }.joined(separator: ", ") + "."
         }
+    }
+
+    private static func mismatchText(hosts: [String]) -> String {
+        let names = hosts.map(UserFacingErrorText.displayHost).joined(separator: ", ")
+        return "The security certificate for \(names) changed, so Intent didn’t connect. "
+            + "If Intent was reinstalled or reset on that computer, pair this device again."
     }
 
     var isCertificateMismatch: Bool {

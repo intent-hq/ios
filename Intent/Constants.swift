@@ -67,9 +67,7 @@ enum ConversationConstants {
         static let pastEndSettleMilliseconds = 150
     }
 
-    enum CodeBlock {
-        static let copyConfirmationDuration: Double = 2
-    }
+    enum CodeBlock {}
 
     enum ImageLightbox {}
 

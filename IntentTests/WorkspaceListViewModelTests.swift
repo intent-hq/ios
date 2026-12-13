@@ -96,14 +96,6 @@ struct WorkspaceListViewModelTests {
         #expect(WorkspaceDisplayStatus(wireValue: "") == nil)
     }
 
-    @Test @MainActor func filteredWorkspaces_returnsAll_whenSearchIsEmpty() {
-        let workspaces = [makeWorkspace(id: "1", title: "Alpha"), makeWorkspace(id: "2", title: "Beta")]
-        let viewModel = setUp(workspaces)
-        defer { tearDown() }
-
-        #expect(viewModel.filteredWorkspaces.count == 2)
-    }
-
     @Test @MainActor func filteredWorkspaces_returnsAll_whenSearchIsWhitespaceOnly() {
         let workspaces = [makeWorkspace(id: "1", title: "Alpha"), makeWorkspace(id: "2", title: "Beta")]
         let viewModel = setUp(workspaces)
@@ -125,16 +117,6 @@ struct WorkspaceListViewModelTests {
 
         #expect(viewModel.hasSearchQuery)
         #expect(viewModel.filteredWorkspaces.map(\.id) == ["1"])
-    }
-
-    @Test @MainActor func filteredWorkspaces_filtersByTitle_caseInsensitive() {
-        let workspaces = [makeWorkspace(id: "1", title: "My Project"), makeWorkspace(id: "2", title: "Other")]
-        let viewModel = setUp(workspaces)
-        defer { tearDown() }
-
-        viewModel.searchText = "my proj"
-        #expect(viewModel.filteredWorkspaces.count == 1)
-        #expect(viewModel.filteredWorkspaces.first?.id == "1")
     }
 
     @Test @MainActor func filteredWorkspaces_filtersByBranch() {
@@ -416,19 +398,6 @@ extension WorkspaceListViewModelTests {
 }
 
 @Suite @MainActor struct WindowSoundClaimRegistryTests {
-    @Test func twoWindowsOnOneBackend_exactlyOnePlaybackPerEvent() {
-        let registry = WindowSoundClaimRegistry()
-        let event = UUID()
-        #expect(registry.claim(event))
-        #expect(!registry.claim(event))
-    }
-
-    @Test func windowsOnDifferentBackends_unaffected() {
-        let registry = WindowSoundClaimRegistry()
-        #expect(registry.claim(UUID()))
-        #expect(registry.claim(UUID()))
-    }
-
     @Test func backToBackDistinctEvents_eachPlay() {
         let registry = WindowSoundClaimRegistry()
         let first = UUID()

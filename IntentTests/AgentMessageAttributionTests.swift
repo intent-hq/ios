@@ -205,9 +205,9 @@ struct AgentMessageSenderHeaderTests {
             ContentBlock(type: .text, text: "[MESSAGE FROM AGENT Coordinator (agent-1)]\n\nDo the thing\nnow"),
             ContentBlock(type: .text, text: "[MESSAGE FROM AGENT Coordinator (agent-1)]\n\nkept")
         ]
-        #expect(MessageView.agentMessagePreview(from: blocks, agentMessage: attribution)
+        #expect(MessageBlockPartitioning.agentMessagePreview(from: blocks, agentMessage: attribution)
             == "Do the thing now [MESSAGE FROM AGENT Coordinator (agent-1)] kept")
-        #expect(MessageView.userCopyText(from: blocks, agentMessage: attribution)
+        #expect(MessageBlockPartitioning.userCopyText(from: blocks, agentMessage: attribution)
             == "Do the thing\nnow\n\n[MESSAGE FROM AGENT Coordinator (agent-1)]\n\nkept")
     }
 }

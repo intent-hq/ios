@@ -48,7 +48,6 @@ extension ConversationViewModelTests {
 
         viewModel.removeImage(at: 0)
         #expect(viewModel.remainingPhotoImageCount == 1)
-        viewModel.imagePlacementError = nil
         viewModel.selectedPhotoItems = [PhotosPickerItem(itemIdentifier: "replacement")]
         viewModel.loadSelectedPhotos()
         await pipeline.photoImportTask?.value

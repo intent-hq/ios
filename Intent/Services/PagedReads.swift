@@ -3,11 +3,9 @@ import Foundation
 enum PagedReads {
     static let maxPages = 1000
     static let notePageLimit = 500
-    static let commentPageLimit = 500
     static let workspacePageLimit = 200
     static let agentPageLimit = 200
     static let queuePageLimit = 200
-    static let taskPageLimit = 1000
     static let pageAttempts = 3
     private static let pageRetryBaseMilliseconds = 250
     static let pageRetryBase: Duration = .milliseconds(pageRetryBaseMilliseconds)

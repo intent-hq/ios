@@ -105,12 +105,6 @@ struct MarkdownTextViewTests {
 
     // MARK: - Attachment tap routing
 
-    @Test func tappedIntentFileImageAttachmentYieldsItsImage() {
-        let image = UIImage()
-        let attachment = AnyAttachment(IntentFileImageAttachment(image: image, altText: "alt"))
-        #expect(MarkdownTextView.lightboxImage(for: attachment) === image)
-    }
-
     @MainActor
     @Test(arguments: [
         "A complete paragraph must participate in the first sizing pass.",

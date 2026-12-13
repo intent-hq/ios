@@ -146,10 +146,6 @@ extension NotificationManager {
         return false
     }
 
-    static func shouldSuppressIdleAlert(idleAgentId: String, agents: [AgentSession]) -> Bool {
-        shouldSuppressIdleAlert(idleAgentId: idleAgentId, agentList: .sessions(agents))
-    }
-
     static func shouldSuppressIdleAlert(idleAgentId: String, agentList: AgentListFetchResult) -> Bool {
         guard case let .sessions(agents) = agentList else { return false }
         if let idleAgent = agents.first(where: { $0.id == idleAgentId }) {

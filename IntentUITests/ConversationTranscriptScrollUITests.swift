@@ -20,7 +20,6 @@ nonisolated final class ConversationTranscriptScrollUITests: XCTestCase {
 
 extension ConversationTranscriptScrollUITests {
     @MainActor
-    // swiftlint:disable:next function_body_length
     func testTappingSuggestedPromptKeepsTranscriptAtBottomAndGoToEndHidden() {
         let app = launchDemoApp(hooksRowTriggerFile: hooksRowTriggerFile)
         let opened = openLongConversation(in: app)
@@ -50,6 +49,14 @@ extension ConversationTranscriptScrollUITests {
             prompt.disappears(timeout: 5),
             "suggested prompt rows stayed in the transcript after tapping one"
         )
+        assertTranscriptFollowsSentPrompt(in: app, opened: opened, forcedFollowAfter: beforeSend)
+    }
+
+    @MainActor
+    private func assertTranscriptFollowsSentPrompt(
+        in app: XCUIApplication, opened: OpenConversation, forcedFollowAfter beforeSend: Int
+    ) {
+        let transcript = opened.transcript
         let sentRow = message(in: app, containing: Fixture.firstSuggestedPromptLabel)
         let thinkingIndicator = EndRow.thinkingIndicator(in: app)
 

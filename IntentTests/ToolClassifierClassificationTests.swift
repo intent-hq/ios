@@ -42,19 +42,6 @@ struct ToolClassifierClassificationTests {
         #expect(command.subject == "swift test")
     }
 
-    @Test func claudeToolSearchSelectorUsesReadableLoadingTitle() {
-        let display = ToolClassifier.classify(name: "ToolSearch", input: [
-            "_acpTitle": AnyCodable("ToolSearch"),
-            "query": AnyCodable("select:mcp__workspace-mcp__workspace_api"),
-            "max_results": AnyCodable(1)
-        ])
-
-        #expect(display.icon == .search)
-        #expect(display.verb == "Loading tools")
-        #expect(display.subject == nil)
-        #expect(display.path == nil)
-    }
-
     @Test func deferredToolLoadingMatchesDesktopTitleAndQueryForms() {
         let selector = "select:mcp__workspace-mcp__workspace_api"
         let fixtures: [(name: String, input: [String: AnyCodable])] = [

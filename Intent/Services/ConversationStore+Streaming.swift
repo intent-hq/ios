@@ -23,12 +23,6 @@ extension ConversationStore {
         return generation
     }
 
-    @discardableResult
-    func subscribeToStreaming(agentId: String, workspaceId: String) -> Int? {
-        guard !Task.isCancelled else { return nil }
-        return bindStreaming(agentId: agentId, workspaceId: workspaceId)
-    }
-
     func deactivateStreaming() {
         eventRegistrationGeneration &+= 1
         cancelBootstrap()
@@ -283,7 +277,7 @@ extension ConversationStore {
             response: Constants.Conversation.Sending.messageAppendSpringResponse,
             dampingFraction: Constants.Conversation.Sending.messageAppendSpringDamping
         )) {
-            messages.append(userMessage)
+            liveTranscript.appendOptimisticMessage(userMessage)
         }
     }
 }

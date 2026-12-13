@@ -4,44 +4,7 @@ import Testing
 
 @MainActor
 struct ProviderCatalogTests {
-    // MARK: - fetchProviders (host.providerAuthStatus)
-
-    @Test func fetchProvidersParsesTriStateAuthenticated() async {
-        let fake = FakeConnectionManager()
-        let store = AgentStore(connectionManager: fake)
-        fake.responseMap["host.providerAuthStatus"] = [
-            "providers": [
-                ["id": "auggie", "authenticated": true],
-                ["id": "claude-code", "authenticated": false],
-                ["id": "grok", "authenticated": NSNull()],
-                ["id": "pi"]
-            ]
-        ]
-
-        let providers = await store.fetchProviders()
-
-        #expect(providers.count == 4)
-        #expect(providers[0] == ProviderInfo(id: "auggie", authenticated: true))
-        #expect(providers[1] == ProviderInfo(id: "claude-code", authenticated: false))
-        #expect(providers[2] == ProviderInfo(id: "grok", authenticated: .unknown))
-        #expect(providers[3] == ProviderInfo(id: "pi", authenticated: .unknown))
-        #expect(fake.didCallMethod("host.providerAuthStatus"))
-    }
-
-    @Test func fetchProvidersSkipsEntriesWithoutIdAndReturnsEmptyOnError() async {
-        let fake = FakeConnectionManager()
-        let store = AgentStore(connectionManager: fake)
-        fake.responseMap["host.providerAuthStatus"] = [
-            "providers": [
-                ["authenticated": true],
-                ["id": "codex", "authenticated": true]
-            ]
-        ]
-        #expect(await store.fetchProviders() == [ProviderInfo(id: "codex", authenticated: true)])
-
-        fake.errorMap["host.providerAuthStatus"] = NSError(domain: "test", code: -1)
-        #expect(await store.fetchProviders().isEmpty)
-    }
+    // MARK: - Provider display names
 
     @Test func providerDisplayNames() {
         #expect(ProviderInfo.displayName(for: "auggie") == "Auggie")
@@ -53,50 +16,6 @@ struct ProviderCatalogTests {
         #expect(ProviderInfo.displayName(for: "pi") == "Pi")
         #expect(ProviderInfo.displayName(for: "gemini") == "Gemini")
         #expect(ProviderInfo(id: "grok", authenticated: .unknown).displayName == "Grok")
-    }
-
-    // MARK: - fetchModels (models.list)
-
-    @Test func fetchModelsSendsProviderIdAndParsesModels() async {
-        let fake = FakeConnectionManager()
-        let store = AgentStore(connectionManager: fake)
-        fake.responseMap["models.list"] = [
-            "providerId": "auggie",
-            "source": "auggie",
-            "models": [
-                ["id": "sonnet4.5", "name": "Sonnet 4.5", "provider": "auggie", "isDefault": true],
-                ["id": "haiku4.5", "name": "Haiku 4.5", "provider": "auggie"],
-                ["name": "missing id"]
-            ]
-        ]
-
-        let models = await store.fetchModels(providerId: "auggie")
-
-        let params = fake.paramsForMethod("models.list")
-        #expect(params.count == 1)
-        #expect(params[0]["providerId"] as? String == "auggie")
-
-        #expect(models.count == 2)
-        #expect(models[0].id == "sonnet4.5")
-        #expect(models[0].name == "Sonnet 4.5")
-        #expect(models[0].provider == "auggie")
-        #expect(models[0].isDefault == true)
-        #expect(models[1].id == "haiku4.5")
-        #expect(models[1].isDefault == false)
-    }
-
-    @Test func fetchModelsDefaultsProviderToRequestedIdAndReturnsEmptyOnError() async {
-        let fake = FakeConnectionManager()
-        let store = AgentStore(connectionManager: fake)
-        fake.responseMap["models.list"] = [
-            "models": [["id": "grok-4", "name": "Grok 4"]]
-        ]
-        let models = await store.fetchModels(providerId: "grok")
-        #expect(models.count == 1)
-        #expect(models[0].provider == "grok")
-
-        fake.errorMap["models.list"] = NSError(domain: "test", code: -1)
-        #expect(await store.fetchModels(providerId: "grok").isEmpty)
     }
 
     // MARK: - createAgent provider/model params (agent.create)

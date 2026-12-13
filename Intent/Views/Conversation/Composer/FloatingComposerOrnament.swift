@@ -30,11 +30,7 @@ struct FloatingComposerOrnament<Composer: View>: ViewModifier {
 
     private var isRevealed: Bool { presentation.revealsComposer }
 
-    #if compiler(>=6.4)
     private var ornamentAlignment: Alignment3D { .topBack }
-    #else
-    private var ornamentAlignment: Alignment { .top }
-    #endif
 
     func body(content: Content) -> some View {
         content

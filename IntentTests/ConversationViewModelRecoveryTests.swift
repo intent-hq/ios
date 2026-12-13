@@ -279,20 +279,6 @@ extension ConversationViewModelTests {
 }
 
 extension ConversationViewModelTests {
-    @Test func recoveredRowWithoutQuestionsStaysFailClosed() {
-        let viewModel = makeVM()
-        viewModel.store.messages = offPageTranscript()
-        viewModel.store.pendingQuestionsMessageId = "a1"
-        viewModel.store.pendingQuestionRecovery = PendingQuestionRecovery(
-            messageId: "a1",
-            status: .found,
-            message: textMessage(role: .assistant, text: "no questions here", id: "a1")
-        )
-
-        #expect(viewModel.pendingQuestions == nil)
-        #expect(viewModel.isPendingQuestionRecoveryLoading)
-    }
-
     @Test func recoveredSetRendersThroughStoreSeek() async throws {
         let viewModel = makeVM()
         let fake = FakeConnectionManager()

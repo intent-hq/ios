@@ -122,60 +122,6 @@ extension ConversationViewModel {
         store === sendingStore && sendingStore.sendAttempts.contains { $0.id == messageId }
     }
 
-    var sendRecoveryAttempts: [ConversationSendAttempt] {
-        store.sendAttempts.filter { $0.status.needsRecovery }
-    }
-
-    func queueMessage(_ content: String) async {
-        let imagePayload: OutgoingImagePayload
-        do {
-            imagePayload = try await buildImageBlocks(from: pendingImages)
-        } catch {
-            AppLog.conversation.error("[ConversationViewModel] Image placement failed: \(error)")
-            attachmentPipeline.surfaceImagePlacementFailure(
-                error,
-                content: content,
-                imageRecovery: .preserveCurrentSelection,
-                messageText: &messageText
-            )
-            return
-        }
-
-        let filePayload: OutgoingFilePayload
-        do {
-            filePayload = try await buildFileBlocks(from: pendingFiles)
-        } catch {
-            AppLog.conversation.error("[ConversationViewModel] File placement failed: \(error)")
-            attachmentPipeline.surfaceFilePlacementFailure(
-                error,
-                content: content,
-                imageRecovery: .preserveCurrentSelection,
-                messageText: &messageText
-            )
-            return
-        }
-
-        do {
-            try await store.queueMessage(
-                agentId: agentId,
-                content: content,
-                imagePayload: imagePayload,
-                filePayload: filePayload
-            )
-            pendingImages.removeAll()
-            clearPendingFiles()
-        } catch let error as OutgoingImagePayload.RequestError {
-            attachmentPipeline.surfaceImagePlacementFailure(
-                error,
-                content: content,
-                imageRecovery: .preserveCurrentSelection,
-                messageText: &messageText
-            )
-        } catch {
-            AppLog.conversation.error("[ConversationViewModel] Queue failed: \(error)")
-        }
-    }
-
     func renameAgent(_ newName: String) async throws {
         _ = try await connection.request(
             "agent.rename",
@@ -190,7 +136,6 @@ extension ConversationViewModel {
 
     // MARK: - Attachments
 
-    func addImage(_ image: UIImage) { attachmentPipeline.addImage(image) }
     func pasteImages() { attachmentPipeline.pasteImages() }
     func removeImage(at index: Int) { attachmentPipeline.removeImage(at: index) }
     func loadSelectedPhotos() { attachmentPipeline.startLoadingSelectedPhotos(workspaceId: workspaceId) }
@@ -219,7 +164,6 @@ extension ConversationViewModel {
     func addFiles(_ urls: [URL]) { attachmentPipeline.addFiles(urls) }
     func reportFileImportFailure(_ error: Error) { attachmentPipeline.reportFileImportFailure(error) }
     func removePendingFile(at index: Int) { attachmentPipeline.removePendingFile(at: index) }
-    func clearPendingFiles() { attachmentPipeline.clearPendingFiles() }
 
     var isUploadingFiles: Bool { attachmentPipeline.isUploadingFiles }
 

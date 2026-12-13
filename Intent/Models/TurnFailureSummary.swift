@@ -4,6 +4,7 @@ nonisolated enum TurnFailureCategory: Equatable, Sendable {
     case authentication
     case generic
     case network
+    case unreachable
     case usageLimit
 
     var title: String {
@@ -11,7 +12,17 @@ nonisolated enum TurnFailureCategory: Equatable, Sendable {
         case .usageLimit: "Usage limit reached"
         case .authentication: "Sign-in required"
         case .network: "Connection lost"
+        case .unreachable: "Can’t reach the provider"
         case .generic: "Turn failed"
+        }
+    }
+
+    var replacementMessage: String? {
+        switch self {
+        case .unreachable:
+            "The computer running Intent couldn’t connect to the provider. "
+                + "Check that computer’s internet connection, then send your message again."
+        case .authentication, .generic, .network, .usageLimit: nil
         }
     }
 
@@ -20,7 +31,7 @@ nonisolated enum TurnFailureCategory: Equatable, Sendable {
         case .usageLimit: "The provider’s usage limit was reached."
         case .authentication: "The provider needs you to sign in again."
         case .network: "The connection to the provider was interrupted."
-        case .generic: nil
+        case .unreachable, .generic: nil
         }
     }
 }
@@ -36,10 +47,11 @@ nonisolated struct TurnFailureSummary: Equatable, Sendable {
 
     init(reason: String) {
         rawDetails = reason
-        let peeled = Self.peelWrappers(reason)
+        let peeled = UserFacingErrorText.peelWrappers(reason)
         let embedded = EmbeddedError(peeledText: peeled)
         category = Self.classify(reason: reason, hints: embedded.hints)
-        let human = embedded.humanText(peeledText: peeled, fallback: category.fallbackMessage)
+        let human = category.replacementMessage
+            ?? embedded.humanText(peeledText: peeled, fallback: category.fallbackMessage)
         message = human
         retryHint = human.flatMap(Self.retryHint(in:))
         linkURL = human.flatMap(Self.firstLink(in:))
@@ -55,15 +67,6 @@ extension AttentionNotice {
 // MARK: - Parsing
 
 nonisolated private extension TurnFailureSummary {
-    static func peelWrappers(_ reason: String) -> String {
-        var text = Substring(reason.trimmingCharacters(in: .whitespacesAndNewlines))
-        let prefix = #/^\s*(?:internal error|session/prompt failed|json-rpc error\s*-?\d+)\s*:\s*/#.ignoresCase()
-        while let match = text.prefixMatch(of: prefix), !match.output.isEmpty {
-            text = text[match.range.upperBound...]
-        }
-        return text.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
     static func classify(reason: String, hints: [String]) -> TurnFailureCategory {
         let hints = hints.map { $0.lowercased() }
         if hints.contains(where: { ["usagelimitexceeded", "ratelimitexceeded", "rate_limit", "billing_error"].contains($0) }) {
@@ -79,6 +82,11 @@ nonisolated private extension TurnFailureSummary {
             "not authenticated", "unauthorized", "invalid api key", "please log in", "please sign in"
         ]
         if authMarkers.contains(where: text.contains) { return .authentication }
+        let unreachableMarkers = [
+            "enotfound", "eai_again", "getaddrinfo", "can't reach the api server", "can’t reach the api server",
+            "unable to connect to api"
+        ]
+        if unreachableMarkers.contains(where: text.contains) { return .unreachable }
         let networkMarkers = [
             "econnreset", "connection reset", "econnrefused", "connection refused", "etimedout",
             "connection timed out", "timed out connecting", "network timeout", "socket hang up",
@@ -113,7 +121,7 @@ nonisolated private extension TurnFailureSummary {
     }
 }
 
-nonisolated private enum EmbeddedError {
+nonisolated enum EmbeddedError {
     case object(leading: String, text: String?, hints: [String])
     case plain
     case unparsed(message: String?, hints: [String])
@@ -145,12 +153,18 @@ nonisolated private enum EmbeddedError {
     func humanText(peeledText: String, fallback: String?) -> String? {
         let candidates: [String?] = switch self {
         case .plain: [peeledText]
-        case let .object(leading, text, _): [text, leading, fallback, peeledText]
+        case let .object(leading, text, _): [text, Self.trimmingTrailingColon(leading), fallback, peeledText]
         case let .unparsed(message, _): [message, peeledText]
         }
         return candidates
             .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
             .first { !$0.isEmpty }
+    }
+
+    private static func trimmingTrailingColon(_ text: String) -> String {
+        var trimmed = Substring(text.trimmingCharacters(in: .whitespacesAndNewlines))
+        while trimmed.last == ":" { trimmed = trimmed.dropLast() }
+        return String(trimmed)
     }
 
     private static func humanField(in object: [String: Any]) -> String? {

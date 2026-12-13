@@ -189,8 +189,4 @@ extension AppCoordinatorTests {
         programmaticConversationDismiss = false
         #expect(RootView.canPushConversationNow(repushInFlight: programmaticConversationDismiss))
     }
-
-    @Test @MainActor func canPushConversationNow_trueWhenNoRepushInFlight() {
-        #expect(RootView.canPushConversationNow(repushInFlight: false))
-    }
 }

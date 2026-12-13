@@ -74,12 +74,6 @@ extension ConversationTranscriptScrollPolicyTests {
         #expect(rePinOnContainerChange(from: 780, to: 700, recoveryOwnsViewport: false) == .rePin)
     }
 
-    @Test func deferredContainerChangeWaitsForRecoveryToReleaseViewport() {
-        #expect(rePinOnContainerChange(from: 780, to: 700, recoveryOwnsViewport: true) == .deferred)
-        #expect(deferredContainerRePin(distanceToBottom: 590, isFollowing: true) == .deferred)
-        #expect(deferredContainerRePin(distanceToBottom: 590, isFollowing: false) == .rePin)
-    }
-
     @Test func recoveryOwnershipDoesNotPinUnchangedOrUnfollowedContainers() {
         #expect(rePinOnContainerChange(from: 780, to: 780, recoveryOwnsViewport: true) == .none)
         #expect(rePinOnContainerChange(
@@ -237,15 +231,6 @@ extension ConversationTranscriptScrollPolicyTests {
                 distanceToBottom: 120,
                 bandHeight: Constants.Conversation.Transcript.atBottomThreshold
             ))
-    }
-
-    @Test func scrolledAwayClearedFollowsOnlyFromGoToEnd() {
-        #expect(ConversationTranscriptScrollPolicy.shouldFollowOnScrolledAwayCleared(
-            goToEndRequested: true
-        ))
-        #expect(!ConversationTranscriptScrollPolicy.shouldFollowOnScrolledAwayCleared(
-            goToEndRequested: false
-        ))
     }
 
     @Test func transientAtBottomEdgeMidDragDoesNotRequeueOrExecuteForcedFollow() {

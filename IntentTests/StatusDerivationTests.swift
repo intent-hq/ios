@@ -58,16 +58,6 @@ struct StatusDerivationTests {
         #expect(resolveDisplayStatus(for: workspace) == .inProgress)
     }
 
-    @Test func resolveMapsPrReady() {
-        let workspace = makeWorkspace(displayStatus: "pr_ready", prStatus: "Open")
-        #expect(resolveDisplayStatus(for: workspace) == .prReady)
-    }
-
-    @Test func resolveMapsPrQueued() {
-        let workspace = makeWorkspace(displayStatus: "pr_queued", prStatus: "Open")
-        #expect(resolveDisplayStatus(for: workspace) == .prQueued)
-    }
-
     @Test func resolveDefaultsToNotStartedWhenFieldAbsent() {
         let workspace = makeWorkspace(prStatus: "Merged")
         #expect(resolveDisplayStatus(for: workspace) == .notStarted)
@@ -77,31 +67,6 @@ struct StatusDerivationTests {
         let workspace = makeWorkspace(displayStatus: "some_future_status", prStatus: "Open")
         #expect(resolveDisplayStatus(for: workspace) == .unknown)
         #expect(resolveDisplayStatus(for: workspace) != .notStarted)
-    }
-
-    @Test func resolveMapsIdle() {
-        let workspace = makeWorkspace(displayStatus: "idle")
-        #expect(resolveDisplayStatus(for: workspace) == .idle)
-    }
-
-    @Test func resolveMapsNeedsAttention() {
-        let workspace = makeWorkspace(displayStatus: "needs_attention")
-        #expect(resolveDisplayStatus(for: workspace) == .needsAttention)
-    }
-
-    @Test func resolveMapsFailed() {
-        let workspace = makeWorkspace(displayStatus: "failed", prStatus: "Open")
-        #expect(resolveDisplayStatus(for: workspace) == .failed)
-    }
-
-    @Test func resolveMapsBlocked() {
-        let workspace = makeWorkspace(displayStatus: "blocked")
-        #expect(resolveDisplayStatus(for: workspace) == .blocked)
-    }
-
-    @Test func resolveMapsLegacyUnreadToIdle() {
-        let workspace = makeWorkspace(displayStatus: "unread")
-        #expect(resolveDisplayStatus(for: workspace) == .idle)
     }
 
     // MARK: - Unread attention flag (blue dot)

@@ -42,7 +42,7 @@ Issues and pull requests written before this date cite the old numbers. Use this
 | 0210 | [0025](0025-agent-questions-wizard.md) | Agent questions are wizard-only, keyed by the daemon's pending marker, and answered with one tagged message |
 | 0211 | [0026](0026-new-messages-divider-placement.md) | The new-messages divider anchor is derived once per view model and never re-derived |
 | 0212 | [0027](0027-workspace-and-provider-wire-models.md) | Workspace and provider models follow the daemon wire contract and tolerate older daemons |
-| 0213 | [0028](0028-notes-tasks-and-comment-threads.md) | Notes, tasks, and comment threads keep slim and truncated reads distinct from full content |
+| 0213 | [0028](0028-notes-tasks-and-comment-threads.md) | Notes and tasks keep slim and truncated reads distinct from full content |
 | 0214 | [0029](0029-scripts-monitors-hooks-and-terminals.md) | Script, monitor, hook, and terminal models keep server values and model only what the app shows |
 | 0215 | [0030](0030-workspace-changes-files-and-browser.md) | Workspace changes trust git for membership, and the workspace browser keeps the registry's address |
 | 0216 | [0031](0031-conversation-and-connection-tuning-constants.md) | Meaning of transcript follow and slow-frame tuning constants |
@@ -73,7 +73,7 @@ Issues and pull requests written before this date cite the old numbers. Use this
 | 0406 | [0056](0056-background-hook-store.md) | BackgroundHookStore leases the shared hook cache and folds hook events |
 | 0407 | [0057](0057-browser-tunnel.md) | The browser tunnel forwards only daemon-loopback traffic over its own wire format |
 | 0408 | [0058](0058-cert-fingerprint-probe.md) | Pairing probes the TLS certificate fingerprint with Network.framework |
-| 0409 | [0059](0059-comment-store-live-subscription.md) | CommentStore follows a live `comment.subscribe` feed |
+| 0409 | 0059 (removed with CommentStore) | CommentStore follows a live `comment.subscribe` feed |
 | 0410 | [0060](0060-connection-identity-and-admission.md) | Connection authority comes only from the admitted socket |
 | 0411 | [0061](0061-connection-routing-and-transport-seams.md) | Connection routing, event classification and transport seams |
 | 0412 | [0062](0062-host-racing-and-route-refresh.md) | Host racing settles on the first winner, and route refresh only adds hosts |
@@ -112,7 +112,7 @@ Issues and pull requests written before this date cite the old numbers. Use this
 | 0619 | [0095](0095-synced-backend-registry-merge-and-publish.md) | iCloud-synced backend registry: read, merge, and publish |
 | 0620 | [0096](0096-tailcat-tunnel-dialing.md) | Tailcat tunnel dialing and teardown |
 | 0621 | [0097](0097-transport-diagnostic-failure.md) | Transport diagnostic failures are closed classifications |
-| 0622 | [0098](0098-task-store-live-state-and-event-classification.md) | TaskStore live state and task event classification |
+| 0622 | 0098 (removed with TaskStore) | TaskStore live state and task event classification |
 | 0623 | [0222](0222-native-browser-navigation.md) | Native browser navigation ownership, requests and presentation |
 | 0701 | [0099](0099-websocket-transport-and-certificate-pinning.md) | WebSocket transport runs on Network.framework with certificate pinning |
 | 0702 | [0100](0100-websocket-handshake-framing-and-assembly.md) | WebSocket handshake, framing, and message assembly follow RFC 6455 and RFC 7692 |

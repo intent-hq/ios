@@ -64,7 +64,7 @@ struct WorkspaceVerticalNavigationToolbar<Actions: View>: ToolbarContent {
 
     @ToolbarContentBuilder
     var body: some ToolbarContent {
-        #if os(iOS) && canImport(SwiftUI, _version: 8.0.85)
+        #if os(iOS)
         if #available(iOS 27.1, *), isEnabled {
             ToolbarItem(placement: .topBarTrailing) {
                 VStack(spacing: 0) {

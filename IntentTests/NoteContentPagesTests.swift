@@ -57,9 +57,8 @@ struct NoteContentPagesTests {
         return offsets
     }
 
-    // swiftlint:disable:next discouraged_optional_collection
-    private static func content(of result: Any) -> [String: Any]? {
-        (result as? [String: Any])?["note"] as? [String: Any]
+    private static func content(of result: Any) throws -> [String: Any] {
+        try #require((result as? [String: Any])?["note"] as? [String: Any])
     }
 
     @Test(arguments: [
@@ -76,7 +75,7 @@ struct NoteContentPagesTests {
             params: ["noteId": "note-1", "workspaceId": "ws-1"],
             sleep: Self.noSleep
         ) { params in try daemon.reply(params) }
-        let note = try #require(Self.content(of: result))
+        let note = try Self.content(of: result)
         #expect(note["content"] as? String == full)
         #expect((note["content"] as? String)?.utf8.count == full.utf8.count)
         for key in ["contentTruncated", "contentBytes", "contentOffset", "nextContentOffset"] {
@@ -93,7 +92,7 @@ struct NoteContentPagesTests {
         let result = try await NoteContentPages.readWholeNote(params: ["noteId": "note-1"], sleep: Self.noSleep) { params in
             try daemon.reply(params)
         }
-        #expect(Self.content(of: result)?["content"] as? String == "small note")
+        #expect(try Self.content(of: result)["content"] as? String == "small note")
         #expect(daemon.calls.count == 1)
     }
 
@@ -104,7 +103,7 @@ struct NoteContentPagesTests {
         let result = try await NoteContentPages.readWholeNote(params: ["noteId": "note-1"], sleep: Self.noSleep) { params in
             try daemon.reply(params)
         }
-        #expect(Self.content(of: result)?["content"] as? String == full)
+        #expect(try Self.content(of: result)["content"] as? String == full)
         #expect(daemon.calls.map { $0["contentOffset"] as? Int } == [nil, 12, nil, 12])
     }
 
@@ -115,7 +114,7 @@ struct NoteContentPagesTests {
         let result = try await NoteContentPages.readWholeNote(params: ["noteId": "note-1"], sleep: Self.noSleep) { params in
             try daemon.reply(params)
         }
-        #expect(Self.content(of: result)?["content"] as? String == full)
+        #expect(try Self.content(of: result)["content"] as? String == full)
         #expect(daemon.calls.count == 4)
     }
 
@@ -126,7 +125,7 @@ struct NoteContentPagesTests {
         let result = try await NoteContentPages.readWholeNote(params: ["noteId": "note-1"], sleep: Self.noSleep) { params in
             try daemon.reply(params)
         }
-        let note = try #require(Self.content(of: result))
+        let note = try Self.content(of: result)
         #expect(note["content"] as? String == "abc\nabc\nabc\n")
         #expect(note["contentTruncated"] as? Bool == true)
         let parsed = try #require(Note.parseNote(note))
@@ -151,8 +150,8 @@ struct NoteContentPagesTests {
             ]
             return ["note": note]
         }
-        #expect(Self.content(of: result)?["content"] as? String == "abc\n")
-        #expect(Self.content(of: result)?["contentTruncated"] as? Bool == true)
+        #expect(try Self.content(of: result)["content"] as? String == "abc\n")
+        #expect(try Self.content(of: result)["contentTruncated"] as? Bool == true)
     }
 
     @Test func wholeNoteFirstReadErrorPropagates() async {

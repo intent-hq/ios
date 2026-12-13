@@ -8,26 +8,6 @@ import Testing
 extension ConnectionManagerTests {
     // MARK: - Subscription Push Routing
 
-    @Test @MainActor func registerSubscriptionHandlerStoresHandler() {
-        let manager = ConnectionManager.shared
-        var receivedPush: SubscriptionPush?
-
-        manager.registerSubscriptionHandler(id: "test-sub-1") { push in
-            receivedPush = push
-        }
-
-        let pushMessage = """
-        {"jsonrpc":"2.0","method":"subscription.push","params":{"subscriptionId":"test-sub-1","kind":"snapshot","seq":0,"snapshot":[]}}
-        """
-        manager.dispatchMessage(pushMessage)
-
-        #expect(receivedPush != nil)
-        #expect(receivedPush?.subscriptionId == "test-sub-1")
-        #expect(receivedPush?.kind == .snapshot)
-
-        manager.unregisterSubscriptionHandler(id: "test-sub-1")
-    }
-
     @Test @MainActor func unregisterRemovesHandler() {
         let manager = ConnectionManager.shared
         var receivedCount = 0

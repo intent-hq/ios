@@ -105,7 +105,7 @@ private struct ShareLinkForm: View {
 
 private struct ShareCreatedLink: View {
     let link: WorkspaceSharingModel.InviteLink
-    @State private var copied = false
+    @State private var copyConfirmation = CopyConfirmation()
 
     var body: some View {
         VStack(spacing: ShareLayout.itemSpacing) {
@@ -119,19 +119,15 @@ private struct ShareCreatedLink: View {
             Button {
                 UIPasteboard.general.url = link.url
                 HapticManager.notification(.success)
-                copied = true
+                copyConfirmation.show()
             } label: {
-                Text(copied ? "Copied" : "Copy Link")
+                Text(copyConfirmation.isShown ? "Copied" : "Copy Link")
                     .interFont(Constants.Typography.bodySEmphasized)
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(IntentButtonStyle(variant: .secondary))
             .accessibilityIdentifier("share-invite-copy")
-            .task(id: copied) {
-                guard copied else { return }
-                try? await Task.sleep(for: ShareLayout.copiedDuration)
-                copied = false
-            }
+            .hidesCopyConfirmation($copyConfirmation)
             ShareCaption(text: caption)
                 .accessibilityIdentifier("share-invite-summary")
         }
@@ -164,5 +160,4 @@ private enum ShareLayout {
     static let sectionSpacing: CGFloat = 20
     static let itemSpacing: CGFloat = 12
     static let initialHeight: CGFloat = 280
-    static let copiedDuration: Duration = .seconds(2)
 }

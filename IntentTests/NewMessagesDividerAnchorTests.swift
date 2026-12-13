@@ -44,13 +44,6 @@ struct NewMessagesDividerAnchorTests {
 struct NewMessagesDividerLatchedTests {
     private let ids = ["m1", "m2", "m3", "m4"]
 
-    @Test func rendersAtLatchedAnchorWhilePresent() {
-        #expect(NewMessagesDivider.resolveLatchedAnchor(
-            messageIds: ids,
-            latchedAnchorId: "m2"
-        ) == "m2")
-    }
-
     @Test func keepsLatchedAnchorEvenWhenNewest() {
         #expect(NewMessagesDivider.resolveLatchedAnchor(
             messageIds: ids,

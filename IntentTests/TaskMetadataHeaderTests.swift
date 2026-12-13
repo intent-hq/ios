@@ -60,14 +60,6 @@ struct TaskMetadataHeaderTests {
         #expect(TaskMetadataHeaderView.dependedOnBy(noteId: "target", in: notes).isEmpty)
     }
 
-    @Test func dependedOnByEmptyWhenNoEdges() {
-        let notes = [
-            makeNote(id: "target", taskStatus: "in_progress"),
-            makeNote(id: "a", taskStatus: "not_started")
-        ]
-        #expect(TaskMetadataHeaderView.dependedOnBy(noteId: "target", in: notes).isEmpty)
-    }
-
     // MARK: - Unmet-dependency highlight
 
     @Test func unmetHighlightShownForUnmetDep() {

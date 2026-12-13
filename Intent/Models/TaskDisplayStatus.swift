@@ -1,32 +1,5 @@
 import Foundation
 
-struct WorkspaceTask: Identifiable, Codable, Equatable {
-    let id: String
-    let title: String
-    let status: String
-    let updatedAt: String
-
-    var displayStatus: TaskDisplayStatus {
-        TaskDisplayStatus(wire: status)
-    }
-
-    static func parseTask(_ dict: [String: Any]) -> Self? {
-        guard let id = dict["id"] as? String,
-              let title = dict["title"] as? String,
-              let status = dict["status"] as? String,
-              let updatedAt = dict["updatedAt"] as? String else {
-            return nil
-        }
-
-        return Self(
-            id: id,
-            title: title,
-            status: status,
-            updatedAt: updatedAt
-        )
-    }
-}
-
 enum TaskDisplayStatus: Equatable {
     case blocked
     case cancelled

@@ -91,7 +91,7 @@ final class ConversationCommands {
     private(set) var markerRevision = 0
     let agentDetails: AgentDetailStore
 
-    @ObservationIgnored private let connectionManager: ConnectionManagerRouting
+    @ObservationIgnored let connectionManager: ConnectionManagerRouting
     private var lastMarkSeenSentId: String?
     private var resetGeneration = 0
 
@@ -265,26 +265,6 @@ extension ConversationCommands {
             if lastMarkSeenSentId == messageId { lastMarkSeenSentId = nil }
             AppLog.conversation.error("[ConversationStore] agent.markSeen failed: \(error)")
         }
-    }
-
-    func queueMessage(
-        agentId: String,
-        content: String,
-        imagePayload: OutgoingImagePayload,
-        filePayload: OutgoingFilePayload
-    ) async throws {
-        let generation = queueMutations.generation
-        var params: [String: Any] = ["agentId": agentId, "content": content]
-        imagePayload.apply(to: &params)
-        filePayload.apply(to: &params)
-        try imagePayload.validateRequest(method: "agent.queueMessage", params: params)
-        let result = try await connectionManager.request("agent.queueMessage", params: params)
-        guard let response = result as? [String: Any],
-              let dictionary = response["queuedMessage"] as? [String: Any],
-              let data = try? JSONSerialization.data(withJSONObject: dictionary),
-              let message = try? JSONDecoder().decode(QueuedMessage.self, from: data)
-        else { return }
-        confirmQueueMutation(.append(message), generation: generation)
     }
 
     func stop(agentId: String) async throws {

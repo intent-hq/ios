@@ -57,19 +57,13 @@ struct EventCatalogCoverageTests {
         let ignore: Set<String>
         let discriminatorValues: [String: Set<String>]
         let discriminatorExpectations: [String: DiscriminatorExpectation]
-        // swiftlint:disable:next discouraged_optional_collection
-        let classify: (String, [String: Any]?) -> EventClassification?
+        let classify: (String, [String: Any]) -> EventClassification?
     }
 
     private struct DiscriminatorExpectation {
         let values: [String: EventClassification]
         let absent: EventClassification
     }
-
-    private static let readyTasksChangedExpectation = DiscriminatorExpectation(
-        values: ["note-deleted": .refetch, "relations-changed": .ignore],
-        absent: .ignore
-    )
 
     private static let workspaceUpdatedExpectation = DiscriminatorExpectation(
         values: [
@@ -130,18 +124,6 @@ struct EventCatalogCoverageTests {
             discriminatorValues: [:],
             discriminatorExpectations: [:],
             classify: NoteStore.classify
-        ),
-        StoreTables(
-            name: "TaskStore",
-            channels: TaskStore.handledChannels,
-            refetch: TaskStore.refetchEventTypes,
-            patchInPlace: [],
-            ignore: TaskStore.ignoredEventTypes,
-            discriminatorValues: [
-                "task:ready-tasks-changed": Set(TaskStore.readyTasksChangedReasonClassification.keys)
-            ],
-            discriminatorExpectations: ["task:ready-tasks-changed": readyTasksChangedExpectation],
-            classify: TaskStore.classify
         ),
         StoreTables(
             name: "WorkspaceStore",
@@ -291,7 +273,7 @@ extension EventCatalogCoverageTests {
             #expect(!types.isEmpty, "\(store.name): no catalog types on \(store.channels)")
             for type in types {
                 #expect(
-                    store.classify(type, nil) != nil,
+                    store.classify(type, [:]) != nil,
                     "\(store.name) does not classify \(type)"
                 )
             }
@@ -334,13 +316,13 @@ extension EventCatalogCoverageTests {
     @Test func tableEntriesClassifyAsTheirTable() {
         for store in Self.stores {
             for type in store.refetch {
-                #expect(store.classify(type, nil) == .refetch, "\(store.name): \(type)")
+                #expect(store.classify(type, [:]) == .refetch, "\(store.name): \(type)")
             }
             for type in store.patchInPlace {
-                #expect(store.classify(type, nil) == .patchInPlace, "\(store.name): \(type)")
+                #expect(store.classify(type, [:]) == .patchInPlace, "\(store.name): \(type)")
             }
             for type in store.ignore {
-                #expect(store.classify(type, nil) == .ignore, "\(store.name): \(type)")
+                #expect(store.classify(type, [:]) == .ignore, "\(store.name): \(type)")
             }
         }
     }
@@ -349,7 +331,7 @@ extension EventCatalogCoverageTests {
         for store in Self.stores {
             let offChannel = Self.golden.types.filter { type in !store.channels.contains { type.hasPrefix($0) } }
             for type in offChannel {
-                #expect(store.classify(type, nil) == nil, "\(store.name) classifies off-channel \(type)")
+                #expect(store.classify(type, [:]) == nil, "\(store.name) classifies off-channel \(type)")
             }
         }
     }

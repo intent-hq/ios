@@ -151,9 +151,8 @@ struct ProviderModelStepView: View {
         ModelPicker(
             models: models,
             selectedModel: $selectedModel,
-            daemonDefaultLabel: SpecialistInfo.daemonDefaultLabel(
-                for: selectedSpecialist,
-                providerId: selectedProvider?.id
+            daemonDefaultLabel: CreationSelectionPolicy.defaultModelLabel(
+                provider: selectedProvider, specialist: selectedSpecialist, models: models
             )
         )
         .listRowBackground(Theme.card(for: colorScheme))

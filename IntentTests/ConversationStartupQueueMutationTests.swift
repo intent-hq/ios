@@ -4,7 +4,7 @@ import Testing
 
 @MainActor
 struct ConversationStartupQueueMutationTests {
-    nonisolated private static let actions = ["append", "edit", "remove", "send-now", "send-queued"]
+    nonisolated private static let actions = ["edit", "remove", "send-now", "send-queued"]
 
     @Test(arguments: Self.actions, [false, true])
     func olderBufferedQueuePreservesOnlySuccessfulLocalActions(action: String, fails: Bool) async throws {
@@ -51,12 +51,12 @@ struct ConversationStartupQueueMutationTests {
     @Test func bufferedSnapshotsBetweenLocalActionsRetainTheirOwnChronology() async throws {
         let fixture = ConversationStartupFixture()
         let model = fixture.makeViewModel()
-        configure(fixture, action: "append")
+        configure(fixture, action: "send-queued")
         let load = Task { await model.load() }
         defer { load.cancel(); fixture.stop() }
         try await waitForSeed(fixture, model)
         queueEvent(fixture, rows: [row("existing"), row("unrelated")])
-        await perform("append", model.store)
+        await perform("send-queued", model.store)
         queueEvent(fixture, rows: [row("existing", content: "remote edit"), row("unrelated"), row("new", content: "remote append")])
         fixture.connection.responseMap["agent.editQueuedMessage"] = [:]
         try await model.store.editQueuedMessage(agentId: ConversationStartupFixture.parentId, messageId: "new", content: "local edit")
@@ -98,7 +98,7 @@ struct ConversationStartupQueueMutationTests {
     @Test func aLaterProcessingEventStillRemovesALocallyAcknowledgedAppendDuringARead() async throws {
         let fixture = ConversationStartupFixture()
         let model = fixture.makeViewModel()
-        configure(fixture, action: "append")
+        configure(fixture, action: "send-queued")
         let load = Task { await model.load() }
         defer { load.cancel(); fixture.stop() }
         try await waitForSeed(fixture, model)
@@ -107,7 +107,8 @@ struct ConversationStartupQueueMutationTests {
         let refresh = Task { await model.store.fetchQueue(agentId: ConversationStartupFixture.parentId) }
         defer { refresh.cancel() }
         try await fixture.connection.waitForPendingRequests("agent.getQueue")
-        await perform("append", model.store)
+        await perform("send-queued", model.store)
+        #expect(model.store.queuedMessages.contains { $0.id == "new" })
         fixture.connection.deliverEvent(method: "event", params: [
             "type": "agent:queue:processing", "workspaceId": ConversationStartupFixture.workspaceId,
             "data": ["agentId": ConversationStartupFixture.parentId, "messageId": "new"]
@@ -118,7 +119,7 @@ struct ConversationStartupQueueMutationTests {
         await refresh.value
         await load.value
         #expect(model.store.queuedMessages.map(\.id) == ["existing", "from-seed"])
-        assertTraffic(fixture.connection, action: "append", queueReads: 2)
+        assertTraffic(fixture.connection, action: "send-queued", queueReads: 2)
     }
 
     @Test(arguments: [false, true])
@@ -126,35 +127,35 @@ struct ConversationStartupQueueMutationTests {
         let fixture = ConversationStartupFixture()
         let first = fixture.makeViewModel()
         let second = fixture.makeViewModel()
-        configure(fixture, action: "append")
+        configure(fixture, action: "send-queued")
         let firstLoad = Task { await first.load() }
         let secondLoad = Task { await second.load() }
         defer { firstLoad.cancel(); secondLoad.cancel(); fixture.stop() }
         try await waitForSeed(fixture, first)
         try await waitUntil("both windows own the same conversation") { second.store.consumers.count == 2 }
         queueEvent(fixture, rows: [row("existing"), row("unrelated")])
-        if acknowledgeAfterClose { fixture.connection.pendingMethods.insert("agent.queueMessage") }
-        let action = Task { await perform("append", first.store) }
+        if acknowledgeAfterClose { fixture.connection.pendingMethods.insert("agent.sendMessage") }
+        let action = Task { await perform("send-queued", first.store) }
         defer { action.cancel() }
-        if acknowledgeAfterClose { try await fixture.connection.waitForPendingRequests("agent.queueMessage") } else { await action.value }
+        if acknowledgeAfterClose { try await fixture.connection.waitForPendingRequests("agent.sendMessage") } else { await action.value }
         let registration = try #require(second.store.liveTranscript.chatSubscriptionId)
         firstLoad.cancel()
         first.teardownLiveStores()
         #expect(fixture.connection.hasSubscriptionHandler(id: registration))
         if acknowledgeAfterClose {
-            fixture.connection.resolvePending("agent.queueMessage", with: reply("append"))
+            fixture.connection.resolvePending("agent.sendMessage", with: reply("send-queued"))
             action.cancel()
         }
         await action.value
         fixture.connection.resolvePending("agent.get", with: ["agent": fixture.agent(ConversationStartupFixture.parentId)])
         await firstLoad.value
         await secondLoad.value
-        assertQueue(second.store, action: "append", fails: false, includesRemote: true)
+        assertQueue(second.store, action: "send-queued", fails: false, includesRemote: true)
         second.teardownLiveStores()
         try await waitUntil("last window releases its channel once") { fixture.connection.traffic().calls("chat.unsubscribe").first?.completed != nil }
         #expect(fixture.connection.paramsForMethod("chat.unsubscribe").compactMap { $0["subscriptionId"] as? String } == [registration])
         #expect(!fixture.connection.hasSubscriptionHandler(id: registration))
-        try await assertReleasedTraffic(fixture.connection, action: "append", openings: 1)
+        try await assertReleasedTraffic(fixture.connection, action: "send-queued", openings: 1)
     }
 
     @Test(arguments: [false, true], Self.actions)
@@ -264,7 +265,6 @@ extension ConversationStartupQueueMutationTests {
     ) async {
         do {
             switch action {
-            case "append": try await store.queueMessage(agentId: ConversationStartupFixture.parentId, content: "local")
             case "edit": try await store.editQueuedMessage(agentId: ConversationStartupFixture.parentId, messageId: "existing", content: "local")
             case "remove": try await store.removeQueuedMessage(agentId: ConversationStartupFixture.parentId, messageId: "existing")
             case "send-now":
@@ -280,7 +280,7 @@ extension ConversationStartupQueueMutationTests {
         var ids = ["existing"]
         if includesRemote { ids.append("unrelated") }
         if !fails {
-            if action == "append" || action == "send-queued" { ids.append("new") }
+            if action == "send-queued" { ids.append("new") }
             if action == "remove" || action == "send-now" { ids.removeAll { $0 == "existing" } }
         }
         #expect(store.queuedMessages.map(\.id) == ids)
@@ -289,7 +289,6 @@ extension ConversationStartupQueueMutationTests {
 
     private func method(_ action: String) -> String {
         switch action {
-        case "append": "agent.queueMessage"
         case "edit": "agent.editQueuedMessage"
         case "remove": "agent.removeQueuedMessage"
         case "send-now": "agent.sendQueuedMessageNow"
@@ -299,7 +298,6 @@ extension ConversationStartupQueueMutationTests {
 
     private func reply(_ action: String) -> [String: Any] {
         switch action {
-        case "append": ["queuedMessage": row("new", content: "local")]
         case "send-queued": ["success": true, "queued": true, "queuedMessage": row("new", content: "local")]
         default: [:]
         }

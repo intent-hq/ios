@@ -63,6 +63,51 @@ enum CreationSelectionPolicy {
         return models.first { $0.id == current.id && $0.provider == current.provider }
     }
 
+    static func providerDefaultModel(
+        provider: ProviderInfo?, specialist: SpecialistInfo?, models: [ModelInfo]
+    ) -> ModelInfo? {
+        guard let provider else { return nil }
+        let providerModels = models.filter { $0.provider == provider.id }
+        if let resolved = specialist?.resolvedModel, specialist?.resolvedProvider == provider.id,
+           let model = providerModels.first(where: { $0.id == resolved }) {
+            return model
+        }
+        return providerModels.first(where: \.isDefault)
+    }
+
+    static func offersProviderDefault(
+        provider: ProviderInfo?, specialist: SpecialistInfo?, models: [ModelInfo]
+    ) -> Bool {
+        providerDefaultModel(provider: provider, specialist: specialist, models: models) != nil
+            || !models.contains { $0.provider == provider?.id }
+    }
+
+    static func defaultModelLabel(
+        provider: ProviderInfo?, specialist: SpecialistInfo?, models: [ModelInfo]
+    ) -> String? {
+        if let model = providerDefaultModel(provider: provider, specialist: specialist, models: models) {
+            return "Default (\(model.name))"
+        }
+        guard !models.contains(where: { $0.provider == provider?.id }) else { return nil }
+        return SpecialistInfo.daemonDefaultLabel(for: specialist, providerId: provider?.id)
+    }
+
+    static func initialModel(
+        current: ModelInfo?, provider: ProviderInfo?, specialist: SpecialistInfo?, models: [ModelInfo]
+    ) -> ModelInfo? {
+        if let current = reconciledModel(current: current, models: models) { return current }
+        guard !offersProviderDefault(provider: provider, specialist: specialist, models: models) else { return nil }
+        return models.first { $0.provider == provider?.id }
+    }
+
+    static func submittedModel(
+        selected: ModelInfo?, provider: ProviderInfo?, specialist: SpecialistInfo?, models: [ModelInfo]
+    ) -> ModelInfo? {
+        if let selected { return selected }
+        return providerDefaultModel(provider: provider, specialist: specialist, models: models)
+            ?? models.first { $0.provider == provider?.id }
+    }
+
     static func workspaceReasoningLevels(
         provider: ProviderInfo?, model: ModelInfo?, models: [ModelInfo]
     ) -> [String] {

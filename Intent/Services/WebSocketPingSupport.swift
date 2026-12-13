@@ -1,4 +1,5 @@
 import Foundation
+import Network
 import os
 
 nonisolated enum WebSocketPingSupport {
@@ -21,7 +22,12 @@ nonisolated enum WebSocketPingSupport {
         if error is CancellationError {
             return error
         }
-        return WebSocketTransportError.failed(host: host, message: error.localizedDescription)
+        guard error is NWError else {
+            return WebSocketTransportError.failed(host: host, message: String(describing: error))
+        }
+        return WebSocketTransportError.failed(
+            host: host, message: String(describing: error), diagnosticFailure: TransportDiagnosticFailure.classify(error)
+        )
     }
 
     static func takePending(_ pending: PendingPing) -> CheckedContinuation<Void, Error>? {

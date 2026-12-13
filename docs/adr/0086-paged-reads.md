@@ -24,11 +24,9 @@ Applies to: `PagedReads` constants
 1. `maxPages` (1000) is a hard stop for any walk, so a misbehaving daemon
    cannot loop forever.
 2. Page sizes are the daemon maximums: `notePageLimit` 500 (`note.list`,
-   `note.subscribe`), `commentPageLimit` 500 threads (`comment.list`,
-   `comment.subscribe`), `workspacePageLimit` 200 (`workspace.list` one-shot
+   `note.subscribe`), `workspacePageLimit` 200 (`workspace.list` one-shot
    reads), `agentPageLimit` 200 (`agent.list`), `queuePageLimit` 200
-   (`agent.getQueue`), `taskPageLimit` 1000 (`task.list` snapshot
-   continuations).
+   (`agent.getQueue`).
 3. `pageAttempts` (3) is the number of tries per continuation page before the
    walk gives up. `pageRetryBase` (250 ms) is the first retry delay and doubles
    per attempt. `retryDelay(attempt:)` takes a 1-based attempt.
