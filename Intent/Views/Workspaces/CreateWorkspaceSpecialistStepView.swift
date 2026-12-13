@@ -171,7 +171,9 @@ struct CreateWorkspaceSpecialistStepView: View {
                 selectedProvider: selectedProvider,
                 models: models,
                 selectedModel: $selectedModel,
-                daemonDefaultLabel: SpecialistInfo.daemonDefaultLabel(for: selectedSpecialist, providerId: selectedProvider?.id),
+                daemonDefaultLabel: CreationSelectionPolicy.defaultModelLabel(
+                    provider: selectedProvider, specialist: selectedSpecialist, models: models
+                ),
                 reasoningLevels: reasoningLevels,
                 selectedReasoningEffort: $selectedReasoningEffort,
                 onSelectProvider: onSelectProvider,

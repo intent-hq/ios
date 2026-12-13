@@ -84,12 +84,16 @@ struct SpecialistPickerView: View {
         }
         .onChange(of: models) { _, models in
             guard !providerOptions.isLoading else { return }
-            selectedModel = CreationSelectionPolicy.reconciledModel(current: selectedModel, models: models)
+            selectedModel = CreationSelectionPolicy.initialModel(
+                current: selectedModel, provider: selectedProvider, specialist: selectedSpecialist, models: models
+            )
         }
         .onChange(of: selectedProvider?.id) { _, _ in
             guard catalogIsVisible else { return }
             optionsStore.selectModelProvider(selectedProvider?.id, consumer: catalogConsumer)
-            selectedModel = nil
+            selectedModel = CreationSelectionPolicy.initialModel(
+                current: nil, provider: selectedProvider, specialist: selectedSpecialist, models: models
+            )
             if let provider = selectedProvider, providers.contains(provider), provider.isSelectable {
                 Task { await loadModels(for: provider) }
             }
@@ -226,6 +230,15 @@ struct SpecialistPickerView: View {
         agentName = specialist.name
     }
 
+    private func submittedModel(for specialist: SpecialistInfo) -> ModelInfo? {
+        CreationSelectionPolicy.submittedModel(
+            selected: CreationSelectionPolicy.reconciledModel(current: selectedModel, models: models),
+            provider: selectedProvider,
+            specialist: specialist,
+            models: models
+        )
+    }
+
     private func createSelectedAgent() {
         if let specialist = selectedSpecialist {
             createAgentWithSpecialist(specialist)
@@ -244,7 +257,7 @@ struct SpecialistPickerView: View {
             do {
                 let selection = Self.buildCreateAgentSelection(
                     provider: selectedProvider,
-                    model: CreationSelectionPolicy.reconciledModel(current: selectedModel, models: models)
+                    model: submittedModel(for: specialist)
                 )
                 let agent = try await agentStore.createAgent(
                     workspaceId: workspaceId,
