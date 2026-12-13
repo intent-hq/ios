@@ -26,6 +26,7 @@ final class TranscriptDisclosureState {
         case toolInput(String)
         case thinking(String)
         case group(String)
+        case turnFold
     }
 
     var values: [DisclosureKey: Bool] = [:]

@@ -477,6 +477,7 @@ $(SRCROOT)/Intent/Presentation/SuggestedPrompts.swift
 $(SRCROOT)/Intent/Presentation/ToolClassifier+Classification.swift
 $(SRCROOT)/Intent/Presentation/ToolClassifier.swift
 $(SRCROOT)/Intent/Presentation/TranscriptDisclosureState.swift
+$(SRCROOT)/Intent/Presentation/TurnFold.swift
 $(SRCROOT)/Intent/Presentation/WatcherMessagePresentation.swift
 $(SRCROOT)/Intent/Presentation/WorkspaceAgentSelection.swift
 $(SRCROOT)/Intent/Presentation/WorkspaceChromePresentation.swift
@@ -875,6 +876,7 @@ $(SRCROOT)/Intent/Views/Conversation/Transcript/MessageCopyContextMenu.swift
 $(SRCROOT)/Intent/Views/Conversation/Transcript/MessageView.swift
 $(SRCROOT)/Intent/Views/Conversation/Transcript/ResponseGroupView.swift
 $(SRCROOT)/Intent/Views/Conversation/Transcript/ToolCallView.swift
+$(SRCROOT)/Intent/Views/Conversation/Transcript/TurnFoldRow.swift
 $(SRCROOT)/Intent/Views/Conversation/Transcript/UserMessageView.swift
 $(SRCROOT)/Intent/Views/Conversation/Transcript/WorkspaceConversationHeader.swift
 $(SRCROOT)/Intent/Views/Conversation/Transcript/WorkspaceTranscriptDesign.swift

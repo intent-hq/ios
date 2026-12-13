@@ -155,10 +155,18 @@ struct ResponseGroupBody: View, Equatable {
                     .scaledToFit()
                     .frame(width: Design.toolIconSize, height: Design.toolIconSize)
                     .accessibilityHidden(true)
-                Text(group.activity?.label ?? group.name)
-                    .interFont(Constants.Typography.bodyS)
-                    .tracking(Design.Typography.bodyTracking)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: Layout.headerSpacing) {
+                    Text(group.activity?.label ?? group.name)
+                        .layoutPriority(1)
+                    if let previewText {
+                        Text(previewText)
+                            .foregroundStyle(Design.Palette.secondaryForeground(for: colorScheme, contrast: contrast))
+                    }
+                }
+                .interFont(Constants.Typography.bodyS)
+                .tracking(Design.Typography.bodyTracking)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 if group.activity == nil, group.toolCallCount > 0 {
                     Text("\(group.toolCallCount)")
                         .interFont(Constants.Typography.bodyXS)
@@ -181,6 +189,14 @@ struct ResponseGroupBody: View, Equatable {
                 Text(group.name)
                     .interFont(Constants.Typography.bodyXS.withFace(.semibold))
                     .foregroundStyle(Theme.foreground(for: colorScheme))
+                    .lineLimit(1)
+                    .layoutPriority(1)
+                if let previewText {
+                    Text(previewText)
+                        .interFont(Constants.Typography.bodyXS)
+                        .foregroundStyle(Theme.mutedForeground(for: colorScheme))
+                        .lineLimit(1)
+                }
                 if group.toolCallCount > 0 {
                     Text("\(group.toolCallCount)")
                         .interFont(Constants.Typography.subtextXXS.withFace(.bold))
@@ -200,6 +216,15 @@ struct ResponseGroupBody: View, Equatable {
             }
             .padding(.vertical, Layout.headerVerticalPadding)
         }
+    }
+
+    private var previewText: String? {
+        guard group.activity == nil, !isExpanded else { return nil }
+        return group.children.lazy
+            .filter { $0.type == .text }
+            .compactMap { $0.resolvedText?.split(whereSeparator: \.isNewline).first }
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .first { !$0.isEmpty }
     }
 
     private var collapsedHeaderOpacity: Double {

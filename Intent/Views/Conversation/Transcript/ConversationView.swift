@@ -3,6 +3,7 @@ import UIKit
 
 extension EnvironmentValues {
     @Entry var collapseToolActivity = true
+    @Entry var collapseIntermediateOutput = true
 }
 
 struct ConversationView: View {
@@ -71,6 +72,7 @@ private struct ConversationViewContent: View {
     var assistantStore: AssistantStore?
     var onShowAssistantHistory: (() -> Void)?
     @AppStorage("conversation.collapseToolActivity") private var collapseToolActivity = true
+    @AppStorage("conversation.collapseIntermediateOutput") private var collapseIntermediateOutput = true
     @Environment(AppCoordinator.self) private var coordinator
     @Environment(BackendSession.self) private var session
     @Environment(\.colorScheme) var colorScheme
@@ -317,6 +319,7 @@ private extension ConversationViewContent {
             answeringWorkspaceQuestions: $answeringWorkspaceQuestions
         ) { agentPresentation.present(.demoCover) }
             .environment(\.collapseToolActivity, collapseToolActivity)
+            .environment(\.collapseIntermediateOutput, collapseIntermediateOutput)
     }
 
     private var dismissQuestionsErrorPresented: Binding<Bool> {
@@ -403,6 +406,8 @@ private extension ConversationViewContent {
             condensedTimelineMenuToggle
             Toggle("Collapse tool activity", isOn: $collapseToolActivity)
                 .accessibilityIdentifier("conversation.actions.collapseToolActivity")
+            Toggle("Collapse intermediate output", isOn: $collapseIntermediateOutput)
+                .accessibilityIdentifier("conversation.actions.collapseIntermediateOutput")
             Divider()
             Button(role: .destructive) {
                 handleAgentAction(.delete)

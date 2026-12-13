@@ -14,6 +14,8 @@ struct AssistantMessageView: View {
     var onHydrateBlock: ((_ blockId: String) -> Void)?
 
     private let renderBlocks: [RenderBlock]
+    private let turnFold: TurnFold?
+    private var disclosure = TranscriptDisclosure()
     private let toolResults: [String: ContentBlock]
     private let copyText: String
     private let hasStrippedPrompts: Bool
@@ -25,6 +27,7 @@ struct AssistantMessageView: View {
         onNavigateToNote: ((_ noteId: String, _ workspaceId: String, _ noteTitle: String) -> Void)?,
         hydratingBlockIds: Set<String>,
         collapseToolActivity: Bool = true,
+        collapseIntermediateOutput: Bool = false,
         onLayoutChange: (() -> Void)? = nil,
         onHydrateBlock: ((_ blockId: String) -> Void)?
     ) {
@@ -43,6 +46,9 @@ struct AssistantMessageView: View {
             isStreaming: message.isStreaming,
             collapseToolActivity: collapseToolActivity
         )
+        self.turnFold = collapseIntermediateOutput
+            ? TurnFold.derive(renderBlocks, isStreaming: message.isStreaming, metadata: message.metadata)
+            : nil
         self.toolResults = MessageBlockPartitioning.pairToolResults(blocks)
         self.copyText = MessageBlockPartitioning.assistantCopyText(from: blocks)
     }
@@ -67,7 +73,12 @@ struct AssistantMessageView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(renderBlocks.enumerated()), id: \.element.id) { index, renderBlock in
+            if let turnFold {
+                TurnFoldRow(fold: turnFold, isExpanded: isFoldExpanded, onLayoutChange: onLayoutChange)
+            }
+            ForEach(visibleRows, id: \.block.id) { row in
+                let index = row.index
+                let renderBlock = row.block
                 Group {
                     switch renderBlock {
                     case .contentBlock(let block):
@@ -94,7 +105,7 @@ struct AssistantMessageView: View {
                         )
                     }
                 }
-                .padding(.top, blockSpacing(at: index))
+                .padding(.top, row.spacing)
             }
             .id(hasStrippedPrompts)
         }
@@ -110,12 +121,33 @@ struct AssistantMessageView: View {
         ))
     }
 
-    private func blockSpacing(at index: Int) -> CGFloat {
-        guard index > 0 else { return 0 }
-        if workspaceDesign, renderBlocks[index - 1].isToolActivity, renderBlocks[index].isToolActivity {
-            return 0
+    private var isFoldExpanded: Binding<Bool> {
+        disclosure.binding(for: .turnFold)
+    }
+
+    private struct VisibleRow {
+        let index: Int
+        let block: RenderBlock
+        let spacing: CGFloat
+    }
+
+    private var visibleRows: [VisibleRow] {
+        let hidden = isFoldExpanded.wrappedValue ? [] : turnFold?.hidden ?? []
+        var previous: RenderBlock?
+        var rows: [VisibleRow] = []
+        for (index, block) in renderBlocks.enumerated() where !hidden.contains(index) {
+            let leadsAfterFold = previous == nil && turnFold != nil
+            rows.append(VisibleRow(index: index, block: block, spacing: spacing(after: previous, before: block, leadsAfterFold: leadsAfterFold)))
+            previous = block
         }
-        return workspaceDesign ? Constants.Conversation.Design.Transcript.toolRowSpacing : Layout.contentSpacing
+        return rows
+    }
+
+    private func spacing(after previous: RenderBlock?, before block: RenderBlock, leadsAfterFold: Bool) -> CGFloat {
+        let regular = workspaceDesign ? Constants.Conversation.Design.Transcript.toolRowSpacing : Layout.contentSpacing
+        guard let previous else { return leadsAfterFold ? regular : 0 }
+        if workspaceDesign, previous.isToolActivity, block.isToolActivity { return 0 }
+        return regular
     }
 
     private func isTrailing(at index: Int) -> Bool {
