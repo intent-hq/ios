@@ -9,10 +9,13 @@ nonisolated struct SubscriptionPush: @unchecked Sendable {
     let delta: DeltaPayload?
     let snapshotMeta: [String: Any]? // swiftlint:disable:this discouraged_optional_collection
     let snapshotMessages: [ConversationMessage]? // swiftlint:disable:this discouraged_optional_collection
+    let condensedSnapshot: CondensedTimelineSnapshot?
+    let timelineDelta: CondensedTimelineDelta?
 
     enum Kind {
-        case snapshot
         case delta
+        case snapshot
+        case timelineDelta
     }
 
     struct ChatBlockEntity {
@@ -128,7 +131,9 @@ nonisolated struct SubscriptionPush: @unchecked Sendable {
         delta: DeltaPayload?,
         snapshotMeta: [String: Any]? = nil, // swiftlint:disable:this discouraged_optional_collection
         snapshotMessages: [ConversationMessage]? = nil, // swiftlint:disable:this discouraged_optional_collection
-        nextToken: String? = nil
+        nextToken: String? = nil,
+        condensedSnapshot: CondensedTimelineSnapshot? = nil,
+        timelineDelta: CondensedTimelineDelta? = nil
     ) {
         self.subscriptionId = subscriptionId
         self.kind = kind
@@ -138,6 +143,8 @@ nonisolated struct SubscriptionPush: @unchecked Sendable {
         self.delta = delta
         self.snapshotMeta = snapshotMeta
         self.snapshotMessages = snapshotMessages
+        self.condensedSnapshot = condensedSnapshot
+        self.timelineDelta = timelineDelta
     }
 
     init(subscriptionId: String, seq: Int, snapshot: [[String: Any]], nextToken: String? = nil) {
@@ -189,6 +196,18 @@ nonisolated struct SubscriptionPush: @unchecked Sendable {
         if dict["kind"] as? String == "snapshot" {
             return parseSnapshot(dict: dict, subscriptionId: subscriptionId, seq: seq)
         }
+        if dict["kind"] as? String == "timeline_delta",
+           let timelineDeltaDict = dict["timelineDelta"] as? [String: Any],
+           let parsedDelta = CondensedTimelineParser.parseTimelineDelta(timelineDeltaDict) {
+            return Self(
+                subscriptionId: subscriptionId,
+                kind: .timelineDelta,
+                seq: seq,
+                snapshot: nil,
+                delta: nil,
+                timelineDelta: parsedDelta
+            )
+        }
         guard dict["kind"] as? String == "delta",
               let deltaDict = dict["delta"] as? [String: Any] else {
             return nil
@@ -227,8 +246,25 @@ nonisolated struct SubscriptionPush: @unchecked Sendable {
                 nextToken: token?.isEmpty == false ? token : nil
             )
         }
-        guard let snapshotObject = dict["snapshot"] as? [String: Any],
-              let messages = snapshotObject["messages"] as? [[String: Any]] else {
+        guard let snapshotObject = dict["snapshot"] as? [String: Any] else {
+            return nil
+        }
+        if snapshotObject["timeline"] as? String == "condensed",
+           let condensed = CondensedTimelineParser.parseSnapshot(snapshotObject) {
+            var metadata = snapshotObject
+            metadata.removeValue(forKey: "items")
+            return Self(
+                subscriptionId: subscriptionId,
+                kind: .snapshot,
+                seq: seq,
+                snapshot: [],
+                delta: nil,
+                snapshotMeta: metadata,
+                snapshotMessages: condensed.items.flatMap(\.allMessages),
+                condensedSnapshot: condensed
+            )
+        }
+        guard let messages = snapshotObject["messages"] as? [[String: Any]] else {
             return nil
         }
         var metadata = snapshotObject

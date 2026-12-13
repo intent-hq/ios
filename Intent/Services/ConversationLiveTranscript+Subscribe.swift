@@ -16,7 +16,7 @@ extension ConversationLiveTranscript {
         return subscriptionLoadingStage
     }
 
-    private var loadFailureIsReachable: Bool { isLoading && messages.isEmpty }
+    private var loadFailureIsReachable: Bool { isLoading && !hasTranscriptContent }
 
     func retryNow() async {
         guard agentId != nil, !Task.isCancelled else { return }
@@ -37,7 +37,7 @@ extension ConversationLiveTranscript {
         subscriptionAttempt += 1
         subscriptionLoadingStage = subscriptionAttempt > 1 ? .retrying(attempt: subscriptionAttempt) : .requesting
         snapshotPending = true
-        if messages.isEmpty {
+        if !hasTranscriptContent {
             isLoading = true
         }
         let interval = ConversationTrace.begin("ChatSubscribe", "\(traceContext) attempt=\(subscriptionAttempt)")
@@ -61,12 +61,19 @@ extension ConversationLiveTranscript {
     }
 
     private func requestSubscription(agentId: String, generation: Int) async throws -> Any {
+        let isCondensed = shouldSubscribeCondensed
         var params: [String: Any] = [
             "agentId": agentId,
             "replaceGroup": "ios-chat-\(agentId)",
             "projection": "slim",
-            "limit": Self.initialHistoryMessageLimit
+            "limit": isCondensed ? Self.initialCondensedItemLimit : Self.initialHistoryMessageLimit
         ]
+        if isCondensed {
+            params["timeline"] = "condensed"
+            if let latestSeq = condensed.latestSettledEndSeq, !condensed.items.isEmpty {
+                params["sinceSeq"] = latestSeq
+            }
+        }
         if !useFullDeltaEncoding { params["deltaEncoding"] = "incremental" }
         do {
             return try await sendSubscriptionRequest(params, generation: generation)
@@ -102,6 +109,7 @@ extension ConversationLiveTranscript {
         return result
     }
 
+    private static let initialCondensedItemLimit = 20
     private static let initialHistoryMessageLimit = 50
     private static let invalidParametersCode = -32_602
 

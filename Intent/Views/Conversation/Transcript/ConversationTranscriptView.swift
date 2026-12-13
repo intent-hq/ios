@@ -94,7 +94,7 @@ private extension ConversationTranscriptView {
         dividerAnchorId: String?
     ) -> some View {
         transcriptScrollBase(proxy: proxy, dividerAnchorId: dividerAnchorId)
-            .onChange(of: viewModel.filteredMessages.map(\.id)) { oldIDs, newIDs in
+            .onChange(of: viewModel.transcriptRowIDs) { oldIDs, newIDs in
                 handleMessageCountChange(from: oldIDs, to: newIDs, proxy: proxy)
             }
             .onChange(of: viewModel.isStreaming) { _, isStreaming in

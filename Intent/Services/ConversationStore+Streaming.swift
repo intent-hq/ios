@@ -277,7 +277,7 @@ extension ConversationStore {
             response: Constants.Conversation.Sending.messageAppendSpringResponse,
             dampingFraction: Constants.Conversation.Sending.messageAppendSpringDamping
         )) {
-            messages.append(userMessage)
+            liveTranscript.appendOptimisticMessage(userMessage)
         }
     }
 }

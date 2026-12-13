@@ -11,7 +11,7 @@ extension ConversationTranscriptView {
             .font(.footnote)
             .frame(maxWidth: .infinity)
             .accessibilityIdentifier("transcript.historyRetry")
-        } else if !viewModel.hasOlderMessages, !viewModel.isLoading, !viewModel.filteredMessages.isEmpty {
+        } else if !viewModel.hasOlderMessages, !viewModel.isLoading, viewModel.hasTranscriptContent {
             Text("Beginning of conversation")
                 .font(.footnote)
                 .foregroundStyle(.secondary)

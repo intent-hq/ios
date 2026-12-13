@@ -133,6 +133,10 @@ CAPTURES = {
             "inline-visual-light", "inline-visual-light-after-slider",
             "inline-visual-dark", "inline-visual-dark-after-slider",
         ),
+        "testNoteInlineVisualRendersInteractiveHTMLInBothAppearances": (
+            "note-inline-visual-light", "note-inline-visual-light-after-slider",
+            "note-inline-visual-dark", "note-inline-visual-dark-after-slider",
+        ),
     },
     "ConversationToolActivityUITests": {
         "testIPadClaudeToolTitlesKeepExpandedDetails": (

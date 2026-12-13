@@ -88,7 +88,10 @@ import SwiftUI
     @ObservationIgnored let watchedAgentCoordinator: ConversationWatchedAgents
     var agentId: String? {
         didSet {
-            if agentId != oldValue { liveTranscript.resetOlderHistory() }
+            if agentId != oldValue {
+                liveTranscript.condensed.resetData()
+                liveTranscript.resetOlderHistory()
+            }
         }
     }
     var workspaceId: String?

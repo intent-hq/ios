@@ -105,6 +105,9 @@ struct CreateWorkspaceView: View {
         .onChange(of: models) { _, models in
             form.agentSelection.reconcileModels(models)
         }
+        .onChange(of: form.agentSelection.specialist) { _, _ in
+            form.agentSelection.reconcileModels(models)
+        }
         .onChange(of: reasoningLevels) { _, _ in
             form.agentSelection.reconcileReasoning(effortLevels: reasoningLevels)
         }
@@ -360,7 +363,7 @@ extension CreateWorkspaceView {
                 initialAgent: InitialAgentInput(
                     specialist: form.agentSelection.specialist,
                     provider: form.agentSelection.provider,
-                    model: form.agentSelection.model,
+                    model: form.agentSelection.submittedModel(models: models),
                     message: form.messageText,
                     reasoningEffort: validatedReasoningEffort,
                     imageBlocks: form.images.images.map(\.block)
