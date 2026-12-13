@@ -47,7 +47,7 @@ struct GitHubRepoPickerView: View {
                 CreateWorkspaceNavigationButton(control: .close, identifier: "creation.close", onAction: onClose)
             },
             content: {
-                CreateWorkspaceSearchResults { content }
+                content
             }
         )
         .task {

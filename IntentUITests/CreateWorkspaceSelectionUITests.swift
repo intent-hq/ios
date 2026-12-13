@@ -7,7 +7,7 @@ nonisolated final class CreateWorkspaceSelectionUITests: XCTestCase {
     func testRepositorySelectionSearchAndClose() {
         continueAfterFailure = false
         let app = XCUIApplication.intent()
-        app.launchArguments = ["--demo-data"]
+        app.launchArguments = ["--demo-data", "--demo-recent-repos"]
         app.launchArguments += ["-appThemePreference", ProcessInfo.processInfo.environment["INTENT_UITEST_APPEARANCE"] ?? "light"]
         app.launch()
         app.openHomeAction("workspace")
@@ -16,7 +16,6 @@ nonisolated final class CreateWorkspaceSelectionUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Next"].exists)
         let repository = app.buttons["creation.repository.nova-labs/console"]
         XCTAssertTrue(repository.appears(timeout: Self.elementTimeout))
-        attachEvidence(in: app, name: "repository-picker")
         repository.tap()
         checkBranchStep(in: app, repository: "nova-labs/console")
         app.buttons["creation.branch.feature/docs"].tap()
@@ -45,13 +44,14 @@ nonisolated final class CreateWorkspaceSelectionUITests: XCTestCase {
         let search = app.textFields["creation.repositorySearch.field"]
         XCTAssertFalse(search.exists)
         let initialRowY = previous.frame.minY
+        attachEvidence(in: app, name: "repository-picker")
         app.buttons["creation.repositorySearch.open"].tap()
         XCTAssertTrue(search.appears(timeout: Self.elementTimeout))
         XCTAssertTrue(app.keyboards.firstMatch.appears(timeout: Self.elementTimeout))
         XCTAssertFalse(app.buttons["creation.close"].exists)
         XCTAssertFalse(app.buttons["Next"].exists)
         attachEvidence(in: app, name: "repository-search-opened")
-        XCTAssertLessThan(previous.frame.minY, initialRowY)
+        XCTAssertEqual(previous.frame.minY, initialRowY, accuracy: 1)
         XCTAssertTrue(previous.isHittable)
         search.typeText("docs")
         let docs = app.buttons["creation.repository.nova-labs/docs"]

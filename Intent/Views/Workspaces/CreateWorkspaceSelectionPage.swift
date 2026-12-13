@@ -22,7 +22,7 @@ struct CreateWorkspaceSelectionPage<HeadingAction: View, LeadingAction: View, Co
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isSearching = false
     @State private var viewportHeight: CGFloat = 0
-    @State private var searchScrollOffset: CGFloat = 0
+    @State private var searchScrollOffset: CGFloat?
     @State private var scrollPosition = ScrollPosition(edge: .top)
     @FocusState private var searchFocused: Bool
 
@@ -91,26 +91,31 @@ struct CreateWorkspaceSelectionPage<HeadingAction: View, LeadingAction: View, Co
                 )
             } action: { _, size in
                 viewportHeight = size.viewportHeight
-                if isSearching {
-                    scrollPosition.scrollTo(y: searchScrollOffset)
-                }
+                alignSearchResults()
             }
             .onPreferenceChange(CreateWorkspaceResultsOffset.self) { offset in
-                searchScrollOffset = max(0, offset - CreateWorkspaceFormStyle.pagePadding)
-                if isSearching { scrollPosition.scrollTo(y: searchScrollOffset) }
+                searchScrollOffset = offset.map { max(0, $0 - CreateWorkspaceFormStyle.pagePadding) }
+                alignSearchResults()
             }
             .onChange(of: searchText) { _, query in
-                if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    scrollPosition.scrollTo(y: searchScrollOffset)
+                if searchScrollOffset == nil {
+                    scrollPosition.scrollTo(edge: .top)
+                } else if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    alignSearchResults()
                 }
             }
             .onChange(of: isSearching) { _, searching in
                 if searching {
-                    scrollPosition.scrollTo(y: searchScrollOffset)
+                    alignSearchResults()
                 } else {
                     scrollPosition.scrollTo(edge: .top)
                 }
             }
+    }
+
+    private func alignSearchResults() {
+        guard isSearching, let searchScrollOffset else { return }
+        scrollPosition.scrollTo(y: searchScrollOffset)
     }
 
     private var pageContent: some View {
@@ -191,10 +196,10 @@ private struct CreateWorkspaceScrollSize: Equatable {
 }
 
 private struct CreateWorkspaceResultsOffset: PreferenceKey {
-    static var defaultValue: CGFloat { 0 }
+    static var defaultValue: CGFloat? { nil }
 
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = nextValue()
+    static func reduce(value: inout CGFloat?, nextValue: () -> CGFloat?) {
+        value = nextValue() ?? value
     }
 }
 
