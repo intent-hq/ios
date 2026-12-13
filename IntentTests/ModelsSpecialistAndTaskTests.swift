@@ -341,4 +341,35 @@ extension ModelsTests {
         #expect(restatused?.contentPreview == "preview")
         #expect(restatused?.contentLength == 900)
     }
+
+    @Test func notePreviewSkipsInlineVisualFencesAndLabelsVisualOnlyNotes() {
+        let visualOnly = Note.parseNote([
+            "id": "n1",
+            "title": "Visual",
+            "content": "```ws-block:html\n<style>.card { padding: 8px; }</style>\n<div>Chart</div>\n```"
+        ])
+        #expect(visualOnly?.preview == "Interactive visual")
+
+        let truncatedSlim = Note.parseNote([
+            "id": "n2",
+            "title": "Slim Visual",
+            "contentPreview": "````ws-block:html\r\n<style>\r\n.bar { width: 50%; }",
+            "contentLength": 1200
+        ])
+        #expect(truncatedSlim?.preview == "Interactive visual")
+
+        let visualBeforeProse = Note.parseNote([
+            "id": "n3",
+            "title": "Report",
+            "content": "~~~ws-block:html\n<div>Chart</div>\n~~~\n\nKey takeaway below."
+        ])
+        #expect(visualBeforeProse?.preview == "Key takeaway below.")
+
+        let proseBeforeVisual = Note.parseNote([
+            "id": "n4",
+            "title": "Plan",
+            "content": "# Sync Strategy\n\n```ws-block:html\n<div>Chart</div>\n```"
+        ])
+        #expect(proseBeforeVisual?.preview == "Sync Strategy")
+    }
 }
