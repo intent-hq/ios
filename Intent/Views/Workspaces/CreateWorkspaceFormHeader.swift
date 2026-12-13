@@ -7,6 +7,8 @@ struct CreateWorkspaceNavigationButton: View {
 
     var control: Control = .back
     var identifier = "creation.branchBack"
+    var accessibilityTitle: LocalizedStringKey?
+    var passesThroughCopyMenu = false
     let onAction: () -> Void
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.isEnabled) private var isEnabled
@@ -16,6 +18,7 @@ struct CreateWorkspaceNavigationButton: View {
         Button(action: onAction) {
             Image(control == .back ? .arrowLeft : .close)
                 .resizable()
+                .accessibilityHidden(true)
                 .scaledToFit()
                 .frame(width: iconSize, height: iconSize)
                 .padding(CreateWorkspaceFormStyle.controlVerticalPadding)
@@ -28,9 +31,10 @@ struct CreateWorkspaceNavigationButton: View {
                         .fill(Constants.Pairing.surface(for: colorScheme))
                         .modifier(CreateWorkspaceControlShadow())
                 }
+                .background { if passesThroughCopyMenu { CopyContextMenuPassthroughMarker() } }
         }
         .buttonStyle(IntentContentButtonStyle())
-        .accessibilityLabel(control == .back ? "Back" : "Close")
+        .accessibilityLabel(accessibilityTitle ?? (control == .back ? "Back" : "Close"))
         .accessibilityIdentifier(identifier)
     }
 }
@@ -48,6 +52,7 @@ struct CreateWorkspaceSubmitButton: View {
     var progressTitle: LocalizedStringKey = "Creating workspace"
     var icon: ImageResource = .addIcon
     var identifier = "creation.create"
+    var passesThroughCopyMenu = false
     let onCreate: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
@@ -61,6 +66,7 @@ struct CreateWorkspaceSubmitButton: View {
     var body: some View {
         Button(action: onCreate) {
             morphingLabel
+                .background { if passesThroughCopyMenu { CopyContextMenuPassthroughMarker() } }
         }
         .buttonStyle(IntentContentButtonStyle())
         .disabled(isDisabled || isCreating)

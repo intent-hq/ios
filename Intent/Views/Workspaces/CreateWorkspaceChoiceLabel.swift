@@ -30,5 +30,6 @@ struct CreateWorkspaceChoiceLabel: View {
             cornerRadius: CreateWorkspaceFormStyle.cornerRadius
         ))
         .contentShape(.rect)
+        .copyContextMenuPassthrough()
     }
 }
