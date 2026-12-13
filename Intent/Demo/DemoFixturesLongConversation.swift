@@ -293,13 +293,20 @@ extension DemoFixtures {
         let lastMinutesAgo = 42.0
         let step = (firstMinutesAgo - lastMinutesAgo) / Double(rows.count - 1)
         return rows.enumerated().map { ordinal, row in
+            let minutesAgo = firstMinutesAgo - step * Double(ordinal)
             var message: [String: Any] = [
                 "id": "demo-long-msg-\(ordinal + 1)",
                 "role": row.role,
-                "timestamp": transcriptIso(minutesAgo: firstMinutesAgo - step * Double(ordinal)),
+                "timestamp": transcriptIso(minutesAgo: minutesAgo),
                 "contentBlocks": row.contentBlocks
             ]
-            if !row.metadata.isEmpty { message["metadata"] = row.metadata }
+            var metadata = row.metadata
+            if row.role == "assistant" {
+                let turnMinutes = Double(ordinal % 5 + 1) * 0.73
+                metadata["turnStartedAt"] = transcriptIso(minutesAgo: minutesAgo + turnMinutes)
+                metadata["turnEndedAt"] = transcriptIso(minutesAgo: minutesAgo)
+            }
+            if !metadata.isEmpty { message["metadata"] = metadata }
             return message
         }
     }
