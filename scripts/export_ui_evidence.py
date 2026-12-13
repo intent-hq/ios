@@ -235,7 +235,8 @@ CAPTURES = {
     },
     "CreateWorkspaceSelectionUITests": {
         "testRepositorySelectionSearchAndClose": (
-            "repository-selected", "repository-search-opened", "repository-search-results",
+            "repository-picker", "repository-search-opened", "repository-search-results",
+            "repository-branches", "repository-selected", "repository-remote-selected",
         ),
     },
     "WorkspaceChangesUITests": {
