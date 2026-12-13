@@ -1,9 +1,9 @@
 import SwiftUI
 
-private let collapseIntermediateOutputKey = "conversation.collapseIntermediateOutput"
+private let kCollapseIntermediateOutputKey = "conversation.collapseIntermediateOutput"
 
 struct CollapseIntermediateOutputEnvironment: ViewModifier {
-    @AppStorage(collapseIntermediateOutputKey) private var collapseIntermediateOutput = true
+    @AppStorage(kCollapseIntermediateOutputKey) private var collapseIntermediateOutput = true
 
     func body(content: Content) -> some View {
         content.environment(\.collapseIntermediateOutput, collapseIntermediateOutput)
@@ -11,7 +11,7 @@ struct CollapseIntermediateOutputEnvironment: ViewModifier {
 }
 
 struct CollapseIntermediateOutputToggle: View {
-    @AppStorage(collapseIntermediateOutputKey) private var collapseIntermediateOutput = true
+    @AppStorage(kCollapseIntermediateOutputKey) private var collapseIntermediateOutput = true
 
     var body: some View {
         Toggle("Collapse intermediate output", isOn: $collapseIntermediateOutput)
