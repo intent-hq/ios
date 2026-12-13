@@ -38,8 +38,13 @@ struct WorkspaceCreationProposal {
     var reasoningEffort: String? { initialAgent["reasoningEffort"] as? String }
     var edits: WorkspaceProposalEdits {
         WorkspaceProposalEdits(
-            title: title, initialPrompt: initialPrompt, baseRef: branch, specialist: specialist,
-            provider: provider, model: model, reasoningEffort: reasoningEffort
+            title: title,
+            initialPrompt: initialPrompt,
+            baseRef: branch,
+            specialist: specialist,
+            provider: provider,
+            model: model,
+            reasoningEffort: reasoningEffort
         )
     }
     var githubFullName: String? {

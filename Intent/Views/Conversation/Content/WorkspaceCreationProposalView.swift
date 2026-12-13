@@ -118,9 +118,8 @@ struct WorkspaceCreationProposalView: View {
                 ),
                 selectedReasoningEffort: $edits.reasoningEffort,
                 isLoadingModels: selectedProvider != nil && edits.provider.flatMap(optionsStore.models(for:)) == nil,
-                onSelectProvider: selectProvider,
-                onRetryProviders: { Task { await providerOptions.load() } }
-            )
+                onSelectProvider: selectProvider
+            ) { Task { await providerOptions.load() } }
         }
         .foregroundStyle(CreateWorkspaceFormStyle.foreground(for: colorScheme))
         .disabled(store.isBusy || hasAttempt)
