@@ -431,7 +431,7 @@ extension WorkspaceChangesUITests {
     @MainActor
     private func assertIPadHeaderAlignment(in app: XCUIApplication, backIdentifier: String) {
         let back = app.buttons[backIdentifier]
-        let sidebarControl = app.buttons["ipad.sidebar.collapse"].firstMatch
+        let sidebarControl = app.buttons["Workspace actions"].firstMatch
         if sidebarControl.exists, sidebarControl.isHittable {
             XCTAssertEqual(back.frame.midY, sidebarControl.frame.midY, accuracy: 1, "Viewer and sidebar headers align")
         }
