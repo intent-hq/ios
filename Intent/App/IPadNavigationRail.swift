@@ -7,16 +7,19 @@ struct IPadNavigationRail: View {
     let canCreateWorkspace: Bool
     let onSelect: (IPadSidebarSection) -> Void
     let onCreateWorkspace: () -> Void
-    let onExpand: () -> Void
+    let onToggleSidebar: () -> Void
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage("appThemePreference") private var themePreference = "system"
 
     var body: some View {
         ScrollView {
             VStack(spacing: IPadShellLayout.railSpacing) {
-                if !isSidebarVisible {
-                    railButton(asset: .collapseLeft, label: "Show Sidebar", identifier: "ipad.sidebar.expand", action: onExpand)
-                }
+                railButton(
+                    asset: .collapseLeft,
+                    label: isSidebarVisible ? "Hide Sidebar" : "Show Sidebar",
+                    identifier: isSidebarVisible ? "ipad.sidebar.collapse" : "ipad.sidebar.expand",
+                    action: onToggleSidebar
+                )
                 destination(.assistant, asset: .dandelion, label: "Assistant")
                     .disabled(!canUseAssistant)
                 destination(.workspaces, asset: .agentGeneral1, label: "Workspaces")
@@ -97,4 +100,8 @@ struct IPadNavigationRail: View {
         default: "System"
         }
     }
+}
+
+extension EnvironmentValues {
+    @Entry var iPadRailTogglesSidebar = false
 }

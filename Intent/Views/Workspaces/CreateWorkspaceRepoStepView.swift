@@ -2,26 +2,22 @@ import SwiftUI
 
 struct CreateWorkspaceRepoStepView: View {
     var store: GitHubRepoStore
-    @Binding var selectedRepo: GitHubRepo?
+    let selectedRepo: GitHubRepo?
     let onClose: () -> Void
-    let onNext: () -> Void
-    let onRepoChanged: () -> Void
+    let onSelect: (GitHubRepo) -> Void
     let onCreateRepository: () -> Void
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         GitHubRepoPickerView(
             store: store,
-            selectedRepo: $selectedRepo,
+            selectedRepo: selectedRepo,
             onCreateRepository: onCreateRepository,
-            onNext: onNext,
+            onSelect: onSelect,
             onClose: onClose
         )
         .background(CreateWorkspaceRepoStyle.background(for: colorScheme).ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
-        .onChange(of: selectedRepo?.id) { _, _ in
-            onRepoChanged()
-        }
     }
 }
 

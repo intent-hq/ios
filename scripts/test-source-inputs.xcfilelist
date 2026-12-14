@@ -477,6 +477,7 @@ $(SRCROOT)/Intent/Presentation/SuggestedPrompts.swift
 $(SRCROOT)/Intent/Presentation/ToolClassifier+Classification.swift
 $(SRCROOT)/Intent/Presentation/ToolClassifier.swift
 $(SRCROOT)/Intent/Presentation/TranscriptDisclosureState.swift
+$(SRCROOT)/Intent/Presentation/TurnFold.swift
 $(SRCROOT)/Intent/Presentation/WatcherMessagePresentation.swift
 $(SRCROOT)/Intent/Presentation/WorkspaceAgentSelection.swift
 $(SRCROOT)/Intent/Presentation/WorkspaceChromePresentation.swift
@@ -712,6 +713,7 @@ $(SRCROOT)/Intent/Views/Components/CopyConfirmation.swift
 $(SRCROOT)/Intent/Views/Components/EdgeDrawer.swift
 $(SRCROOT)/Intent/Views/Components/EdgeDrawerGesture.swift
 $(SRCROOT)/Intent/Views/Components/ForEach+Snapshots.swift
+$(SRCROOT)/Intent/Views/Components/IndexMenuButton.swift
 $(SRCROOT)/Intent/Views/Components/IntentLoadingIndicator.swift
 $(SRCROOT)/Intent/Views/Components/LoadFailureView.swift
 $(SRCROOT)/Intent/Views/Components/NavigationBackGesture.swift
@@ -754,6 +756,7 @@ $(SRCROOT)/Intent/Views/Conversation/AssistantEmptyState.swift
 $(SRCROOT)/Intent/Views/Conversation/AssistantErrorBanner.swift
 $(SRCROOT)/Intent/Views/Conversation/AssistantHistorySheet.swift
 $(SRCROOT)/Intent/Views/Conversation/AssistantStateContent.swift
+$(SRCROOT)/Intent/Views/Conversation/AssistantThreadList.swift
 $(SRCROOT)/Intent/Views/Conversation/AssistantView.swift
 $(SRCROOT)/Intent/Views/Conversation/Composer
 $(SRCROOT)/Intent/Views/Conversation/Composer/ComposerCoverage.swift
@@ -802,6 +805,7 @@ $(SRCROOT)/Intent/Views/Conversation/Content/UnopenableLinkAlert.swift
 $(SRCROOT)/Intent/Views/Conversation/Content/VideoLightboxView.swift
 $(SRCROOT)/Intent/Views/Conversation/Content/WorkspaceCreationProposalView.swift
 $(SRCROOT)/Intent/Views/Conversation/Content/WorkspaceLinkedTextView.swift
+$(SRCROOT)/Intent/Views/Conversation/Content/WorkspaceProposalSourceMenu.swift
 $(SRCROOT)/Intent/Views/Conversation/Content/WorkspaceTextFileView.swift
 $(SRCROOT)/Intent/Views/Conversation/ConversationConnectionStatusBlock.swift
 $(SRCROOT)/Intent/Views/Conversation/Goal
@@ -853,6 +857,7 @@ $(SRCROOT)/Intent/Views/Conversation/StatusStrip/ScriptWatchPills.swift
 $(SRCROOT)/Intent/Views/Conversation/StatusStrip/WorkspaceStatusPill.swift
 $(SRCROOT)/Intent/Views/Conversation/Transcript
 $(SRCROOT)/Intent/Views/Conversation/Transcript/AssistantMessageView.swift
+$(SRCROOT)/Intent/Views/Conversation/Transcript/CollapseIntermediateOutputPreference.swift
 $(SRCROOT)/Intent/Views/Conversation/Transcript/CondensedTimelineRowView.swift
 $(SRCROOT)/Intent/Views/Conversation/Transcript/ConversationColumnView.swift
 $(SRCROOT)/Intent/Views/Conversation/Transcript/ConversationEmptyView.swift
@@ -875,6 +880,7 @@ $(SRCROOT)/Intent/Views/Conversation/Transcript/MessageCopyContextMenu.swift
 $(SRCROOT)/Intent/Views/Conversation/Transcript/MessageView.swift
 $(SRCROOT)/Intent/Views/Conversation/Transcript/ResponseGroupView.swift
 $(SRCROOT)/Intent/Views/Conversation/Transcript/ToolCallView.swift
+$(SRCROOT)/Intent/Views/Conversation/Transcript/TurnFoldRow.swift
 $(SRCROOT)/Intent/Views/Conversation/Transcript/UserMessageView.swift
 $(SRCROOT)/Intent/Views/Conversation/Transcript/WorkspaceConversationHeader.swift
 $(SRCROOT)/Intent/Views/Conversation/Transcript/WorkspaceTranscriptDesign.swift
@@ -906,6 +912,7 @@ $(SRCROOT)/Intent/Views/Settings/DiagnosticPreviewSection.swift
 $(SRCROOT)/Intent/Views/Settings/DiagnosticShareSheet.swift
 $(SRCROOT)/Intent/Views/Settings/LogOffConfirmationSheet.swift
 $(SRCROOT)/Intent/Views/Settings/SettingsActionLabel.swift
+$(SRCROOT)/Intent/Views/Settings/SettingsAppearancePicker.swift
 $(SRCROOT)/Intent/Views/Settings/SettingsConnectionSection.swift
 $(SRCROOT)/Intent/Views/Settings/SettingsHeader.swift
 $(SRCROOT)/Intent/Views/Settings/SettingsLiveActivityRow.swift
@@ -928,6 +935,7 @@ $(SRCROOT)/Intent/Views/Workspaces/CreateWorkspaceSelectionPage.swift
 $(SRCROOT)/Intent/Views/Workspaces/CreateWorkspaceSourceCard.swift
 $(SRCROOT)/Intent/Views/Workspaces/CreateWorkspaceSpecialistStepView.swift
 $(SRCROOT)/Intent/Views/Workspaces/CreateWorkspaceView.swift
+$(SRCROOT)/Intent/Views/Workspaces/FloatingLaunchHost.swift
 $(SRCROOT)/Intent/Views/Workspaces/GitHubRepoPickerView.swift
 $(SRCROOT)/Intent/Views/Workspaces/HomeActionTiles.swift
 $(SRCROOT)/Intent/Views/Workspaces/IPadPullRequestsSidebar.swift
@@ -965,6 +973,7 @@ $(SRCROOT)/Intent/Views/Workspaces/WorkspaceCommitDetailsView.swift
 $(SRCROOT)/Intent/Views/Workspaces/WorkspaceCommitDiffView.swift
 $(SRCROOT)/Intent/Views/Workspaces/WorkspaceConnectionSwitcher.swift
 $(SRCROOT)/Intent/Views/Workspaces/WorkspaceContextView.swift
+$(SRCROOT)/Intent/Views/Workspaces/WorkspaceCreateMenu.swift
 $(SRCROOT)/Intent/Views/Workspaces/WorkspaceCreationVideoPreview.swift
 $(SRCROOT)/Intent/Views/Workspaces/WorkspaceDetailPresentation.swift
 $(SRCROOT)/Intent/Views/Workspaces/WorkspaceDetailPresentations.swift

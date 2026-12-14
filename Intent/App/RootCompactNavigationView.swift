@@ -72,6 +72,11 @@ extension RootView {
         }
     }
 
+    var compactFloatingMenu: FloatingMenu? {
+        guard navigation.noteStack.isEmpty, navigation.conversationPhase == .hidden, navigation.compactNotePhase == .hidden else { return nil }
+        return navigation.showingWorkspaceDetail ? .create : .home
+    }
+
     private var compactNoteDetail: some View {
         let target = navigation.compactNoteTarget ?? NoteDestination(noteId: "", workspaceId: "", noteTitle: "")
         return NoteDetailView(

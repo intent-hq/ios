@@ -38,15 +38,16 @@ nonisolated final class IPadWorkspaceSidebarUITests: XCTestCase {
             XCTAssertTrue(agent.wait(for: \.isSelected, toEqual: true, timeout: Self.timeout), "The open agent is marked in the sidebar")
             capture("ipad-workspace-sidebar-agent-\(appearance)")
 
-            XCTAssertFalse(app.buttons["ipad.sidebar.collapse"].exists)
-            app.buttons["Workspace actions"].firstMatch.tap()
             let collapse = app.buttons["ipad.sidebar.collapse"]
-            XCTAssertTrue(collapse.wait(for: \.isHittable, toEqual: true, timeout: Self.timeout))
-            capture("ipad-workspace-sidebar-menu-\(appearance)")
+            XCTAssertEqual(app.buttons.matching(identifier: "ipad.sidebar.collapse").count, 1)
+            let railTop = collapse.frame.minY
             collapse.tap()
             let expand = app.buttons["ipad.sidebar.expand"]
             XCTAssertTrue(expand.wait(for: \.isHittable, toEqual: true, timeout: Self.timeout))
+            XCTAssertEqual(expand.frame.minY, railTop, accuracy: 1, "The sidebar toggle stays at the top of the rail")
+            capture("ipad-workspace-sidebar-hidden-\(appearance)")
             expand.tap()
+            XCTAssertTrue(collapse.wait(for: \.isHittable, toEqual: true, timeout: Self.timeout))
             XCTAssertTrue(agent.wait(for: \.isSelected, toEqual: true, timeout: Self.timeout))
 
             app.buttons["Context"].firstMatch.tap()

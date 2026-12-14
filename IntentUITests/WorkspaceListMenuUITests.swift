@@ -37,15 +37,22 @@ nonisolated final class WorkspaceListMenuUITests: XCTestCase {
             let workspace = app.staticTexts["Add usage analytics dashboard"].firstMatch
             XCTAssertTrue(workspace.appears(timeout: Self.timeout))
             XCTAssertFalse(app.buttons["workspaces.empty.create"].exists)
-            app.buttons["workspaces.menu"].tap()
-            let create = app.buttons["workspaces.menu.create"]
-            XCTAssertTrue(create.appears(timeout: Self.timeout))
+            let floatingCreate = app.buttons["workspaces.create"]
+            let usesFloatingCreate = floatingCreate.exists
+            let create: XCUIElement
+            if usesFloatingCreate {
+                create = floatingCreate
+            } else {
+                app.buttons["workspaces.menu"].tap()
+                create = app.buttons["workspaces.menu.create"]
+                XCTAssertTrue(create.appears(timeout: Self.timeout))
+            }
             XCTAssertTrue(create.isEnabled)
             capture(app, named: "new-workspace-menu-\(appearance)")
             create.tap()
             closeCreation(in: app)
             XCTAssertTrue(workspace.appears(timeout: Self.timeout))
-            XCTAssertTrue(app.buttons["workspaces.menu"].isHittable)
+            XCTAssertTrue(app.buttons[usesFloatingCreate ? "workspaces.create" : "workspaces.menu"].isHittable)
             if UIDevice.current.userInterfaceIdiom == .pad {
                 let railCreate = app.buttons["ipad.rail.createWorkspace"]
                 XCTAssertTrue(railCreate.wait(for: \.isHittable, toEqual: true, timeout: Self.timeout))
@@ -64,7 +71,7 @@ nonisolated final class WorkspaceListMenuUITests: XCTestCase {
         app.launchArguments += ["--demo-data", "--demo-settings", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launchArguments += arguments
         app.launch()
-        let menu = app.buttons["workspaces.menu"]
+        let menu = app.buttons.matching(NSPredicate(format: "identifier IN %@", ["workspaces.menu", "workspaces.create"])).firstMatch
         if UIDevice.current.userInterfaceIdiom == .pad, !menu.appears(timeout: 2) {
             let showSidebar = app.buttons["Show Sidebar"]
             XCTAssertTrue(showSidebar.appears(timeout: Self.timeout))

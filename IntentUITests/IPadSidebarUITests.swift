@@ -140,8 +140,7 @@ nonisolated final class IPadSidebarUITests: XCTestCase {
         let expand = app.buttons["ipad.sidebar.expand"]
         for _ in 0..<12 {
             app.hideWorkspaceSidebar()
-            XCTAssertTrue(expand.wait(for: \.isHittable, toEqual: true, timeout: Self.timeout))
-            expand.tap()
+            XCTAssertTrue(expand.tap(revealing: app.buttons["Workspace actions"].firstMatch))
         }
         XCTAssertTrue(app.buttons["Workspace actions"].firstMatch.wait(for: \.isHittable, toEqual: true, timeout: Self.timeout))
         XCTAssertEqual(try app.textViews.matching(identifier: "composer.textView").singleHittableElement().value as? String, Self.draft)

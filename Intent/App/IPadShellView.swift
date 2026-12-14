@@ -109,7 +109,7 @@ struct IPadShellView: View {
 
     private var shell: some View {
         ZStack(alignment: .topLeading) {
-            if !layout.usesCompactNavigation, !usesVerticalBar {
+            if showsNavigationRail {
                 navigationRail
             }
             detailPane
@@ -138,6 +138,7 @@ struct IPadShellView: View {
             }
         }
         .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .environment(\.iPadRailTogglesSidebar, showsNavigationRail)
         .ignoresSafeArea(.container, edges: .vertical)
         .overlayPreferenceValue(DuoContextualRailPreference.self, alignment: railAlignment) { rail in
             if usesVerticalBar, !isFocused {
@@ -195,7 +196,7 @@ extension IPadShellView {
             onSelect: coordinator.onSelectIPadSection,
             onCreateWorkspace: createWorkspace
         ) {
-            coordinator.iPadNavigation.revealSidebar()
+            if navigation.isSidebarVisible { collapseSidebar() } else { coordinator.iPadNavigation.revealSidebar() }
         }
         .blur(radius: isFocused ? IPadShellLayout.focusBlurRadius : 0)
         .allowsHitTesting(!isFocused)
@@ -369,6 +370,12 @@ extension IPadShellView {
         }
     }
 
+    private var showsNavigationRail: Bool { !layout.usesCompactNavigation && !usesVerticalBar }
+
+    private var sidebarMenuCollapse: (() -> Void)? {
+        showsNavigationRail ? nil : { collapseSidebar() }
+    }
+
     private func collapseSidebar() {
         guard !layout.usesCompactNavigation || !showsWorkspaceList || navigation.section != .workspaces else { return }
         coordinator.iPadNavigation.collapseSidebar()
@@ -415,7 +422,7 @@ extension IPadShellView {
                     workspaceId: workspaceId,
                     session: session,
                     storesCache: coordinator.workspaceDetailStores,
-                    sidebar: WorkspaceDetailSidebar(onCollapse: collapseSidebar)
+                    sidebar: WorkspaceDetailSidebar(onCollapse: sidebarMenuCollapse)
                 )
                 .id(workspaceId)
                 .environment(\.iPadToolDraggingEnabled, !usesVerticalBar)

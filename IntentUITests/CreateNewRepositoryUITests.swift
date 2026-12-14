@@ -14,7 +14,7 @@ nonisolated final class CreateNewRepositoryUITests: XCTestCase {
         let app = XCUIApplication.intent()
         app.launchArguments = ["--demo-data", "--demo-github-create-retry"]
         app.launch()
-        app.openHomeAction("workspace")
+        app.openWorkspaceCreation()
         openGitHubForm(in: app)
         submitExpectingLostResponse(in: app)
         returnToProjectPicker(in: app)
@@ -39,7 +39,6 @@ nonisolated final class CreateNewRepositoryUITests: XCTestCase {
         let repository = app.buttons["creation.repository.nova-labs/console"]
         XCTAssertTrue(repository.appears(timeout: Self.elementTimeout))
         repository.tap()
-        app.buttons["Next"].tap()
         let branch = app.buttons["creation.branch.main"]
         XCTAssertTrue(branch.appears(timeout: Self.elementTimeout))
         branch.tap()
@@ -79,7 +78,7 @@ nonisolated final class CreateNewRepositoryUITests: XCTestCase {
         let app = XCUIApplication.intent()
         app.launchArguments = ["--demo-data", "--demo-github-disconnected", "--demo-workspace-create-trigger-file=" + gate.path]
         app.launch()
-        app.openHomeAction("workspace")
+        app.openWorkspaceCreation()
         XCTAssertTrue(app.staticTexts["GitHub Is Not Connected"].appears(timeout: Self.elementTimeout))
         app.buttons["creation.newRepository"].tap()
         let name = app.textFields["creation.newRepositoryName"]

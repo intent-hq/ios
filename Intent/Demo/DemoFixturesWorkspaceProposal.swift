@@ -13,7 +13,10 @@ extension DemoFixtures {
                 "params": [
                     "title": "Investigate Mermaid tests", "repositoryPath": "/repos/intent", "baseRef": "main",
                     "idempotencyKey": "demo-workspace-proposal",
-                    "initialAgent": ["prompt": "Investigate the failing Mermaid tests.", "specialist": "implementor"]
+                    "initialAgent": [
+                        "prompt": "Investigate the failing Mermaid tests.", "specialist": "implementor",
+                        "provider": "codex", "model": "named-model", "reasoningEffort": "high"
+                    ]
                 ]
             ],
             "preview": [

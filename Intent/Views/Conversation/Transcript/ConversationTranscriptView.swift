@@ -13,6 +13,7 @@ struct ConversationTranscriptView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.collapseToolActivity) private var collapseToolActivity
+    @Environment(\.collapseIntermediateOutput) private var collapseIntermediateOutput
     @Environment(\.workspaceTranscriptDesign) var usesWorkspaceDesign
     @Environment(\.conversationPresentation) var presentation
     @Environment(\.accessibilityReduceMotion) var reduceMotion
@@ -194,6 +195,9 @@ private extension ConversationTranscriptView {
             scrollState.rowHeightCache.invalidateAll()
         }
         .onChange(of: collapseToolActivity) { _, _ in
+            scrollState.rowHeightCache.invalidateAll()
+        }
+        .onChange(of: collapseIntermediateOutput) { _, _ in
             scrollState.rowHeightCache.invalidateAll()
         }
         .onScrollGeometryChange(for: ScrolledAwayGeometry.self) { geometry in

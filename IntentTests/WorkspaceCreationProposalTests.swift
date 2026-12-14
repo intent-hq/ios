@@ -34,7 +34,10 @@ struct WorkspaceCreationProposalTests {
             ]
         ])
         let creation = try #require(proposal.workspaceCreation)
-        let request = try creation.request(edits: .init(title: " New title ", initialPrompt: " New instructions "), fallbackKey: "unused")
+        var edits = creation.edits
+        edits.title = " New title "
+        edits.initialPrompt = " New instructions "
+        let request = try creation.request(edits: edits, fallbackKey: "unused")
         #expect(request["title"] as? String == "New title")
         #expect(request["repositoryPath"] as? String == "/repos/intent")
         #expect(request["repositoryOwner"] as? String == "intent-hq")

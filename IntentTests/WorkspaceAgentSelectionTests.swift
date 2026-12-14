@@ -10,6 +10,7 @@ struct WorkspaceAgentSelectionTests {
     private let auggie = ProviderInfo(id: "auggie", authenticated: .signedIn)
     private let codex = ProviderInfo(id: "codex", authenticated: .signedIn)
     private let named = ModelInfo(id: "shared-id", name: "Named", provider: "codex", effortLevels: ["low", "high"])
+    private let codexDefault = ModelInfo(id: "codex-default", name: "Codex Default", provider: "codex", isDefault: true)
 
     @Test func choicesSurviveNewSelectionAndPersistenceInstances() throws {
         try withPersistence { persistence in
@@ -97,9 +98,10 @@ struct WorkspaceAgentSelectionTests {
         try withPersistence { persistence in
             let selection = configuredSelection(persistence)
             selection.reconcileProvider(state: .loaded([auggie, ProviderInfo(id: "codex", authenticated: .signedOut)]))
-            selection.reconcileModels([ModelInfo(id: named.id, name: "Other", provider: "auggie", effortLevels: ["high"])])
+            let other = ModelInfo(id: named.id, name: "Other", provider: "auggie", effortLevels: ["high"])
+            selection.reconcileModels([other])
             #expect(selection.provider == auggie)
-            #expect(selection.model == nil)
+            #expect(selection.model == other)
             #expect(selection.reasoningEffort == nil)
             reconcile(selection)
             #expect(selection.provider == codex)
@@ -114,9 +116,10 @@ struct WorkspaceAgentSelectionTests {
             selection.selectProvider(auggie)
             let reopened = WorkspaceAgentSelection(backendID: backendID, persistence: persistence)
             reconcile(reopened)
-            reopened.reconcileModels([ModelInfo(id: named.id, name: "Other", provider: "auggie")])
+            let other = ModelInfo(id: named.id, name: "Other", provider: "auggie")
+            reopened.reconcileModels([other])
             #expect(reopened.provider == auggie)
-            #expect(reopened.model == nil)
+            #expect(reopened.model == other)
             #expect(reopened.reasoningEffort == nil)
         }
     }
@@ -133,10 +136,49 @@ struct WorkspaceAgentSelectionTests {
             selection.reconcileModels([refreshed])
             #expect(selection.model == refreshed)
             #expect(selection.reasoningEffort == nil)
-            selection.reconcileModels([ModelInfo(id: "replacement", name: "Replacement", provider: "codex")])
+            selection.reconcileModels([ModelInfo(id: "replacement", name: "Replacement", provider: "codex"), codexDefault])
             #expect(selection.model == nil)
             selection.reconcileProvider(state: .loaded([]))
             #expect(selection.provider == nil)
+        }
+    }
+
+    @Test func providerDefaultSubmitsAConcreteModelForTheSelectedProvider() throws {
+        try withPersistence { persistence in
+            let selection = WorkspaceAgentSelection(backendID: backendID, persistence: persistence)
+            reconcile(selection)
+            selection.selectProvider(codex)
+            selection.reconcileModels([named, codexDefault])
+            #expect(selection.model == nil)
+            #expect(selection.submittedModel(models: [named, codexDefault]) == codexDefault)
+            let pinned = SpecialistInfo(
+                id: "implementor", name: "Implementor", description: "Builds", resolvedModel: named.id, resolvedProvider: "codex"
+            )
+            selection.reconcileSpecialist(catalog: [pinned, verifier])
+            #expect(selection.submittedModel(models: [named, codexDefault]) == named)
+            let foreign = SpecialistInfo(
+                id: "implementor", name: "Implementor", description: "Builds", resolvedModel: "opus", resolvedProvider: "auggie"
+            )
+            selection.reconcileSpecialist(catalog: [foreign, verifier])
+            #expect(selection.submittedModel(models: [named, codexDefault]) == codexDefault)
+        }
+    }
+
+    @Test func providerWithoutADefaultModelPreselectsItsFirstModel() throws {
+        try withPersistence { persistence in
+            let selection = WorkspaceAgentSelection(backendID: backendID, persistence: persistence)
+            reconcile(selection)
+            selection.selectProvider(codex)
+            let second = ModelInfo(id: "second", name: "Second", provider: "codex")
+            selection.reconcileModels([named, second])
+            #expect(selection.model == named)
+            #expect(selection.submittedModel(models: [named, second]) == named)
+            #expect(CreationSelectionPolicy.defaultModelLabel(provider: codex, specialist: nil, models: [named, second]) == nil)
+            #expect(CreationSelectionPolicy.defaultModelLabel(provider: codex, specialist: nil, models: []) == "Provider default")
+            let reopened = WorkspaceAgentSelection(backendID: backendID, persistence: persistence)
+            reconcile(reopened)
+            reopened.reconcileModels([second, named])
+            #expect(reopened.model == second)
         }
     }
 
@@ -154,7 +196,7 @@ struct WorkspaceAgentSelectionTests {
     private func reconcile(_ selection: WorkspaceAgentSelection) {
         selection.reconcileSpecialist(catalog: [implementor, verifier])
         selection.reconcileProvider(state: .loaded([auggie, codex]))
-        selection.reconcileModels([named])
+        selection.reconcileModels([named, codexDefault])
     }
 
     private func configuredSelection(_ persistence: PersistenceManager) -> WorkspaceAgentSelection {

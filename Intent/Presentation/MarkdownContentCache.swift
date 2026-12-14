@@ -36,7 +36,7 @@ final class MarkdownContentCache: MarkupParser {
         private static let sourceOverhead = 128
     }
 
-    private static let preparationVersion = 2
+    private static let preparationVersion = 3
     private static let parserVersion = 1
     private static let standaloneLinkRowsVariant = 1 << 16
     private static let preparedCostLimit = 2_097_152

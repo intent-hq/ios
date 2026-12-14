@@ -9,6 +9,8 @@ struct WorkspaceSearchBar<Mode: RawRepresentable & CaseIterable & Hashable>: Vie
     var horizontalPadding: CGFloat = Constants.WorkspaceList.pickerHorizontalPadding
     var isCompact = false
     var isSidebar = false
+    var showsSearch = true
+    var surfaceColor: Color?
     var identifierPrefix = "workspaces.viewMode"
     var accessibilityTitle: LocalizedStringKey = "Workspace view"
     var searchLabel: LocalizedStringKey = "Search workspaces"
@@ -28,7 +30,7 @@ struct WorkspaceSearchBar<Mode: RawRepresentable & CaseIterable & Hashable>: Vie
             HStack(spacing: Constants.WorkspaceSearch.contentSpacing) {
                 viewModeSwitcher
 
-                if !isSidebar {
+                if !isSidebar, showsSearch {
                     WorkspaceSearchButton(isSearching: $isSearching, height: controlHeight, label: searchLabel, visionWorkspaceHover: true)
                 }
             }
@@ -67,7 +69,7 @@ struct WorkspaceSearchBar<Mode: RawRepresentable & CaseIterable & Hashable>: Vie
                 .matchedGeometryEffect(id: viewMode, in: selectionAnimation, isSource: false)
         }
         .padding(segmentInset)
-        .background { if !isSidebar { WorkspaceSearchSurface() } }
+        .background { if !isSidebar { WorkspaceSearchSurface(color: surfaceColor) } }
         .animation(reduceMotion ? nil : .snappy(duration: WorkspaceSearchBarStyle.selectionAnimationDuration), value: viewMode)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(accessibilityTitle)
@@ -118,6 +120,22 @@ struct WorkspaceSearchButton: View {
     }
 }
 
+struct DismissWorkspaceSearchAction {
+    @Binding var text: String
+    @Binding var isSearching: Bool
+    let isFocused: FocusState<Bool>.Binding
+    let reduceMotion: Bool
+
+    @MainActor
+    func callAsFunction() {
+        text = ""
+        isFocused.wrappedValue = false
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: Constants.WorkspaceSearch.focusAnimationDuration)) {
+            isSearching = false
+        }
+    }
+}
+
 struct WorkspaceSearchInput: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
@@ -133,15 +151,15 @@ struct WorkspaceSearchInput: View {
     var focusesOnAppear = true
     @ScaledMetric(relativeTo: .body) private var inputTracking: CGFloat = -0.32
 
+    private var dismissSearch: DismissWorkspaceSearchAction {
+        DismissWorkspaceSearchAction(text: $text, isSearching: $isSearching, isFocused: isFocused, reduceMotion: reduceMotion)
+    }
+
     var body: some View {
         HStack(spacing: Constants.WorkspaceSearch.contentSpacing) {
             searchField
             Button {
-                text = ""
-                isFocused.wrappedValue = false
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: Constants.WorkspaceSearch.focusAnimationDuration)) {
-                    isSearching = false
-                }
+                dismissSearch()
             } label: {
                 Image(.close)
                     .resizable()

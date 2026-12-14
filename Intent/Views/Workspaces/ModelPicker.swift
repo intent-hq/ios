@@ -5,7 +5,7 @@ struct ModelPicker: View {
 
     let models: [ModelInfo]
     @Binding var selectedModel: ModelInfo?
-    let daemonDefaultLabel: String
+    let daemonDefaultLabel: String?
     var usesFormStyle = false
 
     var body: some View {
@@ -14,11 +14,11 @@ struct ModelPicker: View {
                 Menu {
                     picker.pickerStyle(.inline)
                 } label: {
-                    CreateWorkspaceChoiceLabel(title: selectedModel?.name ?? daemonDefaultLabel)
+                    CreateWorkspaceChoiceLabel(title: title)
                 }
                 .buttonStyle(IntentContentButtonStyle())
                 .accessibilityLabel("Model")
-                .accessibilityValue(selectedModel?.name ?? daemonDefaultLabel)
+                .accessibilityValue(title)
                 .accessibilityIdentifier("creation.modelPicker")
             } else {
                 Menu {
@@ -26,20 +26,26 @@ struct ModelPicker: View {
                 } label: {
                     HStack {
                         Text("Model").interFont(Constants.Typography.bodyS)
-                        CreateWorkspaceChoiceLabel(title: selectedModel?.name ?? daemonDefaultLabel)
+                        CreateWorkspaceChoiceLabel(title: title)
                     }
                 }
                 .buttonStyle(IntentContentButtonStyle())
                 .accessibilityLabel("Model")
-                .accessibilityValue(selectedModel?.name ?? daemonDefaultLabel)
+                .accessibilityValue(title)
                 .accessibilityIdentifier("creation.modelPicker")
             }
         }
     }
 
+    private var title: String {
+        selectedModel?.name ?? daemonDefaultLabel ?? models.first?.name ?? ""
+    }
+
     private var picker: some View {
         Picker(selection: selection) {
-            Text(daemonDefaultLabel).interFont(Constants.Typography.bodyS).tag(Self.defaultSelectionID)
+            if let daemonDefaultLabel {
+                Text(daemonDefaultLabel).interFont(Constants.Typography.bodyS).tag(Self.defaultSelectionID)
+            }
             ForEach(models) { model in
                 Text(model.name).interFont(Constants.Typography.bodyS).tag(model.id)
             }
@@ -51,7 +57,7 @@ struct ModelPicker: View {
 
     var selection: Binding<String> {
         Binding(
-            get: { selectedModel?.id ?? Self.defaultSelectionID },
+            get: { selectedModel?.id ?? (daemonDefaultLabel == nil ? models.first?.id : nil) ?? Self.defaultSelectionID },
             set: { id in selectedModel = models.first { $0.id == id } }
         )
     }

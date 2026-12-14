@@ -51,6 +51,22 @@ extension WorkspaceDetailView {
             onBack: coordinator.onBackToWorkspaceList
         ) { workspaceActions }
         #endif
+        .modifier(WorkspaceCreateMenu(
+            isEnabled: showsCreateMenu && !isEditingTitle,
+            workspaceId: workspaceId,
+            isTerminalDisabled: isTerminalDisabled,
+            onCreateAgent: { presentation.showSpecialistPicker = true },
+            onCreateBrowser: { presentation.showNewBrowser = true },
+            onCreateTerminal: createTerminal
+        ))
+    }
+
+    var showsCreateMenu: Bool {
+        sidebar == nil && !coordinator.usesIPadShell && !usesVerticalBar && horizontalSizeClass == .compact
+    }
+
+    private var isTerminalDisabled: Bool {
+        !terminalStore.isConnected || terminalStore.creatingWorkspaces.contains(workspaceId)
     }
 
     var workspaceActions: some View {
@@ -69,7 +85,8 @@ extension WorkspaceDetailView {
         WorkspaceActionsMenu(
             workspaceId: workspaceId,
             scriptStore: scriptStore,
-            isTerminalDisabled: !terminalStore.isConnected || terminalStore.creatingWorkspaces.contains(workspaceId),
+            isTerminalDisabled: isTerminalDisabled,
+            showsCreateActions: !showsCreateMenu,
             onCreateAgent: { presentation.showSpecialistPicker = true },
             onCreateTerminal: createTerminal,
             onCreateBrowser: { presentation.showNewBrowser = true },
