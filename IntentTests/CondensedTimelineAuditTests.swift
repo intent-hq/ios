@@ -389,6 +389,8 @@ struct CondensedTimelineAuditBehaviorTests {
         )
         connection.responseMap["chat.subscribe"] = ["subscriptionId": "sub-detached"]
         let transcript = ConversationLiveTranscript(connectionManager: connection)
+        transcript.agentId = "agent-1"
+        transcript.workspaceId = "ws-1"
         transcript.condensed.activeTimelineMode = .condensed
         transcript.condensed.state.items = [.updates(CondensedAuditFixtures.updatesItem())]
         transcript.condensed.state.prevToken = "tok-after-15"
@@ -396,6 +398,7 @@ struct CondensedTimelineAuditBehaviorTests {
         await transcript.subscribe(agentId: "agent-1", workspaceId: "ws-1")
         let params = connection.paramsForMethod("chat.subscribe").last
         #expect(params?["sinceSeq"] == nil)
+        #expect(transcript.condensed.state.prevToken == "tok-after-15")
 
         var replaced = false
         transcript.onTranscriptReplaced = { replaced = true }
