@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MessageView: View {
     @Environment(\.collapseToolActivity) private var collapseToolActivity
+    @Environment(\.collapseIntermediateOutput) private var collapseIntermediateOutput
 
     let message: ConversationMessage
     let workspaceId: String
@@ -19,6 +20,7 @@ struct MessageView: View {
             onNavigateToAgent: onNavigateToAgent,
             hydratingBlockIds: hydratingBlockIds,
             collapseToolActivity: message.role == .assistant && collapseToolActivity,
+            collapseIntermediateOutput: message.role == .assistant && collapseIntermediateOutput,
             onLayoutChange: onLayoutChange,
             onHydrateBlock: onHydrateBlock
         )
@@ -33,6 +35,7 @@ struct MessageRowContent: View, Equatable {
     var onNavigateToAgent: ((_ agentId: String, _ workspaceId: String, _ agentName: String) -> Void)?
     var hydratingBlockIds: Set<String>
     var collapseToolActivity = true
+    var collapseIntermediateOutput = false
     var onLayoutChange: (() -> Void)?
     var onHydrateBlock: ((_ blockId: String) -> Void)?
 
@@ -41,6 +44,7 @@ struct MessageRowContent: View, Equatable {
             && lhs.workspaceId == rhs.workspaceId
             && lhs.hydratingBlockIds == rhs.hydratingBlockIds
             && lhs.collapseToolActivity == rhs.collapseToolActivity
+            && lhs.collapseIntermediateOutput == rhs.collapseIntermediateOutput
     }
 
     private var isUser: Bool { message.role == .user }
@@ -66,6 +70,7 @@ struct MessageRowContent: View, Equatable {
                     onNavigateToNote: onNavigateToNote,
                     hydratingBlockIds: hydratingBlockIds,
                     collapseToolActivity: collapseToolActivity,
+                    collapseIntermediateOutput: collapseIntermediateOutput,
                     onLayoutChange: onLayoutChange,
                     onHydrateBlock: onHydrateBlock
                 )

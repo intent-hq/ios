@@ -118,6 +118,8 @@ $(SRCROOT)/Intent/Models/AgentSession.swift
 $(SRCROOT)/Intent/Models/AnyCodable.swift
 $(SRCROOT)/Intent/Models/AttentionNotice.swift
 $(SRCROOT)/Intent/Models/BackgroundHook.swift
+$(SRCROOT)/Intent/Models/CondensedTimeline.swift
+$(SRCROOT)/Intent/Models/CondensedTimelineReconciler.swift
 $(SRCROOT)/Intent/Models/ContentBlock+Identity.swift
 $(SRCROOT)/Intent/Models/ContentBlock.swift
 $(SRCROOT)/Intent/Models/ContextMention.swift
@@ -214,6 +216,7 @@ $(SRCROOT)/Intent/Presentation/SuggestedPrompts.swift
 $(SRCROOT)/Intent/Presentation/ToolClassifier+Classification.swift
 $(SRCROOT)/Intent/Presentation/ToolClassifier.swift
 $(SRCROOT)/Intent/Presentation/TranscriptDisclosureState.swift
+$(SRCROOT)/Intent/Presentation/TurnFold.swift
 $(SRCROOT)/Intent/Presentation/WatcherMessagePresentation.swift
 $(SRCROOT)/Intent/Presentation/WorkspaceAgentSelection.swift
 $(SRCROOT)/Intent/Presentation/WorkspaceChromePresentation.swift
@@ -243,6 +246,7 @@ $(SRCROOT)/Intent/Services/BrowserTunnelStream.swift
 $(SRCROOT)/Intent/Services/BrowserTunnelURL.swift
 $(SRCROOT)/Intent/Services/CertFingerprintProbe.swift
 $(SRCROOT)/Intent/Services/CoalescedRead.swift
+$(SRCROOT)/Intent/Services/CondensedTimelineController.swift
 $(SRCROOT)/Intent/Services/ConnectionAdmission.swift
 $(SRCROOT)/Intent/Services/ConnectionCapabilities.swift
 $(SRCROOT)/Intent/Services/ConnectionDiagnostics.swift
@@ -262,14 +266,17 @@ $(SRCROOT)/Intent/Services/ConnectionSubscriptionRouter.swift
 $(SRCROOT)/Intent/Services/ConnectionTypes.swift
 $(SRCROOT)/Intent/Services/ConversationAttachmentPipeline+Photos.swift
 $(SRCROOT)/Intent/Services/ConversationAttachmentPipeline.swift
+$(SRCROOT)/Intent/Services/ConversationCommands+CondensedTimeline.swift
 $(SRCROOT)/Intent/Services/ConversationCommands+QueueEvents.swift
 $(SRCROOT)/Intent/Services/ConversationCommands.swift
+$(SRCROOT)/Intent/Services/ConversationLiveTranscript+CondensedTimeline.swift
 $(SRCROOT)/Intent/Services/ConversationLiveTranscript+Fetch.swift
 $(SRCROOT)/Intent/Services/ConversationLiveTranscript+History.swift
 $(SRCROOT)/Intent/Services/ConversationLiveTranscript+Hydration.swift
 $(SRCROOT)/Intent/Services/ConversationLiveTranscript+Subscribe.swift
 $(SRCROOT)/Intent/Services/ConversationLiveTranscript.swift
 $(SRCROOT)/Intent/Services/ConversationStore+Commands.swift
+$(SRCROOT)/Intent/Services/ConversationStore+CondensedTimeline.swift
 $(SRCROOT)/Intent/Services/ConversationStore+Goal.swift
 $(SRCROOT)/Intent/Services/ConversationStore+Lifecycle.swift
 $(SRCROOT)/Intent/Services/ConversationStore+SendRecovery.swift
@@ -522,6 +529,7 @@ $(SRCROOT)/Intent/Views/Conversation/Content/UnopenableLinkAlert.swift
 $(SRCROOT)/Intent/Views/Conversation/Content/VideoLightboxView.swift
 $(SRCROOT)/Intent/Views/Conversation/Content/WorkspaceCreationProposalView.swift
 $(SRCROOT)/Intent/Views/Conversation/Content/WorkspaceLinkedTextView.swift
+$(SRCROOT)/Intent/Views/Conversation/Content/WorkspaceProposalSourceMenu.swift
 $(SRCROOT)/Intent/Views/Conversation/Content/WorkspaceTextFileView.swift
 $(SRCROOT)/Intent/Views/Conversation/ConversationConnectionStatusBlock.swift
 $(SRCROOT)/Intent/Views/Conversation/Goal/ConversationGoalPill.swift
@@ -568,6 +576,8 @@ $(SRCROOT)/Intent/Views/Conversation/StatusStrip/ScriptMonitorPresentation.swift
 $(SRCROOT)/Intent/Views/Conversation/StatusStrip/ScriptWatchPills.swift
 $(SRCROOT)/Intent/Views/Conversation/StatusStrip/WorkspaceStatusPill.swift
 $(SRCROOT)/Intent/Views/Conversation/Transcript/AssistantMessageView.swift
+$(SRCROOT)/Intent/Views/Conversation/Transcript/CollapseIntermediateOutputPreference.swift
+$(SRCROOT)/Intent/Views/Conversation/Transcript/CondensedTimelineRowView.swift
 $(SRCROOT)/Intent/Views/Conversation/Transcript/ConversationColumnView.swift
 $(SRCROOT)/Intent/Views/Conversation/Transcript/ConversationEmptyView.swift
 $(SRCROOT)/Intent/Views/Conversation/Transcript/ConversationNoteSheet.swift
@@ -589,6 +599,7 @@ $(SRCROOT)/Intent/Views/Conversation/Transcript/MessageCopyContextMenu.swift
 $(SRCROOT)/Intent/Views/Conversation/Transcript/MessageView.swift
 $(SRCROOT)/Intent/Views/Conversation/Transcript/ResponseGroupView.swift
 $(SRCROOT)/Intent/Views/Conversation/Transcript/ToolCallView.swift
+$(SRCROOT)/Intent/Views/Conversation/Transcript/TurnFoldRow.swift
 $(SRCROOT)/Intent/Views/Conversation/Transcript/UserMessageView.swift
 $(SRCROOT)/Intent/Views/Conversation/Transcript/WorkspaceConversationHeader.swift
 $(SRCROOT)/Intent/Views/Conversation/Transcript/WorkspaceTranscriptDesign.swift
@@ -716,6 +727,7 @@ $(SRCROOT)/Intent/Views/Workspaces/WorkspaceTitle.swift
 $(SRCROOT)/Intent/Views/Workspaces/WorkspaceTitleEditingControls.swift
 $(SRCROOT)/Intent/Views/Workspaces/WorkspaceTitleEditor.swift
 $(SRCROOT)/Intent/Views/Workspaces/WorkspaceTransferSheet.swift
+$(SRCROOT)/Intent/Views/Workspaces/WorkspaceViewerLoadPhase.swift
 $(SRCROOT)/IntentTests/AgentActivityContentTests.swift
 $(SRCROOT)/IntentTests/AgentAvatarDesignTests.swift
 $(SRCROOT)/IntentTests/AgentAvatarPulseTests.swift
@@ -783,6 +795,7 @@ $(SRCROOT)/IntentTests/ComposerFocusBindingTests.swift
 $(SRCROOT)/IntentTests/ComposerPhotoLimitTests.swift
 $(SRCROOT)/IntentTests/ComposerSkillCompletionTests.swift
 $(SRCROOT)/IntentTests/ComposerSubmitPolicyTests.swift
+$(SRCROOT)/IntentTests/CondensedTimelineTests.swift
 $(SRCROOT)/IntentTests/ConnectionAdmissionRaceTests.swift
 $(SRCROOT)/IntentTests/ConnectionFailureViewTests.swift
 $(SRCROOT)/IntentTests/ConnectionLossPresenterTests.swift
@@ -1245,6 +1258,7 @@ $(SRCROOT)/IntentUITests/AssistantNavigationUITests.swift
 $(SRCROOT)/IntentUITests/AssistantProposalUITests.swift
 $(SRCROOT)/IntentUITests/AutomatedMessageUITests.swift
 $(SRCROOT)/IntentUITests/ConnectionFailureRecoveryUITests.swift
+$(SRCROOT)/IntentUITests/ConnectionLossChangesUITests.swift
 $(SRCROOT)/IntentUITests/ConnectionLossContrastAssertions.swift
 $(SRCROOT)/IntentUITests/ConnectionLossReadOnlyPresentationUITests.swift
 $(SRCROOT)/IntentUITests/ConnectionLossReadOnlyUITests.swift

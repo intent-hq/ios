@@ -12,16 +12,38 @@ final class ConversationLiveTranscript {
         didSet { messageIDsNeedRefresh = true }
     }
     @ObservationIgnored private var cachedMessageIDs: Set<String> = []
+    @ObservationIgnored private var hiddenEchoes: Set<Int> = []
     @ObservationIgnored private var messageIDsNeedRefresh = true
 
+    var visibleMessages: [ConversationMessage] {
+        refreshMessageIDs()
+        guard !hiddenEchoes.isEmpty else { return messages }
+        return messages.indices.compactMap { hiddenEchoes.contains($0) ? nil : messages[$0] }
+    }
+
     var messageIDs: Set<String> {
-        _ = messages
-        if messageIDsNeedRefresh {
-            let updatedIDs = Set(messages.lazy.map(\.id))
-            if updatedIDs != cachedMessageIDs { cachedMessageIDs = updatedIDs }
-            messageIDsNeedRefresh = false
-        }
+        refreshMessageIDs()
         return cachedMessageIDs
+    }
+
+    private func refreshMessageIDs() {
+        _ = messages
+        guard messageIDsNeedRefresh else { return }
+        hiddenEchoes.removeAll()
+        var updatedIDs = Set(messages.lazy.map(\.id))
+        for index in messages.indices where messages[index].role == .system {
+            let notice = messages[index]
+            guard let summary = notice.attentionNotice?.turnFailureSummary,
+                  summary.category == .usageLimit else { continue }
+            for neighbor in [index - 1, index + 1] where messages.indices.contains(neighbor) {
+                if messages[neighbor].echoesUsageLimit(of: notice, summary: summary) {
+                    hiddenEchoes.insert(neighbor)
+                    updatedIDs.remove(messages[neighbor].id)
+                }
+            }
+        }
+        if updatedIDs != cachedMessageIDs { cachedMessageIDs = updatedIDs }
+        messageIDsNeedRefresh = false
     }
 
     var isStreaming = false {
@@ -60,6 +82,7 @@ final class ConversationLiveTranscript {
     @ObservationIgnored var onAuthoritativeMessages: (@MainActor ([ConversationMessage], Bool) -> Void)?
 
     let connectionManager: ConnectionManagerRouting
+    let condensed = CondensedTimelineController()
     var agentId: String?
     var workspaceId: String?
     @ObservationIgnored var bindingGeneration = 0
@@ -93,7 +116,7 @@ final class ConversationLiveTranscript {
     var chatSeeded: Bool { chatLive }
     @ObservationIgnored var incrementalDeltas = false
     @ObservationIgnored var useFullDeltaEncoding = false
-    private var chatExpectedSeq = 0
+    var chatExpectedSeq = 0
     @ObservationIgnored var recoveryGeneration: Int?
     var resnapshotInProgress: Bool {
         recoveryGeneration == registrationGeneration
@@ -146,24 +169,57 @@ extension ConversationLiveTranscript {
 
         switch push.kind {
         case .snapshot:
-            if chatSeeded, push.seq + 1 < chatExpectedSeq {
-                traceEvent("ChatSnapshotRejected", "reason=stale_sequence seq=\(push.seq) expected=\(chatExpectedSeq)")
-                return
-            }
-            applySnapshot(push)
+            handleSnapshotPush(push)
+        case .timelineDelta:
+            handleTimelineDeltaPush(push)
         case .delta:
-            guard let delta = push.delta else { return }
-            if chatSeeded, push.seq == chatExpectedSeq {
+            handleDeltaPush(push)
+        }
+    }
+
+    private func handleSnapshotPush(_ push: SubscriptionPush) {
+        if chatSeeded, push.seq + 1 < chatExpectedSeq {
+            traceEvent("ChatSnapshotRejected", "reason=stale_sequence seq=\(push.seq) expected=\(chatExpectedSeq)")
+            return
+        }
+        if let condensedSnapshot = push.condensedSnapshot {
+            applyCondensedSnapshot(push, snapshot: condensedSnapshot)
+        } else {
+            applySnapshot(push)
+        }
+    }
+
+    private func handleTimelineDeltaPush(_ push: SubscriptionPush) {
+        guard let timelineDelta = push.timelineDelta else { return }
+        if chatSeeded, push.seq == chatExpectedSeq {
+            applyCondensedTimelineDelta(timelineDelta)
+            chatExpectedSeq = push.seq + 1
+        } else if chatSeeded, push.seq < chatExpectedSeq {
+            return
+        } else if !resnapshotInProgress {
+            AppLog.conversation.warning(
+                "[ConversationStore] Chat timeline_delta sequence gap at seq=\(push.seq), resubscribing..."
+            )
+            scheduleResnapshot()
+        }
+    }
+
+    private func handleDeltaPush(_ push: SubscriptionPush) {
+        guard let delta = push.delta else { return }
+        if chatSeeded, push.seq == chatExpectedSeq {
+            if usesCondensedTimeline {
+                applyCondensedLiveDelta(delta)
+            } else {
                 applyDelta(delta)
-                chatExpectedSeq = push.seq + 1
-            } else if chatSeeded, push.seq < chatExpectedSeq {
-                return
-            } else if !resnapshotInProgress {
-                AppLog.conversation.warning(
-                    "[ConversationStore] Chat sequence gap detected at seq=\(push.seq), resubscribing..."
-                )
-                scheduleResnapshot()
             }
+            chatExpectedSeq = push.seq + 1
+        } else if chatSeeded, push.seq < chatExpectedSeq {
+            return
+        } else if !resnapshotInProgress {
+            AppLog.conversation.warning(
+                "[ConversationStore] Chat sequence gap detected at seq=\(push.seq), resubscribing..."
+            )
+            scheduleResnapshot()
         }
     }
 
@@ -189,6 +245,7 @@ extension ConversationLiveTranscript {
         )
         guard shouldAcceptSnapshot(snapshotMessages, resumed: resumed) else { return }
         chatChannel = .live
+        condensed.activeTimelineMode = .raw
         incrementalDeltas = push.snapshotMeta?["deltaEncoding"] as? String == "incremental"
         snapshotPending = false
         chatExpectedSeq = push.seq + 1
@@ -219,8 +276,8 @@ extension ConversationLiveTranscript {
         onTranscriptReplaced?()
     }
 
-    private func shouldAcceptSnapshot(_ snapshotMessages: [ConversationMessage], resumed: Bool) -> Bool {
-        if !resumed, snapshotMessages.isEmpty, !messages.isEmpty {
+    func shouldAcceptSnapshot(_ snapshotMessages: [ConversationMessage], resumed: Bool) -> Bool {
+        if !resumed, snapshotMessages.isEmpty, hasTranscriptContent {
             if emptySnapshotRecoveryAttempts >= Self.maxEmptySnapshotRecoveryAttempts,
                !resnapshotInProgress {
                 AppLog.conversation.warning(
@@ -359,7 +416,12 @@ extension ConversationLiveTranscript {
         return merged
     }
 
+    func currentTimestampString() -> String {
+        timestampFormatter.string(from: Date())
+    }
+
     func reset() {
+        condensed.resetData()
         resetOlderHistory()
         messages = []
         isStreaming = false

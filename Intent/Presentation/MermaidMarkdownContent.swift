@@ -34,9 +34,12 @@ struct MermaidMarkdownContent {
                 let body = lines[bodyStart..<end]
                     .map { fence.removingIndent(from: Self.normalized($0)) }
                     .joined(separator: "\n")
-                if fence.isMermaid { sources[key] = body } else { visuals[key] = body }
-                let carriageReturn = lines[index].hasSuffix("\r") ? "\r" : ""
-                lines[index] = String(repeating: " ", count: fence.indent) + String(fence.marker) + key + carriageReturn
+                let extractsVisual = fence.isInlineVisual && !body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                if fence.isMermaid || extractsVisual {
+                    if fence.isMermaid { sources[key] = body } else { visuals[key] = body }
+                    let carriageReturn = lines[index].hasSuffix("\r") ? "\r" : ""
+                    lines[index] = String(repeating: " ", count: fence.indent) + String(fence.marker) + key + carriageReturn
+                }
             } else if isEmbedded {
                 let label = fence.isInlineVisual ? "Generating visual" : "Generating diagram"
                 let placeholder = [String(fence.marker) + key, label, String(fence.marker)]

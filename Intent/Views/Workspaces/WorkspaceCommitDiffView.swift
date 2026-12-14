@@ -32,8 +32,7 @@ struct WorkspaceCommitDiffView: View {
     @State private var visibleHeaderPaths: Set<String> = []
     @State private var visibleDiffPaths: Set<String> = []
     @State private var diffHeights: [String: CGFloat] = [:]
-    @State private var isLoading = true
-    @State private var errorMessage: String?
+    @State private var phase = WorkspaceViewerLoadPhase.loading
     @State private var retry = 0
     @State private var jumpControlHeight: CGFloat = 0
     @Environment(\.workspaceViewerUsesPanel) private var usesPanel
@@ -41,7 +40,7 @@ struct WorkspaceCommitDiffView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var hasOffscreenFiles: Bool {
-        !isLoading && errorMessage == nil && files.contains { file in
+        phase == .loaded && files.contains { file in
             !visibleHeaderPaths.contains(file.path)
                 || (!collapsedPaths.contains(file.path) && !visibleDiffPaths.contains(file.path))
         }
@@ -73,7 +72,7 @@ struct WorkspaceCommitDiffView: View {
         .toolbarBackground(usesPanel ? IPadShellStyle.panel(for: colorScheme) : WorkspaceCommitLayout.chromeBackground(for: colorScheme), for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .task(id: retry) { await load() }
-        .onReconnect { if errorMessage != nil { retry += 1 } }
+        .onReconnect { if phase.retriesOnReconnect { retry += 1 } }
         .onChange(of: dynamicTypeSize) { diffHeights = [:] }
     }
 
@@ -119,10 +118,12 @@ struct WorkspaceCommitDiffView: View {
 
     @ViewBuilder
     private var fileContent: some View {
-        if isLoading {
+        if phase.showsLoading {
             ProgressView("Loading commit…")
-                .frame(maxWidth: .infinity).padding(WorkspaceCommitLayout.sectionSpacing)
-        } else if let errorMessage {
+                .availableWhenReconnected(isMissing: true)
+                .frame(maxWidth: .infinity)
+                .padding(WorkspaceCommitLayout.sectionSpacing)
+        } else if case let .failed(errorMessage) = phase {
             ContentUnavailableView {
                 Label {
                     Text("Commit Unavailable")
@@ -257,16 +258,16 @@ struct WorkspaceCommitDiffView: View {
     }
 
     private func load() async {
-        isLoading = true
-        errorMessage = nil
-        defer { if !Task.isCancelled { isLoading = false } }
+        phase = .loading
         do {
             let loaded = try await loader.commitFiles(hash: commit.hash)
             try Task.checkCancellation()
             files = loaded
+            phase = .loaded
         } catch is CancellationError {
+            if !Task.isCancelled { phase = .loaded }
         } catch {
-            if !Task.isCancelled { errorMessage = error.localizedDescription }
+            if !Task.isCancelled { phase = .failure(error) }
         }
     }
 }

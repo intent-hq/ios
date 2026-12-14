@@ -17,18 +17,12 @@ struct WorkspaceFileDiffView: View {
     @State private var syntax: [WorkspaceDiffPresentation.RowID: [FileSyntaxRun]] = [:]
     @State private var syntaxIsDark = false
     @State private var retry = 0
-    @State private var phase = LoadPhase.loading
+    @State private var phase = WorkspaceViewerLoadPhase.loading
     @State private var viewportSize = CGSize.zero
     @State private var diffContentHeight: CGFloat?
     @Environment(\.workspaceViewerUsesPanel) private var usesPanel
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    private enum LoadPhase: Equatable {
-        case loading
-        case failed(String)
-        case loaded
-    }
 
     private struct LoadID: Hashable {
         let workspace: String
@@ -68,7 +62,7 @@ struct WorkspaceFileDiffView: View {
             commit: commitHash,
             retry: retry
         )) { await load() }
-        .onReconnect { if case .failed = phase { retry += 1 } }
+        .onReconnect { if phase.retriesOnReconnect { retry += 1 } }
         .task(id: SyntaxID(presentation: presentation?.id, dark: colorScheme == .dark)) {
             await highlight()
         }
@@ -76,13 +70,16 @@ struct WorkspaceFileDiffView: View {
 
     @ViewBuilder
     private var content: some View {
-        if phase == .loading {
+        if phase.showsLoading {
             if embedded {
                 ProgressView("Loading diff…")
                     .padding()
+                    .availableWhenReconnected(isMissing: true, isCompact: true)
                     .frame(maxWidth: .infinity)
             } else {
-                ProgressView("Loading diff…").frame(maxWidth: .infinity, maxHeight: .infinity)
+                ProgressView("Loading diff…")
+                    .availableWhenReconnected(isMissing: true)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         } else if case let .failed(errorMessage) = phase {
             if embedded {
@@ -285,7 +282,7 @@ struct WorkspaceFileDiffView: View {
             await show(loaded)
         } catch is CancellationError {
         } catch {
-            if !Task.isCancelled { phase = .failed(error.localizedDescription) }
+            if !Task.isCancelled { phase = .failure(error) }
         }
     }
 

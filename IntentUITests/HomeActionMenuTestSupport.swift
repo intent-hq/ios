@@ -51,10 +51,8 @@ private enum HomeActionMenuTestSupport {
 extension XCUIApplication {
     @MainActor
     func hideWorkspaceSidebar(file: StaticString = #filePath, line: UInt = #line) {
-        let actions = buttons["Workspace actions"].firstMatch
-        XCTAssertTrue(actions.wait(for: \.isHittable, toEqual: true, timeout: HomeActionMenuTestSupport.timeout), file: file, line: line)
         let collapse = buttons["ipad.sidebar.collapse"]
-        XCTAssertTrue(actions.tap(revealing: collapse), file: file, line: line)
+        XCTAssertTrue(collapse.wait(for: \.isHittable, toEqual: true, timeout: HomeActionMenuTestSupport.timeout), file: file, line: line)
         XCTAssertTrue(collapse.tap(revealing: buttons["ipad.sidebar.expand"]), file: file, line: line)
     }
 

@@ -91,7 +91,6 @@ nonisolated final class WorkspaceSearchUITests: XCTestCase {
             captureSearchState(name: "iPad focused search \(appearance)")
             XCTAssertFalse(app.staticTexts["Add usage analytics dashboard"].firstMatch.exists)
             XCTAssertFalse(app.buttons["intent.menu.open"].exists)
-            XCTAssertFalse(app.buttons["ipad.sidebar.collapse"].exists)
             let cancel = app.buttons["workspaces.search.cancel"]
             XCTAssertTrue(cancel.isHittable)
             let panel = try IPadFocusBackgroundTap.paneFrame("ipad.sidebar.panel", in: app)

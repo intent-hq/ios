@@ -86,7 +86,9 @@ struct ResponseGroupBody: View, Equatable {
     @ScaledMetric(relativeTo: .caption) private var groupIconSide: CGFloat = 12
     @ScaledMetric(relativeTo: .caption2) private var disclosureIconSide: CGFloat = 11
     var disclosure = TranscriptDisclosure()
-    private var expandsByDefault: Bool { isLast && group.activity == nil }
+    private var expandsByDefault: Bool {
+        group.activity == nil && (isLast || group.children.contains(where: \.isProposal))
+    }
     private var isExpanded: Bool {
         get { disclosure.binding(for: .group(group.id), default: expandsByDefault).wrappedValue }
         nonmutating set { disclosure.binding(for: .group(group.id), default: expandsByDefault).wrappedValue = newValue }
@@ -129,7 +131,6 @@ struct ResponseGroupBody: View, Equatable {
             groupContent
         }
         .padding(.bottom, group.activity == nil ? Layout.bottomPadding : 0)
-        .onAppear { disclosure.initialize(.group(group.id), default: expandsByDefault) }
     }
 
     private var headerButton: some View {
@@ -156,10 +157,18 @@ struct ResponseGroupBody: View, Equatable {
                     .scaledToFit()
                     .frame(width: Design.toolIconSize, height: Design.toolIconSize)
                     .accessibilityHidden(true)
-                Text(group.activity?.label ?? group.name)
-                    .interFont(Constants.Typography.bodyS)
-                    .tracking(Design.Typography.bodyTracking)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: Layout.headerSpacing) {
+                    Text(group.activity?.label ?? group.name)
+                        .layoutPriority(1)
+                    if let previewText {
+                        Text(previewText)
+                            .foregroundStyle(Design.Palette.secondaryForeground(for: colorScheme, contrast: contrast))
+                    }
+                }
+                .interFont(Constants.Typography.bodyS)
+                .tracking(Design.Typography.bodyTracking)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 if group.activity == nil, group.toolCallCount > 0 {
                     Text("\(group.toolCallCount)")
                         .interFont(Constants.Typography.bodyXS)
@@ -179,9 +188,7 @@ struct ResponseGroupBody: View, Equatable {
                     .frame(width: groupIconSide, height: groupIconSide)
                     .foregroundStyle(Theme.mutedForeground(for: colorScheme).opacity(Layout.iconOpacity))
                     .accessibilityHidden(true)
-                Text(group.name)
-                    .interFont(Constants.Typography.bodyXS.withFace(.semibold))
-                    .foregroundStyle(Theme.foreground(for: colorScheme))
+                legacyTitle
                 if group.toolCallCount > 0 {
                     Text("\(group.toolCallCount)")
                         .interFont(Constants.Typography.subtextXXS.withFace(.bold))
@@ -203,6 +210,30 @@ struct ResponseGroupBody: View, Equatable {
         }
     }
 
+    @ViewBuilder
+    private var legacyTitle: some View {
+        Text(group.name)
+            .interFont(Constants.Typography.bodyXS.withFace(.semibold))
+            .foregroundStyle(Theme.foreground(for: colorScheme))
+            .lineLimit(1)
+            .layoutPriority(1)
+        if let previewText {
+            Text(previewText)
+                .interFont(Constants.Typography.bodyXS)
+                .foregroundStyle(Theme.mutedForeground(for: colorScheme))
+                .lineLimit(1)
+        }
+    }
+
+    private var previewText: String? {
+        guard group.activity == nil, !isExpanded else { return nil }
+        return group.children.lazy
+            .filter { $0.type == .text }
+            .compactMap { $0.resolvedText?.split(whereSeparator: \.isNewline).first }
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .first { !$0.isEmpty }
+    }
+
     private var collapsedHeaderOpacity: Double {
         guard group.activity != nil, !isExpanded, contrast == .standard else { return 1 }
         return colorScheme == .dark ? Layout.collapsedSummaryDarkOpacity : Layout.collapsedSummaryLightOpacity
@@ -215,33 +246,7 @@ struct ResponseGroupBody: View, Equatable {
                 .padding(.leading, workspaceDesign ? Design.Transcript.expandedContentIndent : Layout.contentIndent)
                 .overlay(alignment: .leading) { if !workspaceDesign { contentRail } }
                 .transition(.opacity.combined(with: .move(edge: .top)))
-        } else if group.activity == nil {
-            collapsedGroupContent
         }
-    }
-
-    private var collapsedGroupContent: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.vertical) {
-                groupChildrenView
-                    .id("group-content-bottom")
-            }
-            .scrollIndicators(.hidden)
-            .frame(maxHeight: Constants.Conversation.ResponseGroup.collapsedMaximumHeight)
-            .mask(
-                VStack(spacing: 0) {
-                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
-                        .frame(height: Constants.Conversation.ResponseGroup.collapsedFadeHeight)
-                    Color.black
-                }
-            )
-            .onAppear {
-                proxy.scrollTo("group-content-bottom", anchor: .bottom)
-            }
-        }
-        .padding(.leading, workspaceDesign ? Design.Transcript.expandedContentIndent : Layout.contentIndent)
-        .overlay(alignment: .leading) { if !workspaceDesign { contentRail } }
-        .transition(.opacity)
     }
 
     private var contentRail: some View {

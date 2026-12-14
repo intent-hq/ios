@@ -3,6 +3,30 @@ import Foundation
 import Testing
 
 extension GitHubRepoStoreTests {
+    @Test func pickerReusesFreshReposAndRefreshesOlderLists() async throws {
+        let (store, fake) = await makeLoadedStore()
+        let loaded = try #require(store.lastLoadedAt)
+        fake.responseMap["github.repos.list"] = ["repos": [makeRepoDict(name: "fresh")]]
+
+        await store.loadPickerRepositories(now: loaded.addingTimeInterval(10))
+        await store.latestLoadTask?.value
+        #expect(fake.paramsForMethod("repo.list").count == 1)
+        #expect(fake.paramsForMethod("github.repos.list").count == 1)
+        #expect(store.ownRepos.map(\.name) == ["cached"])
+
+        await store.loadPickerRepositories(now: loaded.addingTimeInterval(61))
+        await store.latestLoadTask?.value
+        #expect(store.ownRepos.map(\.name) == ["fresh"])
+    }
+
+    @Test func pickerRetriesAfterGitHubIsConnected() async {
+        let (store, fake) = await makeLoadedStore(configured: false)
+        fake.responseMap["github.authStatus"] = ["isConfigured": true]
+        await store.loadPickerRepositories()
+        await store.latestLoadTask?.value
+        #expect(store.ownRepos.map(\.name) == ["cached"])
+    }
+
     // MARK: - loadIfNeeded (session cache, stale-while-revalidate)
 
     @Test func coldLoadIssuesAllReadsAndMarksLoaded() async {

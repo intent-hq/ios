@@ -91,7 +91,7 @@ final class ConversationCommands {
     private(set) var markerRevision = 0
     let agentDetails: AgentDetailStore
 
-    @ObservationIgnored private let connectionManager: ConnectionManagerRouting
+    @ObservationIgnored let connectionManager: ConnectionManagerRouting
     private var lastMarkSeenSentId: String?
     private var resetGeneration = 0
 

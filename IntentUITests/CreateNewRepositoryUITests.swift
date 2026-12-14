@@ -39,7 +39,6 @@ nonisolated final class CreateNewRepositoryUITests: XCTestCase {
         let repository = app.buttons["creation.repository.nova-labs/console"]
         XCTAssertTrue(repository.appears(timeout: Self.elementTimeout))
         repository.tap()
-        app.buttons["Next"].tap()
         let branch = app.buttons["creation.branch.main"]
         XCTAssertTrue(branch.appears(timeout: Self.elementTimeout))
         branch.tap()

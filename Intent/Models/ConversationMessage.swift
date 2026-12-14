@@ -279,7 +279,7 @@ nonisolated struct ConversationMessage: Identifiable, Codable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case id, appMessageId, role, contentBlocks, timestamp, turnNumber
-        case toolCalls, toolResults, error, isStreaming, metadata
+        case toolCalls, toolResults, error, isStreaming, inProgress, metadata
     }
 
     init(from decoder: Decoder) throws {
@@ -312,8 +312,9 @@ nonisolated struct ConversationMessage: Identifiable, Codable, Equatable {
             toolResultsWereProvided = false
         }
         error = try? container.decode(String.self, forKey: .error)
-        streamingState = (try? container.decode(Bool.self, forKey: .isStreaming))
-            .map(MessageStreamingState.init(reportedStreaming:)) ?? .unreported
+        let reportedStreaming = (try? container.decode(Bool.self, forKey: .isStreaming))
+            ?? (try? container.decode(Bool.self, forKey: .inProgress))
+        streamingState = reportedStreaming.map(MessageStreamingState.init(reportedStreaming:)) ?? .unreported
         if let decodedMetadata = try? container.decode([String: AnyCodable].self, forKey: .metadata) {
             metadata = decodedMetadata
             metadataWasProvided = true

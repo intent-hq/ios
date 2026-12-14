@@ -103,5 +103,6 @@ extension ConversationLiveTranscript {
                 messages[messageIndex].contentBlocks = blocks
             }
         }
+        condensed.applyHydratedBlocks(hydratedBlocks)
     }
 }

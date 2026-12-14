@@ -30,7 +30,7 @@ CAPTURES = {
     "IPadWorkspaceSidebarUITests": {
         "testOpenAgentAndNoteMoveTheWorkspaceIntoTheSidebarInBothThemes": tuple(
             f"ipad-workspace-{state}-{appearance}"
-            for state in ("overview", "sidebar-agent", "sidebar-menu", "sidebar-note", "sidebar-portrait", "sidebar-back")
+            for state in ("overview", "sidebar-agent", "sidebar-hidden", "sidebar-note", "sidebar-portrait", "sidebar-back")
             for appearance in ("light", "dark")
         ),
     },
@@ -133,6 +133,10 @@ CAPTURES = {
             "inline-visual-light", "inline-visual-light-after-slider",
             "inline-visual-dark", "inline-visual-dark-after-slider",
         ),
+        "testNoteInlineVisualRendersInteractiveHTMLInBothAppearances": (
+            "note-inline-visual-light", "note-inline-visual-light-after-slider",
+            "note-inline-visual-dark", "note-inline-visual-dark-after-slider",
+        ),
     },
     "ConversationToolActivityUITests": {
         "testIPadClaudeToolTitlesKeepExpandedDetails": (
@@ -232,7 +236,8 @@ CAPTURES = {
     },
     "CreateWorkspaceSelectionUITests": {
         "testRepositorySelectionSearchAndClose": (
-            "repository-selected", "repository-search-opened", "repository-search-results",
+            "repository-picker", "repository-search-opened", "repository-search-results",
+            "repository-branches", "repository-selected", "repository-remote-selected",
         ),
     },
     "WorkspaceChangesUITests": {

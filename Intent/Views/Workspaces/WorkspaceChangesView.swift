@@ -40,10 +40,11 @@ struct WorkspaceChangesView: View {
                         .disabledWhileReadOnly()
                 }
             }
-            if store.isLoading, !store.hasLoaded {
+            if !store.hasLoaded, store.isLoading || store.errorMessage == nil {
                 ProgressView {
                     Text("Loading changes…").interFont(Constants.Typography.bodyS)
                 }
+                .availableWhenReconnected(isMissing: true)
             } else if store.hasLoaded {
                 fileSection("Unstaged", identifier: "unstaged", files: store.unstagedChanges)
                 fileSection("Staged", identifier: "staged", files: store.stagedChanges)

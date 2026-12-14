@@ -7,6 +7,34 @@ extension ConversationTranscriptView {
     func transcriptRows(proxy: ScrollViewProxy, dividerAnchorId: String?) -> some View {
         let generation = scrollState.initialScrollGeneration
         let ownershipRevision = scrollState.viewportOwnershipRevision
+        if viewModel.olderMessagesError != nil || !viewModel.hasOlderMessages {
+            olderMessagesRow(proxy: proxy)
+                .id("older-messages")
+        }
+        if viewModel.usesCondensedTimeline {
+            condensedTranscriptRows(
+                proxy: proxy,
+                dividerAnchorId: dividerAnchorId,
+                generation: generation,
+                ownershipRevision: ownershipRevision
+            )
+        } else {
+            rawTranscriptRows(
+                proxy: proxy,
+                dividerAnchorId: dividerAnchorId,
+                generation: generation,
+                ownershipRevision: ownershipRevision
+            )
+        }
+    }
+
+    @ViewBuilder
+    private func rawTranscriptRows(
+        proxy: ScrollViewProxy,
+        dividerAnchorId: String?,
+        generation: Int,
+        ownershipRevision: Int
+    ) -> some View {
         let rows = viewModel.filteredMessages.map { message in
             (id: message.id, content: transcriptMessageRow(
                 for: message,
@@ -16,11 +44,6 @@ extension ConversationTranscriptView {
                 ownershipRevision: ownershipRevision
             ))
         }
-        if viewModel.olderMessagesError != nil || !viewModel.hasOlderMessages {
-            olderMessagesRow(proxy: proxy)
-                .id("older-messages")
-        }
-
         ForEach(rows.dropLast(Self.eagerTailMessageLimit), id: \.id) { @Sendable row in
             row.content
         }
@@ -31,6 +54,74 @@ extension ConversationTranscriptView {
             transcriptEndRows(proxy: proxy)
         }
         .id("transcript-tail")
+    }
+
+    @ViewBuilder
+    private func condensedTranscriptRows(
+        proxy: ScrollViewProxy,
+        dividerAnchorId: String?,
+        generation: Int,
+        ownershipRevision: Int
+    ) -> some View {
+        let rows = viewModel.condensedItems.map { item in
+            (id: item.id, content: transcriptCondensedRow(
+                for: item,
+                proxy: proxy,
+                dividerAnchorId: dividerAnchorId,
+                generation: generation,
+                ownershipRevision: ownershipRevision
+            ))
+        }
+        ForEach(rows.dropLast(Self.eagerTailMessageLimit), id: \.id) { @Sendable row in
+            row.content
+        }
+        VStack(spacing: transcriptRowSpacing) {
+            ForEach(rows.suffix(Self.eagerTailMessageLimit), id: \.id) { @Sendable row in
+                row.content
+            }
+            transcriptEndRows(proxy: proxy)
+        }
+        .id("transcript-tail")
+    }
+
+    private func transcriptCondensedRow(
+        for item: CondensedTimelineItem,
+        proxy: ScrollViewProxy,
+        dividerAnchorId: String?,
+        generation: Int,
+        ownershipRevision: Int
+    ) -> some View {
+        let marker = restorationMarker(for: item.id)
+        let showsDivider = dividerAnchorId.map { anchor in
+            item.id == anchor || item.allMessages.contains { $0.id == anchor }
+        } ?? false
+        return VStack(spacing: Layout.transcriptRowSpacing) {
+            CondensedTimelineRowView(
+                item: item,
+                viewModel: viewModel,
+                onNavigateToNote: onNavigateToNote,
+                onNavigateToAgent: onNavigateToAgent
+            ) {
+                scrollState.rowHeightCache.invalidate(messageId: item.id)
+            }
+            .environment(\.transcriptDisclosureState, scrollState.disclosures.state(for: item.id))
+            if showsDivider {
+                entryDivider(dividerAnchorId: dividerAnchorId, generation: generation, ownershipRevision: ownershipRevision)
+            }
+        }
+        .id(item.id)
+        .overlay(marker, alignment: .top)
+        .onGeometryChange(for: ConversationTranscriptViewportAnchor.Measurement.self) { geometry in
+            .init(frame: geometry.frame(in: .named(Self.viewportCoordinateSpace)), divider: dividerAnchorId, generation: generation, ownershipRevision: ownershipRevision)
+        } action: { measurement in
+            scrollState.trace.row(item.id, frame: measurement.frame, context: traceContext)
+            preserveRowOffsetAfterDividerChange(messageId: item.id, measurement: measurement, proxy: proxy)
+        }
+        .onDisappear {
+            traceEvent("RowDisappeared", "row=\(item.id)")
+            scrollState.trace.removeRow(item.id)
+            scrollState.viewportAnchor.remove(id: item.id, generation: generation, entryGeneration: scrollState.initialScrollGeneration, ownershipRevision: ownershipRevision)
+        }
     }
 
     @ViewBuilder

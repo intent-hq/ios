@@ -14,6 +14,8 @@ struct AssistantMessageView: View {
     var onHydrateBlock: ((_ blockId: String) -> Void)?
 
     private let renderBlocks: [RenderBlock]
+    private let turnFold: TurnFold?
+    private var disclosure = TranscriptDisclosure()
     private let toolResults: [String: ContentBlock]
     private let copyText: String
     private let hasStrippedPrompts: Bool
@@ -25,6 +27,7 @@ struct AssistantMessageView: View {
         onNavigateToNote: ((_ noteId: String, _ workspaceId: String, _ noteTitle: String) -> Void)?,
         hydratingBlockIds: Set<String>,
         collapseToolActivity: Bool = true,
+        collapseIntermediateOutput: Bool = false,
         onLayoutChange: (() -> Void)? = nil,
         onHydrateBlock: ((_ blockId: String) -> Void)?
     ) {
@@ -43,6 +46,9 @@ struct AssistantMessageView: View {
             isStreaming: message.isStreaming,
             collapseToolActivity: collapseToolActivity
         )
+        self.turnFold = collapseIntermediateOutput
+            ? TurnFold.derive(renderBlocks, isStreaming: message.isStreaming, metadata: message.metadata)
+            : nil
         self.toolResults = MessageBlockPartitioning.pairToolResults(blocks)
         self.copyText = MessageBlockPartitioning.assistantCopyText(from: blocks)
     }
@@ -67,34 +73,12 @@ struct AssistantMessageView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(renderBlocks.enumerated()), id: \.element.id) { index, renderBlock in
-                Group {
-                    switch renderBlock {
-                    case .contentBlock(let block):
-                        ContentBlockView(
-                            block: block,
-                            toolResult: toolResults[block.id],
-                            workspaceId: workspaceId,
-                            onNavigateToNote: onNavigateToNote,
-                            isHydrating: isHydrating(block),
-                            onLayoutChange: onLayoutChange,
-                            onHydrateBlock: onHydrateBlock
-                        )
-                    case .group(let group):
-                        let inputs = groupInputs(group)
-                        ResponseGroupView(
-                            group: group,
-                            isLast: group.activity == nil && isLastGroup(at: index),
-                            workspaceId: workspaceId,
-                            onNavigateToNote: onNavigateToNote,
-                            toolResults: inputs.toolResults,
-                            hydratingBlockIds: inputs.hydrating,
-                            onLayoutChange: onLayoutChange,
-                            onHydrateBlock: onHydrateBlock
-                        )
-                    }
-                }
-                .padding(.top, blockSpacing(at: index))
+            if let turnFold {
+                TurnFoldRow(fold: turnFold, isExpanded: isFoldExpanded, onLayoutChange: onLayoutChange)
+            }
+            ForEach(visibleRows, id: \.block.id) { row in
+                rowContent(row)
+                    .padding(.top, row.spacing)
             }
             .id(hasStrippedPrompts)
         }
@@ -110,18 +94,64 @@ struct AssistantMessageView: View {
         ))
     }
 
-    private func blockSpacing(at index: Int) -> CGFloat {
-        guard index > 0 else { return 0 }
-        if workspaceDesign, renderBlocks[index - 1].isToolActivity, renderBlocks[index].isToolActivity {
-            return 0
+    @ViewBuilder
+    private func rowContent(_ row: VisibleRow) -> some View {
+        switch row.block {
+        case .contentBlock(let block):
+            ContentBlockView(
+                block: block,
+                toolResult: toolResults[block.id],
+                workspaceId: workspaceId,
+                onNavigateToNote: onNavigateToNote,
+                isHydrating: isHydrating(block),
+                onLayoutChange: onLayoutChange,
+                onHydrateBlock: onHydrateBlock
+            )
+        case .group(let group):
+            let inputs = groupInputs(group)
+            ResponseGroupView(
+                group: group,
+                isLast: group.activity == nil && isTrailing(at: row.index),
+                workspaceId: workspaceId,
+                onNavigateToNote: onNavigateToNote,
+                toolResults: inputs.toolResults,
+                hydratingBlockIds: inputs.hydrating,
+                onLayoutChange: onLayoutChange,
+                onHydrateBlock: onHydrateBlock
+            )
         }
-        return workspaceDesign ? Constants.Conversation.Design.Transcript.toolRowSpacing : Layout.contentSpacing
     }
 
-    private func isLastGroup(at index: Int) -> Bool {
-        !renderBlocks.suffix(from: index + 1).contains { candidate in
-            if case .group(let group) = candidate { return group.activity == nil }
-            return false
+    private var isFoldExpanded: Binding<Bool> {
+        disclosure.binding(for: .turnFold)
+    }
+
+    private struct VisibleRow {
+        let index: Int
+        let block: RenderBlock
+        let spacing: CGFloat
+    }
+
+    private var visibleRows: [VisibleRow] {
+        let hidden = isFoldExpanded.wrappedValue ? [] : turnFold?.hidden ?? []
+        var previous: RenderBlock?
+        var rows: [VisibleRow] = []
+        for (index, block) in renderBlocks.enumerated() where !hidden.contains(index) {
+            let leadsAfterFold = previous == nil && turnFold != nil
+            rows.append(VisibleRow(index: index, block: block, spacing: spacing(after: previous, before: block, leadsAfterFold: leadsAfterFold)))
+            previous = block
         }
+        return rows
+    }
+
+    private func spacing(after previous: RenderBlock?, before block: RenderBlock, leadsAfterFold: Bool) -> CGFloat {
+        let regular = workspaceDesign ? Constants.Conversation.Design.Transcript.toolRowSpacing : Layout.contentSpacing
+        guard let previous else { return leadsAfterFold ? regular : 0 }
+        if workspaceDesign, previous.isToolActivity, block.isToolActivity { return 0 }
+        return regular
+    }
+
+    private func isTrailing(at index: Int) -> Bool {
+        renderBlocks.suffix(from: index + 1).allSatisfy(\.isToolActivity)
     }
 }
