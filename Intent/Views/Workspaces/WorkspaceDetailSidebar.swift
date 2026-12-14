@@ -2,7 +2,7 @@ import CoreText
 import SwiftUI
 
 struct WorkspaceDetailSidebar {
-    let onCollapse: () -> Void
+    let onCollapse: (() -> Void)?
 }
 
 struct WorkspaceSidebarEditableTitle: View {

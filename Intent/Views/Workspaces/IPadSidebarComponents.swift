@@ -48,6 +48,7 @@ struct IPadSidebarHeader<Title: View, Actions: View>: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.isIPadPaneVisible) private var isPaneVisible
+    @Environment(\.iPadRailTogglesSidebar) private var railTogglesSidebar
 
     var body: some View {
         Group {
@@ -80,7 +81,7 @@ struct IPadSidebarHeader<Title: View, Actions: View>: View {
         HStack(spacing: 0) {
             if isPaneVisible {
                 actions()
-                if !usesVerticalBar {
+                if !usesVerticalBar, !railTogglesSidebar {
                     IntentIconButton(icon: .collapseLeft, label: "Hide Sidebar", showsBackground: false, action: onCollapse)
                         .accessibilityIdentifier("ipad.sidebar.collapse")
                         .accessibilityAction(.escape, onCollapse)

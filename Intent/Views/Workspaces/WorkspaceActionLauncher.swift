@@ -8,6 +8,8 @@ struct WorkspaceActionLauncher: ViewModifier {
     var hostsVerticalBarButton = true
     var floatingVerticalBarButtonOffset: CGFloat?
     var floatingVerticalBarButtonEdge: HorizontalEdge = .trailing
+    var hiddenActions: Set<HomeActionTiles.Action> = []
+    var createAction: FloatingCreateAction?
     var onWorkspaces: (() -> Void)?
     var onAssistant: (() -> Void)?
     var onPullRequests: (() -> Void)?
@@ -19,9 +21,10 @@ struct WorkspaceActionLauncher: ViewModifier {
     @Environment(\.workspaceUsesVerticalBar) private var usesVerticalBar
     @Environment(\.workspaceVerticalBarEdge) private var verticalBarEdge
     @AppStorage("appThemePreference") private var themePreference = "system"
-    @State private var isOpen = false
-    @State private var connectionCount = 0
+    @Environment(\.floatingLaunch) private var floatingLaunch
+    @State private var localOpen = false
     @State private var overlayBottom: CGFloat = 0
+    @State private var safeBottom: CGFloat = 0
 
     private enum Layout {
         static let blurRadius: CGFloat = 15
@@ -37,18 +40,44 @@ struct WorkspaceActionLauncher: ViewModifier {
         Group {
             if usesVerticalBar {
                 floatingMenu(content: content)
-                    .onChange(of: isOpen) { _, open in
-                        if open { connectionCount = PersistenceManager.shared.loadConnections().count }
-                    }
                     .modifier(WorkspaceActionLauncherToolbar(
                         isEnabled: isEnabled && hostsVerticalBarButton && floatingVerticalBarButtonOffset == nil && !isSearching
                     ))
-                    .environment(\.workspaceActionMenuPresented, $isOpen)
+                    .environment(\.workspaceActionMenuPresented, openBinding)
             } else {
                 floatingMenu(content: content)
             }
         }
-        .onChange(of: isOpen) { _, open in HapticManager.impact(open ? .medium : .light) }
+        .onChange(of: isOpen) { _, open in
+            HapticManager.impact(open ? .medium : .light)
+        }
+        .onAppear {
+            floatingLaunch?.setAvailable(.home, showsLaunchButton)
+            floatingLaunch?.createAction = createAction
+        }
+        .onChange(of: showsLaunchButton) { _, shows in floatingLaunch?.setAvailable(.home, shows) }
+        .onChange(of: createActionKey) { _, _ in floatingLaunch?.createAction = createAction }
+    }
+
+    private var isHosted: Bool { floatingLaunch != nil }
+    private var controlAlignment: HorizontalAlignment { isHosted ? .leading : alignment }
+    private var assistantTile: HomeActionTiles.AssistantTile {
+        guard coordinator.canUseAssistant else { return .hidden }
+        return isHosted ? .page : .chat
+    }
+
+    private var createActionKey: String? { createAction.map { "\($0.identifier):\($0.isEnabled)" } }
+
+    private var isOpen: Bool { floatingLaunch?.isOpen(.home) ?? localOpen }
+    private var showsLaunchButton: Bool { isEnabled && !isSearching }
+    private var openBinding: Binding<Bool> { Binding(get: { isOpen }, set: setOpen) }
+
+    private func setOpen(_ open: Bool) {
+        if let floatingLaunch {
+            floatingLaunch.setOpen(.home, open)
+        } else {
+            localOpen = open
+        }
     }
 
     private func floatingMenu(content: Content) -> some View {
@@ -72,40 +101,38 @@ struct WorkspaceActionLauncher: ViewModifier {
                 value: isOpen
             )
             .onChange(of: isSearching) { _, searching in
-                if searching { isOpen = false }
+                if searching { setOpen(false) }
             }
             .onChange(of: isEnabled) { _, enabled in
-                if !enabled { isOpen = false }
+                if !enabled { setOpen(false) }
             }
-            .onChange(of: coordinator.selectedWorkspaceId) { _, _ in isOpen = false }
-            .onDisappear { isOpen = false }
+            .onChange(of: coordinator.selectedWorkspaceId) { _, _ in setOpen(false) }
+            .onDisappear { setOpen(false) }
             .coversConversationComposers(while: isOpen)
     }
 
     private func actionOverlay(bottomInset: CGFloat) -> some View {
-        ZStack(alignment: Alignment(horizontal: alignment, vertical: .bottom)) {
-            if isOpen {
-                Layout.shade
-                    .opacity(backdropOpacity)
-                    .ignoresSafeArea()
-                    .contentShape(Rectangle())
-                    .onTapGesture { isOpen = false }
-                    .accessibilityHidden(true)
-                    .transition(.opacity)
-            }
+        ZStack(alignment: Alignment(horizontal: controlAlignment, vertical: .bottom)) {
+            Layout.shade
+                .opacity(isOpen ? backdropOpacity : 0)
+                .ignoresSafeArea()
+                .contentShape(Rectangle())
+                .onTapGesture { setOpen(false) }
+                .allowsHitTesting(isOpen)
+                .accessibilityHidden(true)
             if isEnabled, !isSearching {
                 actionControls
-                    .padding(.bottom, bottomInset + (isOpen && bottomInset == 0 ? AssistantLauncherLayout.current.menuBottomInset : AssistantLauncherLayout.current.launcherBottomInset))
-                    .ignoresSafeArea(.container, edges: isOpen && bottomInset == 0 ? .bottom : [])
+                    .modifier(FloatingLaunchBottomInset(isOpen: isOpen && !isHosted, safeBottom: safeBottom, extraInset: bottomInset))
                     .animation(
                         reduceMotion ? nil : .spring(response: Layout.springResponse, dampingFraction: Layout.springDamping),
                         value: bottomInset
                     )
             }
         }
+        .readsBottomSafeArea(into: $safeBottom)
         .accessibilityElement(children: .contain)
-        .accessibilityAddTraits(isOpen ? .isModal : [])
-        .accessibilityAction(.escape) { isOpen = false }
+        .accessibilityAddTraits(isOpen && floatingLaunch == nil ? .isModal : [])
+        .accessibilityAction(.escape) { setOpen(false) }
     }
 
     private var backdropOpacity: Double {
@@ -114,18 +141,18 @@ struct WorkspaceActionLauncher: ViewModifier {
     }
 
     private var actionControls: some View {
-        VStack(alignment: alignment, spacing: Layout.footerSpacing) {
+        VStack(alignment: controlAlignment, spacing: Layout.footerSpacing) {
             Spacer(minLength: 0)
             if isOpen {
                 HomeActionTiles(
-                    connectionCount: connectionCount,
                     appearance: appearanceTitle,
                     themePreference: themePreference,
                     onSelect: select,
                     allowsWorkspaceCreation: coordinator.canCreateWorkspace,
-                    allowsAssistant: coordinator.canUseAssistant,
+                    assistant: assistantTile,
                     showsWorkspaceList: onWorkspaces != nil,
-                    showsPullRequests: onPullRequests != nil
+                    showsPullRequests: onPullRequests != nil,
+                    hiddenActions: hiddenActions
                 )
                     .padding(.horizontal, AssistantLauncherLayout.current.tileExtraInset)
                     .visionActionMenuDepth()
@@ -135,14 +162,13 @@ struct WorkspaceActionLauncher: ViewModifier {
                 if isOpen || floatingVerticalBarButtonOffset != nil {
                     verticalBarButton
                 }
+            } else if isHosted {
+                IndexMenuButton(isOpen: isOpen) { setOpen(!isOpen) }
             } else {
-                AssistantLaunchButton(isOpen: isOpen) {
-                    if !isOpen { connectionCount = PersistenceManager.shared.loadConnections().count }
-                    isOpen.toggle()
-                }
+                AssistantLaunchButton(isOpen: isOpen) { setOpen(!isOpen) }
             }
         }
-        .frame(maxWidth: .infinity, alignment: Alignment(horizontal: alignment, vertical: .bottom))
+        .frame(maxWidth: .infinity, alignment: Alignment(horizontal: controlAlignment, vertical: .bottom))
     }
 
     private var verticalBarButton: some View {
@@ -170,8 +196,7 @@ struct WorkspaceActionLauncher: ViewModifier {
     }
 
     private func toggleMenu() {
-        if !isOpen { connectionCount = PersistenceManager.shared.loadConnections().count }
-        isOpen.toggle()
+        setOpen(!isOpen)
     }
 
     private func select(_ action: HomeActionTiles.Action) {
@@ -179,7 +204,7 @@ struct WorkspaceActionLauncher: ViewModifier {
             themePreference = ["light": "dark", "dark": "system"][themePreference] ?? "light"
             return
         }
-        isOpen = false
+        setOpen(false)
         switch action {
         case .assistant:
             if let onAssistant { onAssistant() } else { coordinator.onSelectAssistant() }

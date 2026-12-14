@@ -24,8 +24,8 @@ nonisolated final class MobileTerminalUITests: XCTestCase {
         let actions = app.buttons["Workspace actions"]
         XCTAssertTrue(actions.appears(timeout: Self.timeout))
         XCTAssertFalse(app.buttons["Terminal 1"].exists)
-        actions.tap()
-        app.buttons["New terminal"].tap()
+        app.buttons["workspace.create.open"].tap()
+        app.buttons["workspace.create.terminal"].tap()
         XCTAssertTrue(app.staticTexts["mobile-terminal-title"].appears(timeout: Self.timeout))
         app.buttons["Back to workspace"].tap()
         let terminal = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Terminal 1")).firstMatch

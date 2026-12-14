@@ -30,7 +30,7 @@ CAPTURES = {
     "IPadWorkspaceSidebarUITests": {
         "testOpenAgentAndNoteMoveTheWorkspaceIntoTheSidebarInBothThemes": tuple(
             f"ipad-workspace-{state}-{appearance}"
-            for state in ("overview", "sidebar-agent", "sidebar-menu", "sidebar-note", "sidebar-portrait", "sidebar-back")
+            for state in ("overview", "sidebar-agent", "sidebar-hidden", "sidebar-note", "sidebar-portrait", "sidebar-back")
             for appearance in ("light", "dark")
         ),
     },
@@ -175,6 +175,7 @@ CAPTURES = {
     "AssistantNavigationUITests": {
         "testWorkspaceBlockOpensWorkspaceOverview": ("Assistant workspace links",),
         "testAssistantButtonOpensAndReturnsToWorkspaces": ("Global Assistant on iOS",),
+        "testAssistantPageListsChatsAndPlusStartsNewChat": ("Assistant conversation list",),
     },
     "AutomatedMessageUITests": {
         "testAgentMessageCollapsesAndScriptWakeRendersAsACard": (
