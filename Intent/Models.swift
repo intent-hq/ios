@@ -356,27 +356,58 @@ enum ProviderAuthentication: Equatable, ExpressibleByBooleanLiteral {
 struct ProviderInfo: Identifiable, Equatable {
     let id: String
     let authenticated: ProviderAuthentication
+    private let customDisplayName: String?
 
-    init(id: String, authenticated: ProviderAuthentication = .unknown) {
+    init(id: String, authenticated: ProviderAuthentication = .unknown, displayName: String? = nil) {
         self.id = id
         self.authenticated = authenticated
+        let trimmed = displayName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let trimmed, !trimmed.isEmpty, trimmed != Self.displayName(for: id) {
+            customDisplayName = trimmed
+        } else {
+            customDisplayName = nil
+        }
     }
 
     var isSelectable: Bool { authenticated != .signedOut }
 
-    var displayName: String { Self.displayName(for: id) }
+    var displayName: String { customDisplayName ?? Self.displayName(for: id) }
+
+    var hasCustomDisplayName: Bool { customDisplayName != nil }
+
+    static func isProfileReference(_ id: String?) -> Bool {
+        guard let id else { return false }
+        return id.contains("@")
+    }
+
+    static func baseProviderId(for id: String) -> String {
+        guard let separator = id.firstIndex(of: "@") else { return id }
+        let base = id[..<separator]
+        return base.isEmpty ? id : String(base)
+    }
+
+    static func profileDisplayName(baseDisplayName: String, profileName: String) -> String {
+        "\(baseDisplayName) · \(profileName)"
+    }
+
+    private static let knownDisplayNames: [String: String] = [
+        "auggie": "Auggie",
+        "claude-code": "Claude Code",
+        "codex": "Codex",
+        "opencode": "OpenCode",
+        "droid": "Droid",
+        "grok": "Grok",
+        "pi": "Pi",
+        "cursor": "Cursor",
+        "antigravity": "Antigravity",
+        "dsh": "DeepSeek Harness",
+        "cortex": "Cortex",
+        "unsloth": "Unsloth"
+    ]
 
     static func displayName(for id: String) -> String {
-        switch id {
-        case "auggie": return "Auggie"
-        case "claude-code": return "Claude Code"
-        case "codex": return "Codex"
-        case "opencode": return "OpenCode"
-        case "droid": return "Droid"
-        case "grok": return "Grok"
-        case "pi": return "Pi"
-        default: return id.capitalized
-        }
+        let baseId = baseProviderId(for: id)
+        return knownDisplayNames[baseId] ?? baseId.capitalized
     }
 }
 

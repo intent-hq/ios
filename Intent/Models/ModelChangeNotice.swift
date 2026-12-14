@@ -16,9 +16,13 @@ struct ModelChangeNotice: Equatable {
     static let fallbackLabel = "Model changed"
 
     func label(fallbackText: String) -> String {
+        let trimmed = fallbackText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty,
+           ProviderInfo.isProfileReference(fromProvider) || ProviderInfo.isProfileReference(toProvider) {
+            return trimmed
+        }
         guard let fromLabel = Self.describeSide(providerId: fromProvider, model: from),
               let toLabel = Self.describeSide(providerId: toProvider, model: destination) else {
-            let trimmed = fallbackText.trimmingCharacters(in: .whitespacesAndNewlines)
             return trimmed.isEmpty ? Self.fallbackLabel : trimmed
         }
         return "Switched from \(fromLabel) to \(toLabel)"
