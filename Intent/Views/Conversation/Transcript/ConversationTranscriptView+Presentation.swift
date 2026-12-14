@@ -287,17 +287,12 @@ extension ConversationTranscriptView {
             if isDetachedFromTail {
                 Task { @MainActor in
                     guard await viewModel.returnToCondensedTail() else { return }
-                    claimViewportForExplicitFollow(proxy: proxy)
-                    scrollState.isScrollingToBottom = true
-                    scrollState.goToEndRequested = true
-                    scrollState.userIsScrolledAway = false
+                    guard lifecycle.isVisible, !isUserInteracting else { return }
+                    requestGoToEndFollow(proxy: proxy)
                 }
                 return
             }
-            claimViewportForExplicitFollow(proxy: proxy)
-            scrollState.isScrollingToBottom = true
-            scrollState.goToEndRequested = true
-            scrollState.userIsScrolledAway = false
+            requestGoToEndFollow(proxy: proxy)
         } label: {
             goToEndLabel
         }
@@ -309,6 +304,17 @@ extension ConversationTranscriptView {
             .easeInOut(duration: Constants.Conversation.Transcript.goToEndVisibilityAnimationDuration),
             value: userIsScrolledAway || isDetachedFromTail
         )
+    }
+
+    private func requestGoToEndFollow(proxy: ScrollViewProxy) {
+        claimViewportForExplicitFollow(proxy: proxy)
+        if scrollState.userIsScrolledAway {
+            scrollState.isScrollingToBottom = true
+            scrollState.goToEndRequested = true
+            scrollState.userIsScrolledAway = false
+        } else {
+            followGoToEndRequest(proxy: proxy)
+        }
     }
 
     private var goToEndTransition: AnyTransition {

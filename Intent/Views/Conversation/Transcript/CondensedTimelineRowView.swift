@@ -59,6 +59,7 @@ struct CondensedTimelineRowView: View {
                         message,
                         fallbackTurnDuration: reply.messages.count == 1 ? summaryDuration : nil
                     )
+                    .environment(\.collapseIntermediateOutput, replyFold == nil ? collapseIntermediateOutput : false)
                 }
             }
         }

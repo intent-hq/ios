@@ -25,9 +25,13 @@ extension ConversationViewModel {
     var newMessagesDividerRowId: String? {
         guard let anchor = newMessagesDividerAnchorId else { return nil }
         guard usesCondensedTimeline else { return anchor }
-        return visibleCondensedItems.first { item in
+        let items = visibleCondensedItems
+        guard let index = items.firstIndex(where: { item in
             item.id == anchor || item.dividerAnchorCandidateIds.contains(anchor)
-        }?.id
+        }), index < items.count - 1 else {
+            return nil
+        }
+        return items[index].id
     }
     var tailMessageForViewportClaim: ConversationMessage? {
         guard usesCondensedTimeline else { return filteredMessages.last }

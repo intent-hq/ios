@@ -44,12 +44,13 @@ struct TurnFold: Equatable {
         }
         guard !hasActiveOrInterrupted else { return nil }
         let messages = reply.messages
+        let lastNonBlankIndex = messages.lastIndex { !$0.isBlankTextOnly } ?? (messages.count - 1)
         var replyStart = messages.count
         var reachedWork = false
         for index in messages.indices.reversed() {
             let message = messages[index]
             if message.isBlankTextOnly { continue }
-            if message.containsWorkActivity, index < messages.count - 1 || !message.hasVisibleText {
+            if message.containsWorkActivity, index < lastNonBlankIndex || !message.hasVisibleText {
                 reachedWork = true
                 break
             }
@@ -134,6 +135,6 @@ private extension ConversationMessage {
     }
 
     var containsWorkActivity: Bool {
-        contentBlocks.contains { $0.isToolActivity }
+        contentBlocks.contains { $0.isToolActivity || $0.type == .toolResult }
     }
 }

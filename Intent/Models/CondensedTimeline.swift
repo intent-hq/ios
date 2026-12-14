@@ -299,12 +299,30 @@ nonisolated enum CondensedTimelineItem: Identifiable, Equatable {
         case .reply(let item):
             item.messages.map(\.id)
         case .updates(let item):
-            [item.liveSection?.message.id, item.singleSection?.inputMessageId, item.pendingInputMessageId]
-                .compactMap { $0 }
-                .filter { !$0.isEmpty }
+            Self.deduplicatedNonEmpty([
+                item.singleSection?.inputMessageId,
+                item.pendingInputMessageId,
+                item.liveSection?.message.id
+            ])
         case .notice(let item):
-            [item.message.id] + (item.failureRun?.records.map(\.messageId) ?? [])
+            Self.deduplicatedKeepingLast(
+                (item.failureRun?.records.map(\.messageId) ?? []) + [item.message.id]
+            )
         }
+    }
+
+    private static func deduplicatedNonEmpty(_ values: [String?]) -> [String] {
+        var seen: Set<String> = []
+        return values.compactMap { $0 }.filter { !$0.isEmpty && seen.insert($0).inserted }
+    }
+
+    private static func deduplicatedKeepingLast(_ values: [String]) -> [String] {
+        var seen: Set<String> = []
+        var result: [String] = []
+        for value in values.reversed() where !value.isEmpty && seen.insert(value).inserted {
+            result.append(value)
+        }
+        return result.reversed()
     }
 }
 

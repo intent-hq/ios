@@ -45,6 +45,8 @@ final class CondensedTimelineController {
     var expandedGroupKeys: Set<String> = []
     var expandedRangeKeys: Set<String> = []
     @ObservationIgnored var cacheGeneration = 0
+    @ObservationIgnored var tailReturnTask: Task<Bool, Never>?
+    @ObservationIgnored var tailReturnToken: UUID?
     @ObservationIgnored private var headerRequestTokens: [String: UUID] = [:]
     @ObservationIgnored private var messageRequestTokens: [String: UUID] = [:]
 
@@ -56,6 +58,9 @@ final class CondensedTimelineController {
     var latestSettledEndSeq: Int? { state.latestSettledEndSeq }
 
     func resetData() {
+        tailReturnTask?.cancel()
+        tailReturnTask = nil
+        tailReturnToken = nil
         activeTimelineMode = .raw
         state = CondensedTimelineReconciler.State()
         invalidateCaches(fromSeq: nil)
@@ -76,14 +81,14 @@ final class CondensedTimelineController {
         for key in staleHeaderKeys {
             groupHeadersByKey.removeValue(forKey: key)
             headerRequestTokens.removeValue(forKey: key)
-            expandedGroupKeys.remove(key)
         }
+        expandedGroupKeys = expandedGroupKeys.filter { Self.rangeEndSeq(forKey: $0) < fromSeq }
         let staleMessageKeys = groupMessagesByKey.keys.filter { Self.rangeEndSeq(forKey: $0) >= fromSeq }
         for key in staleMessageKeys {
             groupMessagesByKey.removeValue(forKey: key)
             messageRequestTokens.removeValue(forKey: key)
-            expandedRangeKeys.remove(key)
         }
+        expandedRangeKeys = expandedRangeKeys.filter { Self.rangeEndSeq(forKey: $0) < fromSeq }
     }
 
     func toggleGroup(
@@ -329,6 +334,7 @@ extension CondensedTimelineController {
         guard var entry = groupHeadersByKey[key], entry.status == .loading else { return }
         if entry.sections.isEmpty {
             groupHeadersByKey.removeValue(forKey: key)
+            expandedGroupKeys.remove(key)
         } else {
             entry.status = .idle
             groupHeadersByKey[key] = entry
@@ -339,6 +345,7 @@ extension CondensedTimelineController {
         guard var entry = groupMessagesByKey[key], entry.status == .loading else { return }
         if entry.messages.isEmpty {
             groupMessagesByKey.removeValue(forKey: key)
+            expandedRangeKeys.remove(key)
         } else {
             entry.status = .idle
             groupMessagesByKey[key] = entry

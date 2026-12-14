@@ -70,6 +70,7 @@ extension ConversationTranscriptView {
             guard !scrollView.isTracking, !scrollView.isDragging else { return }
             if scrollView.isDecelerating {
                 scrollMomentumProxy.stopMomentum()
+                scrollState.isUserScrollPhase = false
                 scrollState.observeViewportGesture(isInteracting: false)
             }
         } else if isUserInteracting {

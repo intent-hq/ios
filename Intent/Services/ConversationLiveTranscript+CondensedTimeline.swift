@@ -98,6 +98,7 @@ extension ConversationLiveTranscript {
         if wasDetached {
             CondensedTimelineReconciler.applySnapshot(snapshot, to: &condensed.state)
             totalMessageCount = condensed.state.totalMessages
+            isStreaming = snapshot.isResponding || snapshot.turnInFlight
             isLoading = false
             accepted = true
             resumeSnapshotWaiters()
@@ -166,28 +167,45 @@ extension ConversationLiveTranscript {
 
     func returnToCondensedTail(using commands: ConversationCommands) async -> Bool {
         guard usesCondensedTimeline, let agentId else { return false }
-        let expectedBinding = bindingGeneration
-        do {
-            let page = try await commands.fetchCondensedTimeline(
-                agentId: agentId,
-                workspaceId: workspaceId,
-                nextToken: nil,
-                includeInProgress: true
-            )
-            guard !Task.isCancelled, bindingGeneration == expectedBinding else { return false }
-            invalidateOlderMessagesLoad()
-            condensed.invalidateCaches(fromSeq: nil)
-            CondensedTimelineReconciler.applyTailPage(page, to: &condensed.state)
-            syncCondensedProjection(discardingHydratedTextIn: condensed.state.flattenedMessages)
-            let hasInFlight = condensed.state.items.contains { $0.isStreaming }
-            isStreaming = hasInFlight || page.turnInFlight
-            onAuthoritativeMessages?(messages, true)
-            onTranscriptReplaced?()
-            return true
-        } catch {
-            AppLog.conversation.warning("[ConversationStore] Return to condensed tail failed: \(error)")
-            return false
+        if let inFlight = condensed.tailReturnTask {
+            return await inFlight.value
         }
+        let expectedBinding = bindingGeneration
+        let expectedWorkspaceId = workspaceId
+        let token = UUID()
+        condensed.tailReturnToken = token
+        let task = Task<Bool, Never> { @MainActor [weak self] in
+            guard let self else { return false }
+            defer {
+                if condensed.tailReturnToken == token {
+                    condensed.tailReturnTask = nil
+                    condensed.tailReturnToken = nil
+                }
+            }
+            do {
+                let page = try await commands.fetchCondensedTimeline(
+                    agentId: agentId,
+                    workspaceId: expectedWorkspaceId,
+                    nextToken: nil,
+                    includeInProgress: true
+                )
+                guard !Task.isCancelled, bindingGeneration == expectedBinding else { return false }
+                invalidateOlderMessagesLoad()
+                condensed.invalidateCaches(fromSeq: nil)
+                CondensedTimelineReconciler.applyTailPage(page, to: &condensed.state)
+                syncCondensedProjection(discardingHydratedTextIn: condensed.state.flattenedMessages)
+                let hasInFlight = condensed.state.items.contains { $0.isStreaming }
+                isStreaming = hasInFlight || page.turnInFlight
+                onAuthoritativeMessages?(messages, true)
+                onTranscriptReplaced?()
+                return true
+            } catch {
+                AppLog.conversation.warning("[ConversationStore] Return to condensed tail failed: \(error)")
+                return false
+            }
+        }
+        condensed.tailReturnTask = task
+        return await task.value
     }
 
     func loadOlderCondensedMessages(

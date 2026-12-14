@@ -45,7 +45,7 @@ extension ConversationStore {
     func markSeen(agentId: String, workspaceId: String) async {
         var candidates = messages
         if usesCondensedTimeline,
-           case .updates(let updates) = condensedItems.last,
+           case .updates(let updates) = visibleCondensedItems.last,
            updates.liveSection == nil,
            let fallbackId = updates.singleSection?.inputMessageId ?? updates.pendingInputMessageId,
            !fallbackId.isEmpty {

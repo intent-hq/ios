@@ -33,10 +33,9 @@ nonisolated enum CondensedTimelineReconciler {
 
     static func applySnapshot(
         _ snapshot: CondensedTimelineSnapshot,
-        to state: inout State,
-        replaceDetached: Bool = false
+        to state: inout State
     ) {
-        if state.prevToken != nil, !replaceDetached, !state.items.isEmpty {
+        if state.prevToken != nil, !state.items.isEmpty {
             state.totalMessages = max(state.totalMessages, snapshot.totalMessages)
             return
         }
