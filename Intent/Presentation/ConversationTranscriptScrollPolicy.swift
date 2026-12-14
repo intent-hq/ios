@@ -87,8 +87,10 @@ enum ConversationTranscriptScrollPolicy {
         current: Bool,
         geometryAway: Bool,
         isInteracting: Bool,
-        isEndRealized: Bool
+        isEndRealized: Bool,
+        isDetached: Bool = false
     ) -> Bool {
+        if isDetached { return true }
         guard geometryAway else { return isEndRealized ? false : current }
         return isInteracting ? true : current
     }
@@ -98,29 +100,35 @@ enum ConversationTranscriptScrollPolicy {
         isInteracting: Bool,
         isFollowing: Bool,
         hasInitiallyScrolled: Bool,
-        userIsScrolledAway: Bool
+        userIsScrolledAway: Bool,
+        isDetached: Bool = false
     ) -> Bool {
-        geometryAway && !isInteracting && !isFollowing && shouldFollowToBottom(
+        guard !isDetached else { return false }
+        return geometryAway && !isInteracting && !isFollowing && shouldFollowToBottom(
             hasInitiallyScrolled: hasInitiallyScrolled,
-            userIsScrolledAway: userIsScrolledAway
+            userIsScrolledAway: userIsScrolledAway,
+            isDetached: isDetached
         )
     }
 
     static func shouldFollowToBottom(
         hasInitiallyScrolled: Bool,
-        userIsScrolledAway: Bool
+        userIsScrolledAway: Bool,
+        isDetached: Bool = false
     ) -> Bool {
-        hasInitiallyScrolled && !userIsScrolledAway
+        !isDetached && hasInitiallyScrolled && !userIsScrolledAway
     }
 
     static func shouldFollowOnStreamingStateChange(
         isStreaming: Bool,
         hasInitiallyScrolled: Bool,
-        userIsScrolledAway: Bool
+        userIsScrolledAway: Bool,
+        isDetached: Bool = false
     ) -> Bool {
         isStreaming && shouldFollowToBottom(
             hasInitiallyScrolled: hasInitiallyScrolled,
-            userIsScrolledAway: userIsScrolledAway
+            userIsScrolledAway: userIsScrolledAway,
+            isDetached: isDetached
         )
     }
 

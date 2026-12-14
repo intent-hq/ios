@@ -9,8 +9,14 @@ struct CondensedTimelineRowView: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.collapseIntermediateOutput) private var collapseIntermediateOutput
+    @Environment(\.transcriptDisclosureState) private var itemDisclosureState
+
+    private var replyDisclosure = TranscriptDisclosure()
 
     private typealias Design = Constants.Conversation.Design
+
+    private static let millisecondsPerSecond: TimeInterval = 1000
 
     var body: some View {
         switch item {
@@ -33,31 +39,50 @@ struct CondensedTimelineRowView: View {
 
     @ViewBuilder
     private func replyView(_ reply: CondensedReplyItem) -> some View {
+        let replyFold = collapseIntermediateOutput ? TurnFold.deriveCondensedReply(reply) : nil
+        let isReplyFoldExpanded = replyDisclosure.binding(for: .turnFold)
+        let showOmitted = replyFold == nil || isReplyFoldExpanded.wrappedValue
+        let summaryDuration = reply.workSummary?.durationMs.map { TimeInterval($0) / Self.millisecondsPerSecond }
         VStack(alignment: .leading, spacing: Design.Transcript.toolRowSpacing) {
             if let trigger = reply.surfacedTrigger {
                 surfacedTriggerHeader(trigger)
             }
-            if let omittedMessages = reply.omittedMessages {
-                omittedRangeSection(
-                    range: omittedMessages,
-                    title: omittedMessages.messageCount == 1
-                        ? "1 earlier message"
-                        : "\(omittedMessages.messageCount) earlier messages",
-                    identifier: "condensed.omittedMessages.\(reply.id)"
-                )
+            if let replyFold {
+                TurnFoldRow(fold: replyFold, isExpanded: isReplyFoldExpanded, onLayoutChange: onLayoutChange)
             }
-            if let omittedActivity = reply.omittedActivity {
-                omittedRangeSection(
-                    range: omittedActivity,
-                    title: omittedActivity.messageCount == 1
-                        ? "1 earlier activity step"
-                        : "\(omittedActivity.messageCount) earlier activity steps",
-                    identifier: "condensed.omittedActivity.\(reply.id)"
-                )
+            if showOmitted {
+                replyOmittedSections(reply)
             }
-            ForEach(reply.messages) { message in
-                renderedMessage(message)
+            ForEach(Array(reply.messages.enumerated()), id: \.element.id) { index, message in
+                if showOmitted || replyFold?.hidden.contains(index) == false {
+                    renderedMessage(
+                        message,
+                        fallbackTurnDuration: reply.messages.count == 1 ? summaryDuration : nil
+                    )
+                }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func replyOmittedSections(_ reply: CondensedReplyItem) -> some View {
+        if let omittedMessages = reply.omittedMessages {
+            omittedRangeSection(
+                range: omittedMessages,
+                title: omittedMessages.messageCount == 1
+                    ? "1 earlier message"
+                    : "\(omittedMessages.messageCount) earlier messages",
+                identifier: "condensed.omittedMessages.\(reply.id)"
+            )
+        }
+        if let omittedActivity = reply.omittedActivity {
+            omittedRangeSection(
+                range: omittedActivity,
+                title: omittedActivity.messageCount == 1
+                    ? "1 earlier activity step"
+                    : "\(omittedActivity.messageCount) earlier activity steps",
+                identifier: "condensed.omittedActivity.\(reply.id)"
+            )
         }
     }
 
@@ -146,7 +171,10 @@ struct CondensedTimelineRowView: View {
         }
     }
 
-    private func renderedMessage(_ message: ConversationMessage) -> some View {
+    private func renderedMessage(
+        _ message: ConversationMessage,
+        fallbackTurnDuration: TimeInterval? = nil
+    ) -> some View {
         let hydratingBlockIds = viewModel.store.hydratingBlockIds(forMessage: message.id)
         return MessageView(
             message: message,
@@ -154,6 +182,7 @@ struct CondensedTimelineRowView: View {
             onNavigateToNote: onNavigateToNote,
             onNavigateToAgent: onNavigateToAgent,
             hydratingBlockIds: hydratingBlockIds,
+            fallbackTurnDuration: fallbackTurnDuration,
             onLayoutChange: onLayoutChange
         ) { blockId in
             let messageId = message.id
@@ -164,6 +193,7 @@ struct CondensedTimelineRowView: View {
                 )
             }
         }
+        .environment(\.transcriptDisclosureState, itemDisclosureState?.child(for: message.id))
     }
 }
 
@@ -176,6 +206,7 @@ struct CondensedUpdatesRowView: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.transcriptDisclosureState) private var itemDisclosureState
 
     private typealias Design = Constants.Conversation.Design
 
@@ -267,6 +298,7 @@ struct CondensedUpdatesRowView: View {
                     await viewModel.store.hydrateBlock(messageId: messageId, blockId: blockId)
                 }
             }
+            .environment(\.transcriptDisclosureState, itemDisclosureState?.child(for: live.message.id))
         }
         .padding(.leading, Design.Transcript.expandedContentIndent)
     }
@@ -371,6 +403,7 @@ private struct CondensedRangeMessagesList: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.transcriptDisclosureState) private var itemDisclosureState
 
     private typealias Design = Constants.Conversation.Design
 
@@ -402,6 +435,7 @@ private struct CondensedRangeMessagesList: View {
                 await viewModel.store.hydrateBlock(messageId: messageId, blockId: blockId)
             }
         }
+        .environment(\.transcriptDisclosureState, itemDisclosureState?.child(for: message.id))
     }
 
     @ViewBuilder

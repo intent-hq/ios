@@ -32,6 +32,8 @@ extension ConversationTranscriptView {
         requestOlderMessages(proxy: proxy)
     }
 
+    private static let maxRestorationWaitIterations = 20
+
     private func requestOlderMessages(proxy: ScrollViewProxy) {
         guard scrollState.historyPaging.request == nil, viewModel.hasOlderMessages else { return }
         scrollState.historyPaging.request = Task { @MainActor in
@@ -42,10 +44,15 @@ extension ConversationTranscriptView {
             if scrollState.hasPendingViewportRestoration {
                 restoreRetainedViewport(proxy: proxy)
             }
-            repeat {
+            var remainingChecks = Self.maxRestorationWaitIterations
+            while scrollState.hasPendingViewportRestoration, remainingChecks > 0 {
                 try? await Task.sleep(for: .seconds(Layout.initialScrollDelay))
                 guard !Task.isCancelled else { return }
-            } while scrollState.hasPendingViewportRestoration
+                remainingChecks -= 1
+            }
+            if scrollState.hasPendingViewportRestoration {
+                scrollState.retireViewportRestoration()
+            }
             scrollState.historyPaging.request = nil
             guard let geometry = scrollMomentumProxy.restingGeometry else { return }
             scrollState.historyPaging.isNearTop = ConversationTranscriptScrollPolicy.isNearHistoryTop(
@@ -58,8 +65,16 @@ extension ConversationTranscriptView {
     }
 
     private func preserveHistoryPosition() {
-        guard lifecycle.isVisible, hasInitiallyScrolled, userIsScrolledAway,
-              !isFollowing, !isUserInteracting else { return }
+        guard lifecycle.isVisible, hasInitiallyScrolled, !isFollowing else { return }
+        if let scrollView = scrollMomentumProxy.scrollView {
+            guard !scrollView.isTracking, !scrollView.isDragging else { return }
+            if scrollView.isDecelerating {
+                scrollMomentumProxy.stopMomentum()
+                scrollState.observeViewportGesture(isInteracting: false)
+            }
+        } else if isUserInteracting {
+            return
+        }
         scrollState.suspendViewport()
     }
 }

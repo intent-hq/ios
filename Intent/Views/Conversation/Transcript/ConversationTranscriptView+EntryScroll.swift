@@ -17,6 +17,7 @@ extension ConversationTranscriptView {
             guard lifecycle.isVisible, revision == scrollState.viewportOwnershipRevision,
                   !isUserInteracting, !isFollowing,
                   scrollMomentumProxy.scrollView?.window != nil else {
+                scrollState.retireViewportRestoration()
                 traceSnapshot("restoreSkipped requestedOwnership=\(revision)")
                 return
             }
@@ -34,7 +35,10 @@ extension ConversationTranscriptView {
                 let ownership = scrollState.viewportOwnershipRevision
                 DispatchQueue.main.asyncAfter(deadline: .now() + Constants.Conversation.Transcript.initialScrollDelay) {
                     guard lifecycle.isVisible, ownership == scrollState.viewportOwnershipRevision,
-                          !isUserInteracting, !isFollowing else { return }
+                          !isUserInteracting, !isFollowing else {
+                        scrollState.retireViewportRestoration()
+                        return
+                    }
                     alignRetainedViewport(target: target, proxy: proxy)
                 }
             } else {
@@ -97,7 +101,8 @@ extension ConversationTranscriptView {
     var shouldFollowToBottom: Bool {
         ConversationTranscriptScrollPolicy.shouldFollowToBottom(
             hasInitiallyScrolled: hasInitiallyScrolled,
-            userIsScrolledAway: userIsScrolledAway
+            userIsScrolledAway: userIsScrolledAway,
+            isDetached: isDetachedFromTail
         )
     }
 

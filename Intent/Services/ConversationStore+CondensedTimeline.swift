@@ -17,8 +17,34 @@ extension ConversationStore {
         liveTranscript.condensedItems
     }
 
+    var visibleCondensedItems: [CondensedTimelineItem] {
+        liveTranscript.visibleCondensedItems
+    }
+
+    var isCondensedDetached: Bool {
+        liveTranscript.isCondensedDetached
+    }
+
+    var dividerCandidateMessageIds: [String] {
+        usesCondensedTimeline
+            ? visibleCondensedItems.flatMap(\.dividerAnchorCandidateIds)
+            : messages.map(\.id)
+    }
+
+    var galleryMessages: [ConversationMessage] {
+        guard usesCondensedTimeline else { return messages }
+        let expanded = condensedController.expandedRangeKeys.sorted().flatMap { key in
+            condensedController.groupMessagesByKey[key]?.messages ?? []
+        }
+        return messages + expanded
+    }
+
     var condensedController: CondensedTimelineController {
         liveTranscript.condensed
+    }
+
+    func returnToCondensedTail() async -> Bool {
+        await liveTranscript.returnToCondensedTail(using: commands)
     }
 
     func setCondensedTimelineEnabled(_ enabled: Bool) async {

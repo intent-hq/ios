@@ -63,7 +63,7 @@ extension ConversationTranscriptView {
         generation: Int,
         ownershipRevision: Int
     ) -> some View {
-        let rows = viewModel.condensedItems.map { item in
+        let rows = viewModel.visibleCondensedItems.map { item in
             (id: item.id, content: transcriptCondensedRow(
                 for: item,
                 proxy: proxy,
@@ -92,9 +92,7 @@ extension ConversationTranscriptView {
         ownershipRevision: Int
     ) -> some View {
         let marker = restorationMarker(for: item.id)
-        let showsDivider = dividerAnchorId.map { anchor in
-            item.id == anchor || item.allMessages.contains { $0.id == anchor }
-        } ?? false
+        let showsDivider = dividerAnchorId == item.id
         return VStack(spacing: Layout.transcriptRowSpacing) {
             CondensedTimelineRowView(
                 item: item,
@@ -212,7 +210,7 @@ extension ConversationTranscriptView {
     ) {
         guard lifecycle.isVisible else { return }
         scrollState.retainViewportMessages(withIDs: viewModel.filteredMessageIDs)
-        guard measurement.divider == viewModel.newMessagesDividerAnchorId,
+        guard measurement.divider == viewModel.newMessagesDividerRowId,
               let geometry = scrollMomentumProxy.restingGeometry else { return }
         let application = scrollState.viewportAnchor.application(
             id: messageId,
@@ -286,6 +284,16 @@ extension ConversationTranscriptView {
             traceSnapshot("goToEndTap")
             scheduleTraceSnapshots()
             scrollMomentumProxy.stopMomentum()
+            if isDetachedFromTail {
+                Task { @MainActor in
+                    guard await viewModel.returnToCondensedTail() else { return }
+                    claimViewportForExplicitFollow(proxy: proxy)
+                    scrollState.isScrollingToBottom = true
+                    scrollState.goToEndRequested = true
+                    scrollState.userIsScrolledAway = false
+                }
+                return
+            }
             claimViewportForExplicitFollow(proxy: proxy)
             scrollState.isScrollingToBottom = true
             scrollState.goToEndRequested = true
@@ -299,7 +307,7 @@ extension ConversationTranscriptView {
         .transition(goToEndTransition)
         .animation(
             .easeInOut(duration: Constants.Conversation.Transcript.goToEndVisibilityAnimationDuration),
-            value: userIsScrolledAway
+            value: userIsScrolledAway || isDetachedFromTail
         )
     }
 

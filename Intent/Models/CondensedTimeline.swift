@@ -276,12 +276,34 @@ nonisolated enum CondensedTimelineItem: Identifiable, Equatable {
         }
     }
 
+    var isVisibleInTranscript: Bool {
+        if case .updates(let item) = self {
+            return item.visibleUpdateCount > 0 || item.liveSection != nil
+        }
+        return true
+    }
+
     var allMessages: [ConversationMessage] {
         switch self {
         case .request(let item): [item.message]
         case .reply(let item): item.messages
         case .updates(let item): item.liveSection.map { [$0.message] } ?? []
         case .notice(let item): [item.message]
+        }
+    }
+
+    var dividerAnchorCandidateIds: [String] {
+        switch self {
+        case .request(let item):
+            [item.message.id]
+        case .reply(let item):
+            item.messages.map(\.id)
+        case .updates(let item):
+            [item.liveSection?.message.id, item.singleSection?.inputMessageId, item.pendingInputMessageId]
+                .compactMap { $0 }
+                .filter { !$0.isEmpty }
+        case .notice(let item):
+            [item.message.id] + (item.failureRun?.records.map(\.messageId) ?? [])
         }
     }
 }

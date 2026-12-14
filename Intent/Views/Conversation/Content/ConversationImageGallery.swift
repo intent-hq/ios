@@ -42,7 +42,7 @@ struct ConversationImageGallery {
 
     var items: [ImageLightboxItem] {
         var seen = Set<String>()
-        return store.messages.flatMap { message in
+        return store.galleryMessages.flatMap { message in
             message.contentBlocks.flatMap { block -> [ImageLightboxItem] in
                 if block.type == .text, message.role != .user {
                     return Self.markdownItems(in: block, messageId: message.id, workspaceId: workspaceId)
