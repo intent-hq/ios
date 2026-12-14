@@ -30,6 +30,14 @@ final class TranscriptDisclosureState {
     }
 
     var values: [DisclosureKey: Bool] = [:]
+    @ObservationIgnored private var children: [String: TranscriptDisclosureState] = [:]
+
+    func child(for messageID: String) -> TranscriptDisclosureState {
+        if let state = children[messageID] { return state }
+        let state = TranscriptDisclosureState()
+        children[messageID] = state
+        return state
+    }
 }
 
 extension EnvironmentValues {

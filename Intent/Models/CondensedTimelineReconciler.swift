@@ -31,7 +31,14 @@ nonisolated enum CondensedTimelineReconciler {
         let touchedUserMessageIds: Set<String>
     }
 
-    static func applySnapshot(_ snapshot: CondensedTimelineSnapshot, to state: inout State) {
+    static func applySnapshot(
+        _ snapshot: CondensedTimelineSnapshot,
+        to state: inout State
+    ) {
+        if state.prevToken != nil, !state.items.isEmpty {
+            state.totalMessages = max(state.totalMessages, snapshot.totalMessages)
+            return
+        }
         if snapshot.resumed, state.prevToken == nil,
            let replaceFromSeq = snapshot.replaceFromSeq, !state.items.isEmpty {
             let syntheticDelta = CondensedTimelineDelta(
@@ -57,7 +64,9 @@ nonisolated enum CondensedTimelineReconciler {
     static func applyTimelineDelta(_ delta: CondensedTimelineDelta, to state: inout State) -> Bool {
         guard state.prevToken == nil else { return false }
         let incomingIds = Set(delta.items.map(\.id))
-        let retainedPrefix = state.items.filter { $0.startSeq < delta.replaceFromSeq && !incomingIds.contains($0.id) }
+        let retainedPrefix = state.items.filter { item in
+            !item.id.hasPrefix("live-") && item.startSeq < delta.replaceFromSeq && !incomingIds.contains(item.id)
+        }
         state.items = retainedPrefix + delta.items
         if retainedPrefix.isEmpty {
             state.hasOlder = delta.hasOlder
@@ -68,6 +77,30 @@ nonisolated enum CondensedTimelineReconciler {
             state.totalMessages = totalMessages
         }
         return true
+    }
+
+    static func willPrependOlderPage(
+        _ page: CondensedTimelinePage,
+        expectedToken: String,
+        capturedEpoch: Int,
+        state: State
+    ) -> Bool {
+        guard capturedEpoch == state.discardEpoch, state.nextToken == expectedToken else { return false }
+        let oldestStartSeq = state.items.first?.startSeq
+        let residentIds = Set(state.items.map(\.id))
+        return page.items.contains { item in
+            if let oldestStartSeq, item.startSeq >= oldestStartSeq { return false }
+            return !residentIds.contains(item.id)
+        }
+    }
+
+    static func applyTailPage(_ page: CondensedTimelinePage, to state: inout State) {
+        state.items = page.items
+        state.hasOlder = page.hasOlder
+        state.nextToken = page.nextToken
+        state.prevToken = page.prevToken
+        state.totalMessages = max(state.totalMessages, page.totalMessages)
+        state.discardEpoch &+= 1
     }
 
     static func prependOlderPage(
@@ -176,7 +209,7 @@ nonisolated enum CondensedTimelineReconciler {
         }
         if case .reply(var tailReply) = state.items.last, tailReply.isStreaming {
             tailReply.messages.append(newMessage)
-            tailReply.isStreaming = !entity.streamingComplete
+            tailReply.isStreaming = tailReply.messages.contains { $0.isStreaming }
             state.items[state.items.count - 1] = .reply(tailReply)
             return (entity.role == .assistant, entity.role == .assistant && entity.streamingComplete)
         }

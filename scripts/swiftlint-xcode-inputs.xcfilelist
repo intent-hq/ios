@@ -795,6 +795,7 @@ $(SRCROOT)/IntentTests/ComposerFocusBindingTests.swift
 $(SRCROOT)/IntentTests/ComposerPhotoLimitTests.swift
 $(SRCROOT)/IntentTests/ComposerSkillCompletionTests.swift
 $(SRCROOT)/IntentTests/ComposerSubmitPolicyTests.swift
+$(SRCROOT)/IntentTests/CondensedTimelineAuditTests.swift
 $(SRCROOT)/IntentTests/CondensedTimelineTests.swift
 $(SRCROOT)/IntentTests/ConnectionAdmissionRaceTests.swift
 $(SRCROOT)/IntentTests/ConnectionFailureViewTests.swift

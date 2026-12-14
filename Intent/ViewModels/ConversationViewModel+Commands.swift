@@ -10,26 +10,32 @@ extension ConversationViewModel {
     var isCondensedTimelineEnabled: Bool { store.isCondensedTimelineEnabled }
     var usesCondensedTimeline: Bool { store.usesCondensedTimeline }
     var condensedItems: [CondensedTimelineItem] { store.condensedItems }
+    var visibleCondensedItems: [CondensedTimelineItem] { store.visibleCondensedItems }
+    var isCondensedDetached: Bool { store.isCondensedDetached }
     var condensedController: CondensedTimelineController { store.condensedController }
     var hasTranscriptContent: Bool {
-        usesCondensedTimeline ? !condensedItems.isEmpty : !filteredMessages.isEmpty
+        usesCondensedTimeline ? !visibleCondensedItems.isEmpty : !filteredMessages.isEmpty
     }
     var transcriptRowIDs: [String] {
-        usesCondensedTimeline ? condensedItems.map(\.id) : filteredMessages.map(\.id)
+        usesCondensedTimeline ? visibleCondensedItems.map(\.id) : filteredMessages.map(\.id)
     }
     var filteredMessageIDs: Set<String> {
-        usesCondensedTimeline ? Set(condensedItems.map(\.id)) : store.liveTranscript.messageIDs
+        usesCondensedTimeline ? Set(visibleCondensedItems.map(\.id)) : store.liveTranscript.messageIDs
     }
     var newMessagesDividerRowId: String? {
         guard let anchor = newMessagesDividerAnchorId else { return nil }
         guard usesCondensedTimeline else { return anchor }
-        return condensedItems.first { item in
-            item.id == anchor || item.allMessages.contains { $0.id == anchor }
-        }?.id
+        let items = visibleCondensedItems
+        guard let index = items.firstIndex(where: { item in
+            item.id == anchor || item.dividerAnchorCandidateIds.contains(anchor)
+        }), index < items.count - 1 else {
+            return nil
+        }
+        return items[index].id
     }
     var tailMessageForViewportClaim: ConversationMessage? {
         guard usesCondensedTimeline else { return filteredMessages.last }
-        if case .request(let request) = condensedItems.last {
+        if case .request(let request) = visibleCondensedItems.last {
             return request.message
         }
         return nil
@@ -40,6 +46,10 @@ extension ConversationViewModel {
         !agentNotFound && !hasTranscriptContent && (isLoading || !store.liveTranscript.chatSeeded)
     }
     var loadingStage: ConversationLiveTranscript.LoadingStage { store.loadingStage }
+
+    func returnToCondensedTail() async -> Bool {
+        await store.returnToCondensedTail()
+    }
 
     func setCondensedTimelineEnabled(_ enabled: Bool) async {
         await store.setCondensedTimelineEnabled(enabled)

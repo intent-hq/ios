@@ -58,7 +58,7 @@ extension ConversationViewModel {
     func latchNewMessagesDividerAnchorIfNeeded() {
         guard newMessagesDividerLatch == .unlatched else { return }
         newMessagesDividerLatch = .latched(anchorId: NewMessagesDivider.resolveAnchor(
-            messageIds: store.messages.map(\.id),
+            messageIds: store.dividerCandidateMessageIds,
             lastSeenMessageId: store.lastSeenMessageId
         ))
     }

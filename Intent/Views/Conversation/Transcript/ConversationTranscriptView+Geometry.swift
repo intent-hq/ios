@@ -189,7 +189,8 @@ extension ConversationTranscriptView {
             current: userIsScrolledAway,
             geometryAway: geometryAway,
             isInteracting: isInteracting,
-            isEndRealized: lifecycle.isEndRealized
+            isEndRealized: lifecycle.isEndRealized,
+            isDetached: isDetachedFromTail
         )
         if next != userIsScrolledAway {
             scrollState.userIsScrolledAway = next
@@ -204,7 +205,8 @@ extension ConversationTranscriptView {
             isInteracting: isInteracting,
             isFollowing: isFollowing,
             hasInitiallyScrolled: hasInitiallyScrolled,
-            userIsScrolledAway: next
+            userIsScrolledAway: next,
+            isDetached: isDetachedFromTail
         ) {
             AppLog.userInterface.debug("[SCROLL] Content grew under the pinned viewport; re-pinning to the bottom")
             scrollToBottom(proxy: proxy, forced: true, animated: false)
