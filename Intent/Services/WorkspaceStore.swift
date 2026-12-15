@@ -90,7 +90,7 @@ import Observation
         sleep: @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) async {
         let intervalSeconds = 60
-        while isConnected && !Task.isCancelled {
+        while isConnected, !Task.isCancelled {
             do {
                 try await sleep(.seconds(intervalSeconds))
             } catch {
