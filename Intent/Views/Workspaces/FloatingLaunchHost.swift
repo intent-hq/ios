@@ -103,14 +103,14 @@ struct FloatingLaunchHost: ViewModifier {
                 isEnabled: true
             ) { model.setOpen(.create, !isOpen) }
         case .home:
-            return model.createAction.map {
+            return model.createAction.map { action in
                 FloatingLaunchButton(
                     isOpen: false,
-                    label: $0.label,
-                    identifier: $0.identifier,
+                    label: action.label,
+                    identifier: action.identifier,
                     togglesMenu: false,
-                    isEnabled: $0.isEnabled,
-                    perform: $0.perform
+                    isEnabled: action.isEnabled,
+                    perform: action.perform
                 )
             }
         }
