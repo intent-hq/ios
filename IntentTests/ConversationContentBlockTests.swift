@@ -380,6 +380,18 @@ struct ModelChangeNoticeTests {
         #expect(notice.label(fallbackText: "  ") == ModelChangeNotice.fallbackLabel)
     }
 
+    @Test func labelUsesDaemonTextForProfileSwitchNotices() {
+        let notice = ModelChangeNotice(
+            from: "gpt-5",
+            to: "gpt-5",
+            fromProvider: "codex",
+            toProvider: "codex@p3k9x2m4q7t1a"
+        )
+        let daemonText = "Switched from gpt-5 (Codex · Default) to gpt-5 (Codex · Work)"
+        #expect(notice.label(fallbackText: daemonText) == daemonText)
+        #expect(notice.label(fallbackText: "  ") == "Switched from gpt-5 (Codex) to gpt-5 (Codex)")
+    }
+
     @Test func classifiesAfterCodableRoundTrip() throws {
         let json = """
         {"id":"msg-mc-rt","role":"system","timestamp":"2026-08-22T00:00:00Z",

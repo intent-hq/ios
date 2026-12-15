@@ -28,6 +28,7 @@ struct AssistantMessageView: View {
         hydratingBlockIds: Set<String>,
         collapseToolActivity: Bool = true,
         collapseIntermediateOutput: Bool = false,
+        fallbackTurnDuration: TimeInterval? = nil,
         onLayoutChange: (() -> Void)? = nil,
         onHydrateBlock: ((_ blockId: String) -> Void)?
     ) {
@@ -47,7 +48,12 @@ struct AssistantMessageView: View {
             collapseToolActivity: collapseToolActivity
         )
         self.turnFold = collapseIntermediateOutput
-            ? TurnFold.derive(renderBlocks, isStreaming: message.isStreaming, metadata: message.metadata)
+            ? TurnFold.derive(
+                renderBlocks,
+                isStreaming: message.isStreaming,
+                metadata: message.metadata,
+                fallbackDuration: fallbackTurnDuration
+            )
             : nil
         self.toolResults = MessageBlockPartitioning.pairToolResults(blocks)
         self.copyText = MessageBlockPartitioning.assistantCopyText(from: blocks)

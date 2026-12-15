@@ -18,11 +18,19 @@ extension ConversationLiveTranscript {
     }
 
     var hasTranscriptContent: Bool {
-        usesCondensedTimeline ? !condensed.items.isEmpty : !messages.isEmpty
+        usesCondensedTimeline ? !condensed.visibleItems.isEmpty : !messages.isEmpty
     }
 
     var condensedItems: [CondensedTimelineItem] {
         condensed.items
+    }
+
+    var visibleCondensedItems: [CondensedTimelineItem] {
+        condensed.visibleItems
+    }
+
+    var isCondensedDetached: Bool {
+        usesCondensedTimeline && condensed.isDetached
     }
 
     func setCondensedTimelineEnabled(_ enabled: Bool) async {
@@ -39,7 +47,7 @@ extension ConversationLiveTranscript {
     func appendOptimisticMessage(_ message: ConversationMessage) {
         messages.removeAll { $0.id == message.id }
         messages.append(message)
-        guard usesCondensedTimeline else { return }
+        guard usesCondensedTimeline, !condensed.isDetached else { return }
         let liveId = "live-\(message.id)"
         condensed.state.items.removeAll { item in
             if case .request(let request) = item {
@@ -86,10 +94,24 @@ extension ConversationLiveTranscript {
         liveStateVersion &+= 1
         resetBackoff()
         invalidateOlderMessagesLoad()
+        let wasDetached = condensed.state.prevToken != nil && !condensed.state.items.isEmpty
+        if wasDetached {
+            CondensedTimelineReconciler.applySnapshot(snapshot, to: &condensed.state)
+            totalMessageCount = condensed.state.totalMessages
+            isStreaming = snapshot.isResponding || snapshot.turnInFlight
+            isLoading = false
+            accepted = true
+            resumeSnapshotWaiters()
+            return
+        }
         let isResumedSplice = snapshot.resumed && condensed.state.prevToken == nil && !condensed.state.items.isEmpty
         condensed.invalidateCaches(fromSeq: isResumedSplice ? snapshot.replaceFromSeq : nil)
         CondensedTimelineReconciler.applySnapshot(snapshot, to: &condensed.state)
-        syncCondensedProjection(discardingHydratedText: true)
+        syncCondensedProjection(
+            discardingHydratedTextIn: isResumedSplice
+                ? snapshot.items.flatMap(\.allMessages)
+                : condensed.state.flattenedMessages
+        )
         let hasInFlight = condensed.state.items.contains { $0.isStreaming }
         isStreaming = hasInFlight || snapshot.isResponding || snapshot.turnInFlight
         isLoading = false
@@ -103,7 +125,7 @@ extension ConversationLiveTranscript {
         liveStateVersion &+= 1
         guard CondensedTimelineReconciler.applyTimelineDelta(delta, to: &condensed.state) else { return }
         condensed.invalidateCaches(fromSeq: delta.replaceFromSeq)
-        syncCondensedProjection(discardingHydratedText: true)
+        syncCondensedProjection(discardingHydratedTextIn: delta.items.flatMap(\.allMessages))
         let hasInFlight = condensed.state.items.contains { $0.isStreaming }
         isStreaming = hasInFlight || delta.turnInFlight
         if !isStreaming { streamingUpdateCount = 0 }
@@ -113,6 +135,7 @@ extension ConversationLiveTranscript {
 
     func applyCondensedLiveDelta(_ delta: SubscriptionPush.DeltaPayload) {
         liveStateVersion &+= 1
+        guard condensed.state.prevToken == nil else { return }
         let entities = delta.chatBlocks ?? SubscriptionPush.ChatBlockEntity.decodeAll(delta.added + delta.updated)
         for entity in entities where entity.textDelta == nil || incrementalDeltas {
             discardHydratedText(entity.block, messageId: entity.messageId)
@@ -124,7 +147,7 @@ extension ConversationLiveTranscript {
             to: &condensed.state,
             fallbackTimestamp: currentTimestampString()
         )
-        syncCondensedProjection(discardingHydratedText: false)
+        syncCondensedProjection(discardingHydratedTextIn: [])
         if !entities.isEmpty || !delta.removedIds.isEmpty {
             emptySnapshotRecoveryAttempts = 0
         }
@@ -142,6 +165,49 @@ extension ConversationLiveTranscript {
         onTranscriptReplaced?()
     }
 
+    func returnToCondensedTail(using commands: ConversationCommands) async -> Bool {
+        guard usesCondensedTimeline, let agentId else { return false }
+        if let inFlight = condensed.tailReturnTask {
+            return await inFlight.value
+        }
+        let expectedBinding = bindingGeneration
+        let expectedWorkspaceId = workspaceId
+        let token = UUID()
+        condensed.tailReturnToken = token
+        let task = Task<Bool, Never> { @MainActor [weak self] in
+            guard let self else { return false }
+            defer {
+                if condensed.tailReturnToken == token {
+                    condensed.tailReturnTask = nil
+                    condensed.tailReturnToken = nil
+                }
+            }
+            do {
+                let page = try await commands.fetchCondensedTimeline(
+                    agentId: agentId,
+                    workspaceId: expectedWorkspaceId,
+                    nextToken: nil,
+                    includeInProgress: true
+                )
+                guard !Task.isCancelled, bindingGeneration == expectedBinding else { return false }
+                invalidateOlderMessagesLoad()
+                condensed.invalidateCaches(fromSeq: nil)
+                CondensedTimelineReconciler.applyTailPage(page, to: &condensed.state)
+                syncCondensedProjection(discardingHydratedTextIn: condensed.state.flattenedMessages)
+                let hasInFlight = condensed.state.items.contains { $0.isStreaming }
+                isStreaming = hasInFlight || page.turnInFlight
+                onAuthoritativeMessages?(messages, true)
+                onTranscriptReplaced?()
+                return true
+            } catch {
+                AppLog.conversation.warning("[ConversationStore] Return to condensed tail failed: \(error)")
+                return false
+            }
+        }
+        condensed.tailReturnTask = task
+        return await task.value
+    }
+
     func loadOlderCondensedMessages(
         using commands: ConversationCommands,
         agentId: String,
@@ -156,24 +222,31 @@ extension ConversationLiveTranscript {
             nextToken: cursor
         )
         guard !Task.isCancelled, generation == olderHistoryGeneration else { return "rejected" }
-        guard let inserted = CondensedTimelineReconciler.prependOlderPage(
+        if CondensedTimelineReconciler.willPrependOlderPage(
+            page,
+            expectedToken: cursor,
+            capturedEpoch: capturedEpoch,
+            state: condensed.state
+        ) {
+            beforePrepend?()
+        }
+        guard CondensedTimelineReconciler.prependOlderPage(
             page,
             expectedToken: cursor,
             capturedEpoch: capturedEpoch,
             to: &condensed.state
-        ) else {
+        ) != nil else {
             return "rejected"
         }
-        if inserted > 0 { beforePrepend?() }
-        syncCondensedProjection(discardingHydratedText: false)
+        syncCondensedProjection(discardingHydratedTextIn: [])
         onTranscriptReplaced?()
         return "accepted"
     }
 
-    func syncCondensedProjection(discardingHydratedText: Bool) {
+    func syncCondensedProjection(discardingHydratedTextIn incomingMessages: [ConversationMessage] = []) {
         messages = condensed.state.flattenedMessages
-        if discardingHydratedText {
-            discardHydratedText(in: messages)
+        if !incomingMessages.isEmpty {
+            discardHydratedText(in: incomingMessages)
         }
         remergeHydratedBlocks()
         olderMessagesCursor = condensed.state.nextToken

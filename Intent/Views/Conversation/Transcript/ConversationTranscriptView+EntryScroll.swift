@@ -14,32 +14,46 @@ extension ConversationTranscriptView {
         guard lifecycle.isVisible else { return }
         let revision = scrollState.viewportOwnershipRevision
         DispatchQueue.main.asyncAfter(deadline: .now() + Constants.Conversation.Transcript.initialScrollDelay) {
-            guard lifecycle.isVisible, revision == scrollState.viewportOwnershipRevision,
-                  !isUserInteracting, !isFollowing,
-                  scrollMomentumProxy.scrollView?.window != nil else {
-                traceSnapshot("restoreSkipped requestedOwnership=\(revision)")
-                return
-            }
-            scrollState.retainViewportMessages(withIDs: viewModel.filteredMessageIDs)
-            guard let target = scrollState.resumeViewportTarget() else {
-                traceEvent("RestoreSkipped", "reason=noRetainedTarget")
-                return
-            }
-            guard viewModel.filteredMessageIDs.contains(target) else {
+            performRetainedViewportRestore(revision: revision, proxy: proxy)
+        }
+    }
+
+    private func performRetainedViewportRestore(revision: Int, proxy: ScrollViewProxy) {
+        guard lifecycle.isVisible, revision == scrollState.viewportOwnershipRevision,
+              !isUserInteracting, !isFollowing,
+              scrollMomentumProxy.scrollView?.window != nil else {
+            if lifecycle.isVisible, revision == scrollState.viewportOwnershipRevision,
+               !isUserInteracting, isFollowing {
                 scrollState.retireViewportRestoration()
-                return
             }
-            if viewModel.transcriptRowIDs.suffix(Self.eagerTailMessageLimit).contains(target) {
-                proxy.scrollTo("transcript-tail", anchor: .top)
-                let ownership = scrollState.viewportOwnershipRevision
-                DispatchQueue.main.asyncAfter(deadline: .now() + Constants.Conversation.Transcript.initialScrollDelay) {
-                    guard lifecycle.isVisible, ownership == scrollState.viewportOwnershipRevision,
-                          !isUserInteracting, !isFollowing else { return }
-                    alignRetainedViewport(target: target, proxy: proxy)
+            traceSnapshot("restoreSkipped requestedOwnership=\(revision)")
+            return
+        }
+        scrollState.retainViewportMessages(withIDs: viewModel.filteredMessageIDs)
+        guard let target = scrollState.resumeViewportTarget() else {
+            traceEvent("RestoreSkipped", "reason=noRetainedTarget")
+            return
+        }
+        guard viewModel.filteredMessageIDs.contains(target) else {
+            scrollState.retireViewportRestoration()
+            return
+        }
+        if viewModel.transcriptRowIDs.suffix(Self.eagerTailMessageLimit).contains(target) {
+            proxy.scrollTo("transcript-tail", anchor: .top)
+            let ownership = scrollState.viewportOwnershipRevision
+            DispatchQueue.main.asyncAfter(deadline: .now() + Constants.Conversation.Transcript.initialScrollDelay) {
+                guard lifecycle.isVisible, ownership == scrollState.viewportOwnershipRevision,
+                      !isUserInteracting, !isFollowing else {
+                    if lifecycle.isVisible, ownership == scrollState.viewportOwnershipRevision,
+                       !isUserInteracting, isFollowing {
+                        scrollState.retireViewportRestoration()
+                    }
+                    return
                 }
-            } else {
                 alignRetainedViewport(target: target, proxy: proxy)
             }
+        } else {
+            alignRetainedViewport(target: target, proxy: proxy)
         }
     }
 
@@ -97,7 +111,8 @@ extension ConversationTranscriptView {
     var shouldFollowToBottom: Bool {
         ConversationTranscriptScrollPolicy.shouldFollowToBottom(
             hasInitiallyScrolled: hasInitiallyScrolled,
-            userIsScrolledAway: userIsScrolledAway
+            userIsScrolledAway: userIsScrolledAway,
+            isDetached: isDetachedFromTail
         )
     }
 

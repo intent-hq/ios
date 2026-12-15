@@ -48,16 +48,17 @@ struct ConversationTranscriptView: View {
     }
 
     var userIsScrolledAway: Bool { scrollState.userIsScrolledAway }
+    var isDetachedFromTail: Bool { viewModel.isCondensedDetached }
     var hasInitiallyScrolled: Bool { scrollState.hasInitiallyScrolled }
     var isScrollingToBottom: Bool { scrollState.isScrollingToBottom }
 
     var body: some View {
-        let dividerAnchorId = viewModel.newMessagesDividerAnchorId
+        let dividerAnchorId = viewModel.newMessagesDividerRowId
         ScrollViewReader { proxy in
             ZStack(alignment: .bottom) {
                 transcriptScrollView(proxy: proxy, dividerAnchorId: dividerAnchorId)
 
-                if userIsScrolledAway {
+                if userIsScrolledAway || isDetachedFromTail {
                     goToEndButton(proxy: proxy)
                 }
             }
@@ -102,7 +103,8 @@ private extension ConversationTranscriptView {
                 if ConversationTranscriptScrollPolicy.shouldFollowOnStreamingStateChange(
                     isStreaming: isStreaming,
                     hasInitiallyScrolled: hasInitiallyScrolled,
-                    userIsScrolledAway: userIsScrolledAway
+                    userIsScrolledAway: userIsScrolledAway,
+                    isDetached: isDetachedFromTail
                 ) {
                     scrollToBottom(proxy: proxy, forced: true)
                 } else if !isStreaming {

@@ -14,8 +14,16 @@ struct ProviderCatalogTests {
         #expect(ProviderInfo.displayName(for: "droid") == "Droid")
         #expect(ProviderInfo.displayName(for: "grok") == "Grok")
         #expect(ProviderInfo.displayName(for: "pi") == "Pi")
+        #expect(ProviderInfo.displayName(for: "cursor") == "Cursor")
+        #expect(ProviderInfo.displayName(for: "antigravity") == "Antigravity")
+        #expect(ProviderInfo.displayName(for: "dsh") == "DeepSeek Harness")
         #expect(ProviderInfo.displayName(for: "gemini") == "Gemini")
+        #expect(ProviderInfo.displayName(for: "claude-code@p3k9x2m4q7t1a") == "Claude Code")
+        #expect(ProviderInfo.baseProviderId(for: "claude-code@p3k9x2m4q7t1a") == "claude-code")
+        #expect(ProviderInfo.isProfileReference("claude-code@p3k9x2m4q7t1a"))
+        #expect(!ProviderInfo.isProfileReference("claude-code"))
         #expect(ProviderInfo(id: "grok", authenticated: .unknown).displayName == "Grok")
+        #expect(ProviderInfo(id: "codex@p1", authenticated: .signedIn, displayName: "Codex · Work").displayName == "Codex · Work")
     }
 
     // MARK: - createAgent provider/model params (agent.create)

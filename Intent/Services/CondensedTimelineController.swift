@@ -45,21 +45,32 @@ final class CondensedTimelineController {
     var expandedGroupKeys: Set<String> = []
     var expandedRangeKeys: Set<String> = []
     @ObservationIgnored var cacheGeneration = 0
+    @ObservationIgnored var tailReturnTask: Task<Bool, Never>?
+    @ObservationIgnored var tailReturnToken: UUID?
+    @ObservationIgnored private var headerRequestTokens: [String: UUID] = [:]
+    @ObservationIgnored private var messageRequestTokens: [String: UUID] = [:]
 
     var items: [CondensedTimelineItem] { state.items }
+    var visibleItems: [CondensedTimelineItem] { state.items.filter(\.isVisibleInTranscript) }
     var hasOlder: Bool { state.hasOlder }
     var nextToken: String? { state.nextToken }
+    var isDetached: Bool { state.prevToken != nil }
     var latestSettledEndSeq: Int? { state.latestSettledEndSeq }
 
     func resetData() {
+        tailReturnTask?.cancel()
+        tailReturnTask = nil
+        tailReturnToken = nil
         activeTimelineMode = .raw
         state = CondensedTimelineReconciler.State()
         invalidateCaches(fromSeq: nil)
     }
 
     func invalidateCaches(fromSeq: Int?) {
-        cacheGeneration &+= 1
         guard let fromSeq else {
+            cacheGeneration &+= 1
+            headerRequestTokens = [:]
+            messageRequestTokens = [:]
             groupHeadersByKey = [:]
             groupMessagesByKey = [:]
             expandedGroupKeys = []
@@ -69,13 +80,15 @@ final class CondensedTimelineController {
         let staleHeaderKeys = groupHeadersByKey.keys.filter { Self.rangeEndSeq(forKey: $0) >= fromSeq }
         for key in staleHeaderKeys {
             groupHeadersByKey.removeValue(forKey: key)
-            expandedGroupKeys.remove(key)
+            headerRequestTokens.removeValue(forKey: key)
         }
+        expandedGroupKeys = expandedGroupKeys.filter { Self.rangeEndSeq(forKey: $0) < fromSeq }
         let staleMessageKeys = groupMessagesByKey.keys.filter { Self.rangeEndSeq(forKey: $0) >= fromSeq }
         for key in staleMessageKeys {
             groupMessagesByKey.removeValue(forKey: key)
-            expandedRangeKeys.remove(key)
+            messageRequestTokens.removeValue(forKey: key)
         }
+        expandedRangeKeys = expandedRangeKeys.filter { Self.rangeEndSeq(forKey: $0) < fromSeq }
     }
 
     func toggleGroup(
@@ -225,9 +238,13 @@ final class CondensedTimelineController {
         )
         await loadGroupMessages(request, commands: commands)
     }
+}
 
+extension CondensedTimelineController {
     private func loadGroupHeaders(_ request: GroupRangeRequest, commands: ConversationCommands) async {
         let generation = cacheGeneration
+        let token = UUID()
+        headerRequestTokens[request.rangeKey] = token
         var current = groupHeadersByKey[request.rangeKey] ?? GroupHeadersState()
         current.status = .loading
         groupHeadersByKey[request.rangeKey] = current
@@ -239,7 +256,12 @@ final class CondensedTimelineController {
                 workspaceId: request.workspaceId,
                 nextToken: request.nextToken
             )
-            guard generation == cacheGeneration, !Task.isCancelled else { return }
+            guard generation == cacheGeneration, headerRequestTokens[request.rangeKey] == token else { return }
+            headerRequestTokens.removeValue(forKey: request.rangeKey)
+            if Task.isCancelled {
+                clearHeaderLoadingState(forKey: request.rangeKey)
+                return
+            }
             var updated = groupHeadersByKey[request.rangeKey] ?? GroupHeadersState()
             if request.nextToken == nil {
                 updated.sections = page.sections
@@ -252,7 +274,12 @@ final class CondensedTimelineController {
             updated.status = .idle
             groupHeadersByKey[request.rangeKey] = updated
         } catch {
-            guard generation == cacheGeneration, !Task.isCancelled else { return }
+            guard generation == cacheGeneration, headerRequestTokens[request.rangeKey] == token else { return }
+            headerRequestTokens.removeValue(forKey: request.rangeKey)
+            if Task.isCancelled || error is CancellationError {
+                clearHeaderLoadingState(forKey: request.rangeKey)
+                return
+            }
             var failed = groupHeadersByKey[request.rangeKey] ?? GroupHeadersState()
             failed.status = .failed("Could not load updates. Tap to retry.")
             groupHeadersByKey[request.rangeKey] = failed
@@ -261,6 +288,8 @@ final class CondensedTimelineController {
 
     private func loadGroupMessages(_ request: GroupRangeRequest, commands: ConversationCommands) async {
         let generation = cacheGeneration
+        let token = UUID()
+        messageRequestTokens[request.rangeKey] = token
         var current = groupMessagesByKey[request.rangeKey] ?? GroupMessagesState()
         current.status = .loading
         groupMessagesByKey[request.rangeKey] = current
@@ -272,7 +301,12 @@ final class CondensedTimelineController {
                 workspaceId: request.workspaceId,
                 nextToken: request.nextToken
             )
-            guard generation == cacheGeneration, !Task.isCancelled else { return }
+            guard generation == cacheGeneration, messageRequestTokens[request.rangeKey] == token else { return }
+            messageRequestTokens.removeValue(forKey: request.rangeKey)
+            if Task.isCancelled {
+                clearMessageLoadingState(forKey: request.rangeKey)
+                return
+            }
             var updated = groupMessagesByKey[request.rangeKey] ?? GroupMessagesState()
             if request.nextToken == nil {
                 updated.messages = page.messages
@@ -284,10 +318,37 @@ final class CondensedTimelineController {
             updated.status = .idle
             groupMessagesByKey[request.rangeKey] = updated
         } catch {
-            guard generation == cacheGeneration, !Task.isCancelled else { return }
+            guard generation == cacheGeneration, messageRequestTokens[request.rangeKey] == token else { return }
+            messageRequestTokens.removeValue(forKey: request.rangeKey)
+            if Task.isCancelled || error is CancellationError {
+                clearMessageLoadingState(forKey: request.rangeKey)
+                return
+            }
             var failed = groupMessagesByKey[request.rangeKey] ?? GroupMessagesState()
             failed.status = .failed("Could not load messages. Tap to retry.")
             groupMessagesByKey[request.rangeKey] = failed
+        }
+    }
+
+    private func clearHeaderLoadingState(forKey key: String) {
+        guard var entry = groupHeadersByKey[key], entry.status == .loading else { return }
+        if entry.sections.isEmpty {
+            groupHeadersByKey.removeValue(forKey: key)
+            expandedGroupKeys.remove(key)
+        } else {
+            entry.status = .idle
+            groupHeadersByKey[key] = entry
+        }
+    }
+
+    private func clearMessageLoadingState(forKey key: String) {
+        guard var entry = groupMessagesByKey[key], entry.status == .loading else { return }
+        if entry.messages.isEmpty {
+            groupMessagesByKey.removeValue(forKey: key)
+            expandedRangeKeys.remove(key)
+        } else {
+            entry.status = .idle
+            groupMessagesByKey[key] = entry
         }
     }
 }

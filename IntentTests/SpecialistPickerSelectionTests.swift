@@ -271,6 +271,24 @@ struct SpecialistPickerSelectionTests {
             #expect(selection.model == nil)
         }
     }
+
+    @Test func sendsExplicitProviderForProfilesAndLabeledAuggieDefault() {
+        let auggieDefault = ProviderInfo(id: "auggie", authenticated: true, displayName: "Auggie · Default")
+        let defaultPick = SpecialistPickerView.buildCreateAgentSelection(
+            provider: auggieDefault,
+            model: makeModel("opus4.7", provider: "auggie")
+        )
+        #expect(defaultPick.provider == "auggie")
+        #expect(defaultPick.model == "opus4.7")
+
+        let workProfile = ProviderInfo(id: "claude-code@p1", authenticated: true, displayName: "Claude Code · Work")
+        let profilePick = SpecialistPickerView.buildCreateAgentSelection(
+            provider: workProfile,
+            model: makeModel("sonnet-4.6", provider: "claude-code@p1")
+        )
+        #expect(profilePick.provider == "claude-code@p1")
+        #expect(profilePick.model == "sonnet-4.6")
+    }
 }
 
 extension SpecialistPickerSelectionTests {

@@ -365,6 +365,55 @@ extension WorkspaceProviderOptionsTests {
         printCatalogLedger("workspace-policy-inactive-events-and-reconnect", connection.traffic(since: inactive))
     }
 
+    @Test func expandsEnabledProviderProfilesInSavedOrderWithAuthAndDefaultNames() async {
+        let fake = configuredHost(enabled: ["codex": true, "claude-code": true, "grok": false, "opencode": true])
+        fake.responseMap["providers.catalog"] = [
+            "providers": [
+                ["id": "codex", "displayName": "Codex", "visible": true, "canBeDisabled": true, "supportsProfiles": true],
+                ["id": "claude-code", "displayName": "Claude Code", "visible": true, "canBeDisabled": true, "supportsProfiles": true],
+                ["id": "grok", "displayName": "Grok", "visible": true, "canBeDisabled": true, "supportsProfiles": true],
+                ["id": "opencode", "displayName": "OpenCode", "visible": true, "canBeDisabled": true, "supportsProfiles": false]
+            ],
+            "profiles": [
+                ["id": "p2", "providerRef": "codex@p2", "baseProviderId": "codex", "name": "Work"],
+                ["id": "p1", "providerRef": "codex@p1", "baseProviderId": "codex", "name": "Backup"],
+                ["id": "c1", "providerRef": "claude-code@c1", "baseProviderId": "claude-code", "name": "Team"],
+                ["id": "g1", "providerRef": "grok@g1", "baseProviderId": "grok", "name": "Disabled Base"],
+                ["id": "o1", "providerRef": "opencode@o1", "baseProviderId": "opencode", "name": "Unsupported Base"]
+            ],
+            "defaultNames": ["codex": "Personal"]
+        ]
+        fake.responseMap["host.providerAuthStatus"] = [
+            "providers": [
+                ["id": "codex", "authenticated": true],
+                ["id": "codex@p2", "authenticated": true],
+                ["id": "codex@p1", "authenticated": false],
+                ["id": "claude-code", "authenticated": true],
+                ["id": "opencode", "authenticated": true]
+            ]
+        ]
+        let options = WorkspaceProviderOptions(connectionManager: fake)
+        await options.load()
+
+        #expect(fake.paramsForMethod("host.providerAuthStatus").first?["includeProfiles"] as? Bool == true)
+        #expect(options.providers == [
+            ProviderInfo(id: "codex", authenticated: .signedIn, displayName: "Codex · Personal"),
+            ProviderInfo(id: "codex@p2", authenticated: .signedIn, displayName: "Codex · Work"),
+            ProviderInfo(id: "codex@p1", authenticated: .signedOut, displayName: "Codex · Backup"),
+            ProviderInfo(id: "claude-code", authenticated: .signedIn, displayName: "Claude Code · Default"),
+            ProviderInfo(id: "claude-code@c1", authenticated: .unknown, displayName: "Claude Code · Team"),
+            ProviderInfo(id: "opencode", authenticated: .signedIn, displayName: "OpenCode")
+        ])
+        #expect(options.providers.map(\.displayName) == [
+            "Codex · Personal", "Codex · Work", "Codex · Backup",
+            "Claude Code · Default", "Claude Code · Team", "OpenCode"
+        ])
+        #expect(options.providers[1].isSelectable)
+        #expect(!options.providers[2].isSelectable)
+        #expect(options.displayName(for: "grok@g1") == "Grok · Disabled Base")
+        #expect(options.displayName(for: "codex@missing") == "Codex · Removed profile")
+    }
+
     #if DEBUG
     @Test func demoCreationFixturesLoadSelectableProvidersAndNamedModels() async {
         let fake = FakeConnectionManager()

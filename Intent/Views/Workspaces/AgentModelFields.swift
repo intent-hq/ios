@@ -32,7 +32,7 @@ struct AgentModelFields: View {
                 } else if let modelGuidance {
                     Text(modelGuidance).interFont(Constants.Typography.bodyXS)
                     if let onRetryModels {
-                        Button("Retry", action: onRetryModels).buttonStyle(IntentButtonStyle(variant: .secondary))
+                        Button("Retry", action: onRetryModels).buttonStyle(IntentButtonStyle(variant: .secondary, passesThroughCopyMenu: true))
                     }
                 }
                 AgentOptionField("Reasoning") { reasoningPicker }
@@ -48,7 +48,7 @@ struct AgentModelFields: View {
     @ViewBuilder private var providerField: some View {
         if let providerGuidance {
             Text(providerGuidance).interFont(Constants.Typography.bodyS)
-            Button("Retry", action: onRetryProviders).buttonStyle(IntentButtonStyle(variant: .secondary))
+            Button("Retry", action: onRetryProviders).buttonStyle(IntentButtonStyle(variant: .secondary, passesThroughCopyMenu: true))
         } else if isLoadingProviders, providers.isEmpty {
             ProgressView { Text("Loading providers…").interFont(Constants.Typography.bodyS) }
         } else if providers.noneSelectable {

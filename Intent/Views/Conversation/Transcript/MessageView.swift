@@ -9,6 +9,7 @@ struct MessageView: View {
     var onNavigateToNote: ((_ noteId: String, _ workspaceId: String, _ noteTitle: String) -> Void)?
     var onNavigateToAgent: ((_ agentId: String, _ workspaceId: String, _ agentName: String) -> Void)?
     var hydratingBlockIds: Set<String> = []
+    var fallbackTurnDuration: TimeInterval?
     var onLayoutChange: (() -> Void)?
     var onHydrateBlock: ((_ blockId: String) -> Void)?
 
@@ -21,6 +22,7 @@ struct MessageView: View {
             hydratingBlockIds: hydratingBlockIds,
             collapseToolActivity: message.role == .assistant && collapseToolActivity,
             collapseIntermediateOutput: message.role == .assistant && collapseIntermediateOutput,
+            fallbackTurnDuration: fallbackTurnDuration,
             onLayoutChange: onLayoutChange,
             onHydrateBlock: onHydrateBlock
         )
@@ -36,6 +38,7 @@ struct MessageRowContent: View, Equatable {
     var hydratingBlockIds: Set<String>
     var collapseToolActivity = true
     var collapseIntermediateOutput = false
+    var fallbackTurnDuration: TimeInterval?
     var onLayoutChange: (() -> Void)?
     var onHydrateBlock: ((_ blockId: String) -> Void)?
 
@@ -45,6 +48,7 @@ struct MessageRowContent: View, Equatable {
             && lhs.hydratingBlockIds == rhs.hydratingBlockIds
             && lhs.collapseToolActivity == rhs.collapseToolActivity
             && lhs.collapseIntermediateOutput == rhs.collapseIntermediateOutput
+            && lhs.fallbackTurnDuration == rhs.fallbackTurnDuration
     }
 
     private var isUser: Bool { message.role == .user }
@@ -71,6 +75,7 @@ struct MessageRowContent: View, Equatable {
                     hydratingBlockIds: hydratingBlockIds,
                     collapseToolActivity: collapseToolActivity,
                     collapseIntermediateOutput: collapseIntermediateOutput,
+                    fallbackTurnDuration: fallbackTurnDuration,
                     onLayoutChange: onLayoutChange,
                     onHydrateBlock: onHydrateBlock
                 )

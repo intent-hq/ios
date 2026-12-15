@@ -3,6 +3,7 @@ import XCTest
 nonisolated final class SettingsUITests: XCTestCase {
     private static let timeout: TimeInterval = 15
     private static let maximumSwipes = 12
+    private static let surfaceSampleInset: CGFloat = 6
 
     private static func header(_ title: String, in root: XCUIElement) -> XCUIElement {
         root.staticTexts.matching(NSPredicate(format: "label ==[c] %@", title)).firstMatch
@@ -38,6 +39,27 @@ nonisolated final class SettingsUITests: XCTestCase {
     }
 
     @MainActor
+    func testAppearancePickerSwitchesTheTheme() {
+        let app = launch(themePreference: nil)
+        openSettings(app)
+        let system = app.buttons["settings.appearance.System"]
+        reveal(system, in: app)
+        for (mode, isDark) in [("Light", false), ("Dark", true)] {
+            let segment = app.buttons["settings.appearance.\(mode)"]
+            segment.tap()
+            XCTAssertTrue(segment.wait(for: \.isSelected, toEqual: true, timeout: Self.timeout))
+            let sample = CGPoint(x: system.frame.minX + Self.surfaceSampleInset, y: system.frame.midY)
+            let rendered = XCTNSPredicateExpectation(
+                predicate: NSPredicate { _, _ in (try? app.renderedIsDark(at: sample)) == isDark },
+                object: nil
+            )
+            XCTAssertEqual(XCTWaiter.wait(for: [rendered], timeout: Self.timeout), .completed, "\(mode) must restyle Settings")
+            capture(app, named: "Settings-Appearance-\(mode)")
+        }
+        system.tap()
+    }
+
+    @MainActor
     func testConfirmedLogOffForgetsOnlyTheCurrentConnection() {
         let app = launch(themePreference: "dark")
         openSettings(app)
@@ -56,11 +78,11 @@ nonisolated final class SettingsUITests: XCTestCase {
     }
 
     @MainActor
-    private func launch(largeText: Bool = false, themePreference: String = "system") -> XCUIApplication {
+    private func launch(largeText: Bool = false, themePreference: String? = "system") -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication.intent()
         app.launchArguments += ["--demo-data", "--demo-settings", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-        app.launchArguments += ["-appThemePreference", themePreference]
+        if let themePreference { app.launchArguments += ["-appThemePreference", themePreference] }
         if largeText {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
         }

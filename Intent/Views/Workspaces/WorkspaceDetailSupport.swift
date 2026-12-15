@@ -218,6 +218,7 @@ struct WorkspaceActionsMenu: View {
     let workspaceId: String
     let scriptStore: WorkspaceScriptStore
     let isTerminalDisabled: Bool
+    var showsCreateActions = true
     let onCreateAgent: () -> Void
     let onCreateTerminal: () -> Void
     let onCreateBrowser: () -> Void
@@ -230,17 +231,7 @@ struct WorkspaceActionsMenu: View {
     var body: some View {
         Menu {
             sidebarAction
-            Button(action: onCreateAgent) {
-                Label { Text("Create New Agent").interFont(Constants.Typography.bodyS) } icon: { Image(.addCircle) }
-            }
-            .disabledWhileReadOnly()
-            Button(action: onCreateTerminal) {
-                Label { Text("New terminal").interFont(Constants.Typography.bodyS) } icon: { Image(.terminal) }
-            }
-            .disabled(isTerminalDisabled)
-            Button(action: onCreateBrowser) {
-                Label { Text("New browser").interFont(Constants.Typography.bodyS) } icon: { Image(.globe) }
-            }
+            if showsCreateActions { createActions }
             WorkspaceScriptsMenu(workspaceId: workspaceId, store: scriptStore)
             Divider()
             ownerActions
@@ -257,6 +248,21 @@ struct WorkspaceActionsMenu: View {
         }
         .buttonStyle(IntentContentButtonStyle())
         .accessibilityLabel("Workspace actions")
+    }
+
+    @ViewBuilder
+    private var createActions: some View {
+        Button(action: onCreateAgent) {
+            Label { Text("Create New Agent").interFont(Constants.Typography.bodyS) } icon: { Image(.addCircle) }
+        }
+        .disabledWhileReadOnly()
+        Button(action: onCreateTerminal) {
+            Label { Text("New terminal").interFont(Constants.Typography.bodyS) } icon: { Image(.terminal) }
+        }
+        .disabled(isTerminalDisabled)
+        Button(action: onCreateBrowser) {
+            Label { Text("New browser").interFont(Constants.Typography.bodyS) } icon: { Image(.globe) }
+        }
     }
 
     @ViewBuilder

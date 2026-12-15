@@ -50,7 +50,7 @@ import SwiftUI
     }
     var newMessagesDividerAnchorId: String? {
         NewMessagesDivider.resolveLatchedAnchor(
-            messageIds: store.messages.map(\.id),
+            messageIds: store.dividerCandidateMessageIds,
             latchedAnchorId: newMessagesDividerLatch.anchorId
         )
     }

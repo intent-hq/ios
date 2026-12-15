@@ -139,8 +139,22 @@ nonisolated final class HomeActionMenuUITests: XCTestCase {
     }
 
     @MainActor
+    func testIndexMenuSwitchesSectionsWithoutAppearanceTile() throws {
+        let app = launchHome(themePreference: "dark")
+        try XCTSkipUnless(app.buttons["workspaces.create"].exists, "Index menus are iPhone-only")
+        openMenu(app)
+        XCTAssertFalse(app.buttons["intent.menu.appearance"].exists)
+        reveal("assistant", in: app).tap()
+        XCTAssertTrue(app.assistantIndexTitle().appears(timeout: Self.timeout))
+        openMenu(app)
+        reveal("connections", in: app).tap()
+        XCTAssertTrue(app.staticTexts["saved-connections.title"].appears(timeout: Self.timeout))
+    }
+
+    @MainActor
     func testConnectionsTileOpensScreenAndAppearanceTileCyclesTheme() throws {
         let app = launchHome(themePreference: "dark")
+        try XCTSkipIf(app.buttons["workspaces.create"].exists, "Index menus have no Appearance tile")
         openMenu(app)
         XCTAssertEqual(reveal("appearance", in: app).value as? String, "Dark Mode")
         reveal("appearance", in: app).tap()

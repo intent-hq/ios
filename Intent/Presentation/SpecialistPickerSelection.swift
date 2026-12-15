@@ -64,6 +64,7 @@ extension SpecialistPickerView {
     ) -> (provider: String?, model: String?) {
         guard let provider, provider.isSelectable else { return (nil, nil) }
         let providerId = provider.id
-        return (providerId == "auggie" ? nil : providerId, model?.provider == providerId ? model?.id : nil)
+        let omitsProvider = providerId == "auggie" && !provider.hasCustomDisplayName
+        return (omitsProvider ? nil : providerId, model?.provider == providerId ? model?.id : nil)
     }
 }

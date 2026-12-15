@@ -70,7 +70,9 @@ extension ConversationLiveTranscript {
         ]
         if isCondensed {
             params["timeline"] = "condensed"
-            if let latestSeq = condensed.latestSettledEndSeq, !condensed.items.isEmpty {
+            if condensed.state.prevToken == nil,
+               let latestSeq = condensed.latestSettledEndSeq,
+               !condensed.items.isEmpty {
                 params["sinceSeq"] = latestSeq
             }
         }

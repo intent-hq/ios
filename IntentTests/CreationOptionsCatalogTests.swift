@@ -166,6 +166,59 @@ extension CreationOptionsStoreTests {
         #expect(connection.eventHandlerCount == 1)
         printCatalogLedger("closed-picker", connection.traffic(since: checkpoint))
     }
+
+    private func profileCatalogReply(profileName: String) -> [String: Any] {
+        [
+            "providers": [
+                ["id": "codex", "displayName": "Codex", "visible": true, "canBeDisabled": true, "supportsProfiles": true]
+            ],
+            "profiles": [
+                ["id": "p1", "providerRef": "codex@p1", "baseProviderId": "codex", "name": profileName]
+            ]
+        ]
+    }
+
+    @Test func profilesChangedEventsInvalidateProviderOptionsAndAffectedProfileModels() async throws {
+        let (store, connection) = catalogStore()
+        defer { store.reset() }
+        connection.responseMap["providers.catalog"] = profileCatalogReply(profileName: "Work")
+        connection.responseMap["settings.get"] = ["path": "providers.enabled", "value": ["codex": true]]
+        connection.responseMap["host.providerAuthStatus"] = [
+            "providers": [["id": "codex", "authenticated": true], ["id": "codex@p1", "authenticated": true]]
+        ]
+        let consumer = UUID()
+        store.retainCreationOptions(consumer: consumer)
+        store.selectModelProvider("codex@p1", consumer: consumer)
+        await store.workspaceProviderOptions.load()
+        await store.ensureModels(providerId: "codex@p1", consumer: consumer)
+        #expect(store.workspaceProviderOptions.providers.map(\.displayName) == ["Codex · Default", "Codex · Work"])
+
+        let activationCheckpoint = connection.checkpoint
+        connection.deliverEvent(
+            method: "event",
+            params: [
+                "event": ["type": "providers:profiles-changed", "data": ["revision": 1, "change": "activation", "profileId": "p1"]]
+            ]
+        )
+        try await expectNever("activation event reload") { !connection.traffic(since: activationCheckpoint).requests.isEmpty }
+
+        connection.responseMap["providers.catalog"] = profileCatalogReply(profileName: "Company")
+        connection.responseMap["models.list"] = ["models": [["id": "m2", "name": "Fresh Model", "provider": "codex@p1"]]]
+        connection.deliverEvent(
+            method: "event",
+            params: [
+                "event": [
+                    "type": "providers:profiles-changed",
+                    "data": ["revision": 2, "change": "updated", "profileId": "p1", "envChanged": true]
+                ]
+            ]
+        )
+        try await waitUntil("profile update refreshes providers and models") {
+            store.workspaceProviderOptions.providers.map(\.displayName) == ["Codex · Default", "Codex · Company"]
+                && store.models(for: "codex@p1")?.first?.name == "Fresh Model"
+        }
+        #expect(CreationOptionsStore.affectsModels("providers.paths.codex", provider: "codex@p1"))
+    }
 }
 
 @MainActor
