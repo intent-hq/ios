@@ -38,7 +38,7 @@ extension ConversationTranscriptView {
             scrollState.retireViewportRestoration()
             return
         }
-        if viewModel.transcriptRowIDs.suffix(Self.eagerTailMessageLimit).contains(target) {
+        if viewModel.transcriptRowIDs.suffix(eagerTailCount).contains(target) {
             proxy.scrollTo("transcript-tail", anchor: .top)
             let ownership = scrollState.viewportOwnershipRevision
             DispatchQueue.main.asyncAfter(deadline: .now() + Constants.Conversation.Transcript.initialScrollDelay) {

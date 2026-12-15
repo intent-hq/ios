@@ -51,6 +51,8 @@ struct ConversationColumnView: View {
             transcriptScrollState.rowHeightCache.retainMessages(withIDs: messageIDs)
             transcriptScrollState.disclosures.retainMessages(withIDs: messageIDs)
             transcriptScrollState.retainViewportMessages(withIDs: messageIDs)
+            transcriptScrollState.eagerTailFirstMessageID = viewModel.transcriptRowIDs
+                .suffix(ConversationTranscriptView.eagerTailMessageLimit).first
         }
         #if os(visionOS)
         .onAppear {
