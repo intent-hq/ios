@@ -52,27 +52,32 @@ import Observation
     // MARK: - Connection observation
 
     private func observeConnection() {
+        var previousState: ConnectionState?
         connectionObserver = connectionManager.connectionStatePublisher
             .receive(on: DispatchQueue.main)
             .sink { [weak self] state in
-                if state == .connected {
-                    Task { await self?.onConnected() }
-                }
+                defer { previousState = state }
+                guard let self, state == .connected else { return }
+                if previousState != .connected { beginConnection() }
+                let generation = liveSubscriptionGeneration
+                Task { [weak self] in await self?.onConnected(generation: generation) }
             }
     }
 
-    private func onConnected() async {
+    private func beginConnection() {
         liveSubscriptionGeneration &+= 1
-        let generation = liveSubscriptionGeneration
         if fetchReads.isRunning { fetchReads.cancel() }
         if let oldId = liveSubscription.reset() {
             connectionManager.unregisterSubscriptionHandler(id: oldId)
         }
         workspaceReconciler = nil
         snapshotFiller.cancel()
+    }
 
-        await fetchAll()
+    private func onConnected(generation: Int) async {
         guard generation == liveSubscriptionGeneration, isConnected else { return }
+        await fetchAll()
+        guard generation == liveSubscriptionGeneration, isConnected, liveSubscription.id == nil else { return }
         subscribeToEvents()
         await subscribeLiveState(generation: generation)
     }
