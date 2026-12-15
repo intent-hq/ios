@@ -80,6 +80,67 @@ struct WorkspaceStorePagingTests {
         return (store, fake)
     }
 
+    @Test func visibleListRefreshesEveryMinuteUntilCancelled() async throws {
+        let (store, fake) = try await liveStore()
+        let clock = ManualHeartbeatClock()
+        let timer = Task { await store.refreshWhileVisible(sleep: clock.sleep) }
+        defer { timer.cancel() }
+        let minute: Duration = .seconds(60)
+        try await waitUntil("first refresh scheduled") { clock.pendingDurations == [minute] }
+        #expect(!fake.didCallMethod("workspace.list"))
+        fake.errorQueueMap["workspace.list"] = [PageError()]
+        clock.advance(by: minute)
+        try await waitUntil("retry scheduled") { clock.pendingDurations == [minute] }
+        #expect(fake.paramsForMethod("workspace.list").count == 1)
+        #expect(store.workspaces.count == 150)
+        fake.responseMap["workspace.list"] = ["workspaces": Self.workspaces(1...2)]
+        clock.advance(by: minute)
+        try await waitUntil("fresh list") { store.workspaces.count == 2 && clock.pendingDurations == [minute] }
+        timer.cancel()
+        await timer.value
+        #expect(clock.pendingDurations.isEmpty)
+        #expect(fake.paramsForMethod("workspace.list").count == 2)
+    }
+
+    @Test func reconnectStartsAFreshReadDespiteAnOutstandingRefresh() async throws {
+        let (store, fake) = try await liveStore()
+        fake.pendingMethods = ["workspace.list"]
+        let refresh = Task { await store.fetchAll() }
+        defer { fake.failPending("workspace.list", with: CancellationError()) }
+        try await fake.waitForPendingRequests("workspace.list")
+        fake.simulateDisconnect()
+        fake.pendingMethods = []
+        fake.responseMap["workspace.list"] = ["workspaces": Self.workspaces(1...2)]
+        fake.simulateConnect()
+        try await waitUntil("reconnected list") { store.workspaces.count == 2 && fake.didCallMethod("workspace.subscribe") }
+        await refresh.value
+        #expect(fake.paramsForMethod("workspace.list").count == 2)
+        #expect(store.workspaces.count == 2)
+    }
+
+    @Test func refreshAndConcurrentLiveChangesSurviveTheNextDelta() async throws {
+        let (store, fake) = try await liveStore()
+        fake.deliverSubscriptionPush(SubscriptionPush(subscriptionId: "sub-1", seq: 0, snapshot: Self.workspaces(1...4)))
+        fake.pendingMethods = ["workspace.list"]
+        let refresh = Task { await store.fetchAll() }
+        try await fake.waitForPendingRequests("workspace.list")
+        let updated = ["id": "ws-2", "title": "Two", "displayStatus": "in_progress"]
+        fake.deliverSubscriptionPush(SubscriptionPush(
+            subscriptionId: "sub-1", seq: 1, delta: .init(added: [], updated: [updated], removedIds: ["ws-3"])
+        ))
+        var rows = Self.workspaces(1...3)
+        rows[0]["displayStatus"] = "complete"
+        fake.resolvePending("workspace.list", with: ["workspaces": rows])
+        await refresh.value
+        #expect(store.workspaces.first { $0.id == "ws-2" }?.displayStatus == "in_progress")
+        #expect(Set(store.workspaces.map(\.id)) == ["ws-1", "ws-2"])
+        fake.deliverSubscriptionPush(SubscriptionPush(
+            subscriptionId: "sub-1", seq: 2, delta: .init(added: Self.workspaces(5...5), updated: [], removedIds: [])
+        ))
+        #expect(store.workspaces.first { $0.id == "ws-1" }?.displayStatus == "complete")
+        #expect(Set(store.workspaces.map(\.id)) == ["ws-1", "ws-2", "ws-5"])
+    }
+
     @Test func pagedSnapshotKeepsTheWholeListUntilEveryPageIsRead() async throws {
         let (store, fake) = try await liveStore()
         let revisionBefore = store.workspacesRevision

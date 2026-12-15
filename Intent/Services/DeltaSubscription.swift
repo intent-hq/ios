@@ -358,6 +358,18 @@ class DeltaReconciler<T> {
         changedSinceSnapshot.insert(id)
     }
 
+    func beginListRefresh() -> Int {
+        changedSinceSnapshot.removeAll()
+        removedSinceSnapshot.removeAll()
+        return epoch
+    }
+
+    func finishListRefresh(_ rawItems: [[String: Any]]) {
+        items = items.filter { changedSinceSnapshot.contains($0.key) }
+        orderedIds.removeAll { !changedSinceSnapshot.contains($0) }
+        fillFromPage(rawItems)
+    }
+
     func fillFromPage(_ rawItems: [[String: Any]]) {
         for raw in rawItems {
             guard let id = getId(raw),

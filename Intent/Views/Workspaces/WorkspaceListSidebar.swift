@@ -77,6 +77,7 @@ struct WorkspaceListSidebar: View {
                 .keepsReadOnlyPillAbove()
             }
         }
+        .modifier(WorkspaceListRefresh(store: workspaceStore, isVisible: isPaneVisible))
         .refreshable {
             await workspaceStore.fetchAll()
         }

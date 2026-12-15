@@ -3,6 +3,41 @@ import Foundation
 import Testing
 
 extension AppCoordinatorTests {
+    @Test @MainActor func backgroundReturnRefreshesWorkspacesOnceOnAnOpenConnection() async throws {
+        let connection = FakeConnectionManager()
+        let store = WorkspaceStore(connectionManager: connection)
+        let coordinator = AppCoordinator(
+            workspaceStore: store,
+            connection: connection,
+            persistence: persistence,
+            syncedRegistry: Self.syncedRegistry(payloads: [])
+        )
+        connection.responseMap["workspace.list"] = ["workspaces": [["id": "one", "title": "One", "displayStatus": "idle"]]]
+        connection.responseMap["workspace.subscribe"] = ["subscriptionId": "live"]
+        connection.simulateConnect()
+        try await waitUntil("initial subscription") { connection.hasSubscriptionHandler(id: "live") }
+        coordinator.onConnectionSuccess()
+        connection.clearRequestLog()
+        coordinator.onScenePhaseNotActive()
+        coordinator.onScenePhaseActive()
+        await Self.drainBackgroundEvents()
+        #expect(!connection.didCallMethod("workspace.list"))
+
+        coordinator.onScenePhaseBackground()
+        connection.responseMap["workspace.list"] = ["workspaces": [["id": "one", "title": "One", "displayStatus": "complete"]]]
+        coordinator.onScenePhaseActive()
+        try await waitUntil("foreground status") { store.workspaces.first?.displayStatus == "complete" }
+        coordinator.onScenePhaseActive()
+        await Self.drainBackgroundEvents()
+        #expect(connection.paramsForMethod("workspace.list").count == 1)
+
+        coordinator.onScenePhaseBackground()
+        connection.simulateDisconnect()
+        coordinator.onScenePhaseActive()
+        await Self.drainBackgroundEvents()
+        #expect(connection.paramsForMethod("workspace.list").count == 1)
+    }
+
     @Test @MainActor func hiddenOverlayDoesNotEnableComposerSends() async {
         let fixture = await backgroundRecoveryFixture()
         let viewModel = ConversationViewModel(

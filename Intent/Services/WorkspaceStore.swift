@@ -63,6 +63,8 @@ import Observation
 
     private func onConnected() async {
         liveSubscriptionGeneration &+= 1
+        let generation = liveSubscriptionGeneration
+        if fetchReads.isRunning { fetchReads.cancel() }
         if let oldId = liveSubscription.reset() {
             connectionManager.unregisterSubscriptionHandler(id: oldId)
         }
@@ -70,11 +72,33 @@ import Observation
         snapshotFiller.cancel()
 
         await fetchAll()
+        guard generation == liveSubscriptionGeneration, isConnected else { return }
         subscribeToEvents()
-        await subscribeLiveState(generation: liveSubscriptionGeneration)
+        await subscribeLiveState(generation: generation)
     }
 
     // MARK: - Fetch
+
+    var isConnected: Bool { connectionManager.connectionState == .connected }
+
+    func refreshIfConnected() async {
+        guard isConnected, !Task.isCancelled else { return }
+        await fetchAll()
+    }
+
+    func refreshWhileVisible(
+        sleep: @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+    ) async {
+        let intervalSeconds = 60
+        while isConnected && !Task.isCancelled {
+            do {
+                try await sleep(.seconds(intervalSeconds))
+            } catch {
+                return
+            }
+            await refreshIfConnected()
+        }
+    }
 
     func fetchIfNeeded() async {
         guard lastUpdated == nil || fetchNeedsRefresh else { return }
@@ -135,10 +159,22 @@ import Observation
         if !isLoading { loadPhase = loadPhase.beginning() }
         do {
             let summaryBoundary = agentSummaries?.beginRead()
+            guard !snapshotFiller.isFilling else { return nil }
+            let live = liveSubscription.isLive ? workspaceReconciler : nil
+            let epoch = live?.beginListRefresh()
             let rows = try await requestAllWorkspaceRows()
             guard revision == fetchReads.revision else { return nil }
+            let parsed: [Workspace]
+            if let live {
+                guard live === workspaceReconciler, live.epoch == epoch else { return nil }
+                live.finishListRefresh(rows)
+                parsed = live.values()
+            } else {
+                guard !liveSubscription.isLive else { return nil }
+                parsed = rows.compactMap { Self.parseWorkspace($0) }
+            }
             fetchedRevision = revision
-            publishFetchedWorkspaces(rows.compactMap { Self.parseWorkspace($0) }, summaryBoundary: summaryBoundary)
+            publishFetchedWorkspaces(parsed, summaryBoundary: summaryBoundary)
             return nil
         } catch {
             AppLog.workspace.error("[WorkspaceStore] Failed to fetch workspaces: \(error)")

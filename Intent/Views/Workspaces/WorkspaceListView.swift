@@ -178,6 +178,7 @@ struct WorkspaceListView: View {
                     .transition(reduceMotion ? .identity : .move(edge: .bottom).combined(with: .opacity))
             }
         }
+        .modifier(WorkspaceListRefresh(store: workspaceStore, isVisible: content == .workspaces))
         .refreshable {
             if showsAssistant {
                 await session.assistantStore.refresh()
@@ -312,6 +313,19 @@ struct WorkspaceListView: View {
     private struct PendingAction {
         let workspace: Workspace
         let action: WorkspaceAction
+    }
+}
+
+struct WorkspaceListRefresh: ViewModifier {
+    let store: WorkspaceStore
+    let isVisible: Bool
+    @Environment(\.scenePhase) private var scenePhase
+
+    func body(content: Content) -> some View {
+        let enabled = isVisible && scenePhase == .active && store.isConnected
+        content.task(id: enabled) {
+            if enabled { await store.refreshWhileVisible() }
+        }
     }
 }
 

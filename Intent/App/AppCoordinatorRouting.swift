@@ -119,6 +119,13 @@ extension AppCoordinator {
         }
         dependencies.backgroundTaskManager.endIfNeeded()
         refreshSyncedBackends()
+        if lifecycleState.wasBackgrounded {
+            lifecycleState.wasBackgrounded = false
+            Task { [weak self] in
+                guard let self, !lifecycleState.hasReturnedToSavedMachines, !lifecycleState.wasBackgrounded else { return }
+                await dependencies.workspaceStore.refreshIfConnected()
+            }
+        }
     }
 
     func onScenePhaseNotActive() {
@@ -128,6 +135,7 @@ extension AppCoordinator {
 
     func onScenePhaseBackground() {
         guard !lifecycleState.hasReturnedToSavedMachines else { return }
+        lifecycleState.wasBackgrounded = true
         connectionLossPresentation.enteredBackground(
             eligible: lifecycleState.hasEnteredRemoteUI && !showsConnectionLossOverlay && !showsReadOnlyBanner
         )
