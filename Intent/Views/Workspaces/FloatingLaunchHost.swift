@@ -70,10 +70,19 @@ struct FloatingLaunchHost: ViewModifier {
 
     private var buttonLayer: some View {
         ZStack(alignment: .bottomTrailing) {
-            if let menu, model.openMenu != .home {
-                launchButton(for: menu)
-                    .modifier(FloatingLaunchBottomInset(isOpen: model.openMenu != nil, safeBottom: safeBottom))
-                    .transition(reduceMotion ? .opacity : .scale(scale: Layout.hiddenScale).combined(with: .opacity))
+            if let button = menu.flatMap(launchButton(for:)), model.openMenu != .home {
+                AssistantLaunchButton(
+                    isOpen: button.isOpen,
+                    glyph: .addIcon,
+                    iconSize: WorkspaceCreateMenuTiles.iconSize,
+                    label: button.label,
+                    identifier: button.identifier,
+                    togglesMenu: button.togglesMenu,
+                    action: button.perform
+                )
+                .disabled(!button.isEnabled)
+                .modifier(FloatingLaunchBottomInset(isOpen: model.openMenu != nil, safeBottom: safeBottom))
+                .transition(reduceMotion ? .opacity : .scale(scale: Layout.hiddenScale).combined(with: .opacity))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
@@ -82,32 +91,39 @@ struct FloatingLaunchHost: ViewModifier {
         .animation(reduceMotion ? nil : .spring(response: Layout.springResponse, dampingFraction: Layout.springDamping), value: model.openMenu)
     }
 
-    @ViewBuilder private func launchButton(for menu: FloatingMenu) -> some View {
+    private func launchButton(for menu: FloatingMenu) -> FloatingLaunchButton? {
         switch menu {
         case .create:
             let isOpen = model.isOpen(.create)
-            AssistantLaunchButton(
+            return FloatingLaunchButton(
                 isOpen: isOpen,
-                glyph: .addIcon,
-                iconSize: WorkspaceCreateMenuTiles.iconSize,
                 label: "Create menu",
-                identifier: "workspace.create"
+                identifier: "workspace.create",
+                togglesMenu: true,
+                isEnabled: true
             ) { model.setOpen(.create, !isOpen) }
         case .home:
-            if let action = model.createAction {
-                AssistantLaunchButton(
+            return model.createAction.map {
+                FloatingLaunchButton(
                     isOpen: false,
-                    glyph: .addIcon,
-                    iconSize: WorkspaceCreateMenuTiles.iconSize,
-                    label: action.label,
-                    identifier: action.identifier,
+                    label: $0.label,
+                    identifier: $0.identifier,
                     togglesMenu: false,
-                    action: action.perform
+                    isEnabled: $0.isEnabled,
+                    perform: $0.perform
                 )
-                .disabled(!action.isEnabled)
             }
         }
     }
+}
+
+private struct FloatingLaunchButton {
+    let isOpen: Bool
+    let label: String
+    let identifier: String
+    let togglesMenu: Bool
+    let isEnabled: Bool
+    let perform: () -> Void
 }
 
 struct FloatingLaunchBottomInset: ViewModifier {
