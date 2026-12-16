@@ -102,9 +102,10 @@ nonisolated final class AssistantNavigationUITests: XCTestCase {
         launcher.tap()
         app.buttons["intent.menu.assistant"].tap()
         try XCTSkipUnless(app.assistantIndexTitle().appears(timeout: Fixture.indexProbe), "The Assistant page is iPhone only")
-        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "assistant.list.thread."))
-        XCTAssertTrue(rows.firstMatch.appears(timeout: Fixture.timeout))
-        let initialCount = rows.count
+        let existingThread = app.buttons["assistant.list.thread.demo-agent-assistant"]
+        XCTAssertTrue(existingThread.appears(timeout: Fixture.timeout))
+        let createdThread = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "assistant.list.thread.demo-assistant-created-")).firstMatch
+        XCTAssertFalse(createdThread.exists)
         XCTAssertFalse(app.buttons["workspaces.menu"].exists)
         XCTAssertFalse(app.buttons["workspaces.create"].exists)
         let create = app.buttons["assistant.create"]
@@ -121,8 +122,9 @@ nonisolated final class AssistantNavigationUITests: XCTestCase {
         sheetTop.press(forDuration: Fixture.dismissDuration, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: Fixture.dismissEnd)))
         XCTAssertTrue(header.disappears(timeout: Fixture.timeout))
         XCTAssertTrue(app.assistantIndexTitle().exists)
-        let grew = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == %d", initialCount + 1), object: rows)
-        XCTAssertEqual(XCTWaiter.wait(for: [grew], timeout: Fixture.timeout), .completed)
+        XCTAssertTrue(createdThread.appears(timeout: Fixture.timeout))
+        XCTAssertTrue(existingThread.exists)
+        XCTAssertLessThan(createdThread.frame.minY, existingThread.frame.minY)
     }
 
     @MainActor
