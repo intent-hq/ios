@@ -45,13 +45,11 @@ struct ConnectingView: View {
         .environment(\.colorScheme, statusColorScheme)
         .padding(.bottom, Layout.contentBottomPadding)
         .frame(maxWidth: .infinity)
-        .safeAreaInset(edge: .top, alignment: .leading, spacing: 0) {
-            if !coordinator.connectingStartedByLaunch || session.connection.startupState != nil {
-                ConnectionBackButton(action: coordinator.onReturnToSavedMachines)
-                    .accessibilityIdentifier("connecting.home")
-                    .padding(.horizontal, Constants.ConnectionSheet.inset)
-            }
-        }
+        .connectionBackButtonInset(
+            isVisible: !coordinator.connectingStartedByLaunch || session.connection.startupState != nil,
+            accessibilityIdentifier: "connecting.home",
+            action: coordinator.onReturnToSavedMachines
+        )
         .task(id: coordinator.connectionAttemptId) {
             await attemptConnection()
         }

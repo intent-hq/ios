@@ -24,6 +24,69 @@ struct ConnectionFailureViewTests {
         }
     }
 
+    @Test(.enabled("The host must publish accessible controls") {
+        await SyntheticBadgeHost.publishesAccessibilityTree()
+    }, arguments: [CGFloat(0), CGFloat(10), CGFloat(24), CGFloat(59)])
+    @MainActor func connectingBackButtonKeepsMinimumTopClearance(topSafeArea: CGFloat) async throws {
+        let fixtures = try BackendSessionRegistryTests()
+        let session = fixtures.makeRegistry().makePairingSession()
+        let coordinator = session.makeCoordinator()
+        coordinator.connectionScreen = .connecting(startedByLaunch: false)
+        coordinator.lifecycleState.hasReturnedToSavedMachines = true
+        let view = ConnectingView()
+            .environment(session)
+            .environment(coordinator)
+            .safeAreaPadding(.top, topSafeArea)
+        try await assertConnectionBackButtonFrame(
+            in: view,
+            identifier: "connecting.home",
+            topSafeArea: topSafeArea
+        )
+    }
+
+    @Test(.enabled("The host must publish accessible controls") {
+        await SyntheticBadgeHost.publishesAccessibilityTree()
+    }, arguments: [CGFloat(0), CGFloat(10), CGFloat(24), CGFloat(59)])
+    @MainActor func failureBackButtonKeepsMinimumTopClearance(topSafeArea: CGFloat) async throws {
+        let fixtures = try BackendSessionRegistryTests()
+        let session = fixtures.makeRegistry().makePairingSession()
+        let view = ConnectionFailureView(
+            errorMessage: "Timed out",
+            retryPolicy: .manualLogOff
+        )
+        .environment(session)
+        .environment(session.makeCoordinator())
+        .safeAreaPadding(.top, topSafeArea)
+        try await assertConnectionBackButtonFrame(
+            in: view,
+            identifier: "connection-failure.home",
+            topSafeArea: topSafeArea
+        )
+    }
+
+    @MainActor private func assertConnectionBackButtonFrame<Content: View>(
+        in view: Content,
+        identifier: String,
+        topSafeArea: CGFloat
+    ) async throws {
+        let expectedTop = max(Constants.ConnectionSheet.inset, topSafeArea)
+        try await SyntheticBadgeHost.render(view, width: 960, height: 675, safeAreaRegions: []) { host, _ in
+            let hostFrame = host.convert(host.bounds, to: nil)
+            try await waitUntil("the connection back button settles at top inset \(expectedTop)") {
+                let back = SyntheticBadgeHost.accessibilityElements(in: host).first { element in
+                    SyntheticBadgeHost.accessibilityIdentifier(of: element) == identifier
+                }
+                guard let back else { return false }
+                return abs((back.accessibilityFrame.minY - hostFrame.minY) - expectedTop) <= 1
+            }
+            let back = try #require(SyntheticBadgeHost.accessibilityElements(in: host).first { element in
+                SyntheticBadgeHost.accessibilityIdentifier(of: element) == identifier
+            })
+            #expect(abs((back.accessibilityFrame.minX - hostFrame.minX) - Constants.ConnectionSheet.inset) <= 1)
+            #expect(abs((back.accessibilityFrame.minY - hostFrame.minY) - expectedTop) <= 1)
+        }
+    }
+
     @MainActor private static func scrollView(in view: UIView) -> UIScrollView? {
         if let scroll = view as? UIScrollView { return scroll }
         return view.subviews.lazy.compactMap { scrollView(in: $0) }.first
