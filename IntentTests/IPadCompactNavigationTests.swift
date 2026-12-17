@@ -30,29 +30,6 @@ struct IPadCompactNavigationTests {
         }
     }
 
-    @Test func workspaceBackButtonAppearsOnDuoWheneverSidebarIsNotPersistent() {
-        var state = IPadNavigationState()
-        for usesVerticalBar in [false, true] {
-            #expect(WorkspaceDetailView.showsBackButton(usesIPadShell: false, usesVerticalBar: usesVerticalBar, navigation: state))
-        }
-        state.updateLayout(usesOverlay: false)
-        #expect(!WorkspaceDetailView.showsBackButton(usesIPadShell: true, usesVerticalBar: false, navigation: state))
-        #expect(!WorkspaceDetailView.showsBackButton(usesIPadShell: true, usesVerticalBar: true, navigation: state))
-
-        state.collapseSidebar()
-        #expect(!WorkspaceDetailView.showsBackButton(usesIPadShell: true, usesVerticalBar: false, navigation: state))
-        #expect(WorkspaceDetailView.showsBackButton(usesIPadShell: true, usesVerticalBar: true, navigation: state))
-
-        state.revealSidebar()
-        state.updateLayout(usesOverlay: true)
-        #expect(!WorkspaceDetailView.showsBackButton(usesIPadShell: true, usesVerticalBar: false, navigation: state))
-        #expect(WorkspaceDetailView.showsBackButton(usesIPadShell: true, usesVerticalBar: true, navigation: state))
-
-        state.updateLayout(usesOverlay: true, usesCompactNavigation: true)
-        #expect(WorkspaceDetailView.showsBackButton(usesIPadShell: true, usesVerticalBar: false, navigation: state))
-        #expect(WorkspaceDetailView.showsBackButton(usesIPadShell: true, usesVerticalBar: true, navigation: state))
-    }
-
     @Test func unfoldedSidebarLeavesRoomForTheConversation() {
         for width: CGFloat in [932, 1024, 1300] {
             let layout = IPadShellLayout(width: width, isAccessibilitySize: false, usesFoldableLayout: true)
@@ -272,6 +249,114 @@ struct IPadCompactNavigationTests {
         #expect(state.detail == .assistant)
         #expect(state.hasOpenedAssistant)
         #expect(!state.usesCompactNavigation)
+    }
+}
+
+extension IPadCompactNavigationTests {
+    @Test func workspaceBackButtonAppearsOnDuoWheneverSidebarIsNotPersistent() {
+        var state = IPadNavigationState()
+        for usesVerticalBar in [false, true] {
+            #expect(WorkspaceDetailView.showsBackButton(usesIPadShell: false, usesVerticalBar: usesVerticalBar, navigation: state))
+        }
+        state.updateLayout(usesOverlay: false)
+        #expect(!WorkspaceDetailView.showsBackButton(usesIPadShell: true, usesVerticalBar: false, navigation: state))
+        #expect(!WorkspaceDetailView.showsBackButton(usesIPadShell: true, usesVerticalBar: true, navigation: state))
+
+        state.collapseSidebar()
+        #expect(!WorkspaceDetailView.showsBackButton(usesIPadShell: true, usesVerticalBar: false, navigation: state))
+        #expect(WorkspaceDetailView.showsBackButton(usesIPadShell: true, usesVerticalBar: true, navigation: state))
+
+        state.revealSidebar()
+        state.updateLayout(usesOverlay: true)
+        #expect(!WorkspaceDetailView.showsBackButton(usesIPadShell: true, usesVerticalBar: false, navigation: state))
+        #expect(WorkspaceDetailView.showsBackButton(usesIPadShell: true, usesVerticalBar: true, navigation: state))
+
+        state.updateLayout(usesOverlay: true, usesCompactNavigation: true)
+        #expect(WorkspaceDetailView.showsBackButton(usesIPadShell: true, usesVerticalBar: false, navigation: state))
+        #expect(WorkspaceDetailView.showsBackButton(usesIPadShell: true, usesVerticalBar: true, navigation: state))
+    }
+
+    @Test func connectionSwitcherRequiresVisibleWorkspaceListWithoutNavigationRail() {
+        #expect(!IPadShellView.allowsConnectionSwitcher(
+            workspaceActionsEnabled: false,
+            showsNavigationRail: true,
+            isSidebarVisible: true,
+            showsWorkspaceListSidebar: true,
+            isSwitcherActive: true
+        ))
+        #expect(IPadShellView.allowsConnectionSwitcher(
+            workspaceActionsEnabled: true,
+            showsNavigationRail: true,
+            isSidebarVisible: false,
+            showsWorkspaceListSidebar: false,
+            isSwitcherActive: false
+        ))
+        #expect(!IPadShellView.allowsConnectionSwitcher(
+            workspaceActionsEnabled: true,
+            showsNavigationRail: false,
+            isSidebarVisible: false,
+            showsWorkspaceListSidebar: true,
+            isSwitcherActive: false
+        ))
+        #expect(!IPadShellView.allowsConnectionSwitcher(
+            workspaceActionsEnabled: true,
+            showsNavigationRail: false,
+            isSidebarVisible: true,
+            showsWorkspaceListSidebar: false,
+            isSwitcherActive: false
+        ))
+        #expect(IPadShellView.allowsConnectionSwitcher(
+            workspaceActionsEnabled: true,
+            showsNavigationRail: false,
+            isSidebarVisible: true,
+            showsWorkspaceListSidebar: true,
+            isSwitcherActive: false
+        ))
+        #expect(IPadShellView.allowsConnectionSwitcher(
+            workspaceActionsEnabled: true,
+            showsNavigationRail: false,
+            isSidebarVisible: false,
+            showsWorkspaceListSidebar: false,
+            isSwitcherActive: true
+        ))
+    }
+
+    @Test func workspaceBackSwipeReturnsToWorkspacesOnDuoWithoutPersistentSidebar() {
+        let workspace = AppScreen.workspaceDetail(workspaceId: "workspace")
+        let conversation = AppScreen.agentConversation(agentId: "agent", workspaceId: "workspace", agentName: "Agent")
+        let note = AppScreen.noteDetail(noteId: "note", workspaceId: "workspace", noteTitle: "Note")
+        var state = IPadNavigationState()
+
+        state.updateLayout(usesOverlay: true)
+        #expect(IPadWorkspaceDetailView.backSwipeDestination(
+            screen: workspace, canSwipe: true, usesIPadShell: true, usesVerticalBar: true, navigation: state
+        ) == .workspaceList)
+        #expect(IPadWorkspaceDetailView.backSwipeDestination(
+            screen: workspace, canSwipe: false, usesIPadShell: true, usesVerticalBar: true, navigation: state
+        ) == nil)
+        #expect(IPadWorkspaceDetailView.backSwipeDestination(
+            screen: workspace, canSwipe: true, usesIPadShell: true, usesVerticalBar: false, navigation: state
+        ) == nil)
+        #expect(IPadWorkspaceDetailView.backSwipeDestination(
+            screen: conversation, canSwipe: true, usesIPadShell: true, usesVerticalBar: true, navigation: state
+        ) == .workspaceDetail)
+        #expect(IPadWorkspaceDetailView.backSwipeDestination(
+            screen: note, canSwipe: true, usesIPadShell: true, usesVerticalBar: true, navigation: state
+        ) == .note)
+
+        state.updateLayout(usesOverlay: false)
+        #expect(IPadWorkspaceDetailView.backSwipeDestination(
+            screen: workspace, canSwipe: true, usesIPadShell: true, usesVerticalBar: true, navigation: state
+        ) == nil)
+        state.collapseSidebar()
+        #expect(IPadWorkspaceDetailView.backSwipeDestination(
+            screen: workspace, canSwipe: true, usesIPadShell: true, usesVerticalBar: true, navigation: state
+        ) == .workspaceList)
+
+        state.updateLayout(usesOverlay: true, usesCompactNavigation: true)
+        #expect(IPadWorkspaceDetailView.backSwipeDestination(
+            screen: workspace, canSwipe: true, usesIPadShell: true, usesVerticalBar: false, navigation: state
+        ) == .workspaceList)
     }
 }
 
