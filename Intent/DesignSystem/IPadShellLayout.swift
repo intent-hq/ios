@@ -11,9 +11,6 @@ struct IPadShellLayout: Equatable {
     static let railSpacing: CGFloat = 8
     static let headerInset: CGFloat = 24
     static let railTopInset = Self.headerInset
-    static let contextualRailTopInset: CGFloat = 116
-    static let leadingContextualRailTopInset: CGFloat = 56
-    static let contextualRailOuterInset: CGFloat = 12
     static let contextualRailSpacing: CGFloat = 4
     static let cornerRadius: CGFloat = 20
     static let largeWindowWidth: CGFloat = 1300
@@ -35,10 +32,6 @@ struct IPadShellLayout: Equatable {
     var usesFoldableLayout = false
     var usesLeadingVerticalBar = false
     var windowShortSide: CGFloat = .infinity
-
-    static func contextualRailTopPadding(for edge: HorizontalEdge?) -> CGFloat {
-        edge == .leading ? leadingContextualRailTopInset : contextualRailTopInset
-    }
 
     static func usesShell(isPad: Bool, hasVerticalBar: Bool, sizeClass: UserInterfaceSizeClass?) -> Bool {
         isPad || (hasVerticalBar && sizeClass == .regular)

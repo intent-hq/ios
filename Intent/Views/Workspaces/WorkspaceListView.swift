@@ -10,7 +10,6 @@ struct WorkspaceListView: View {
     @Environment(\.isAgentHistoryOpen) private var isAgentHistoryOpen
     @Environment(\.openAgentHistory) private var openAgentHistory
     @Environment(\.workspaceUsesVerticalBar) private var usesVerticalBar
-    @Environment(\.workspaceVerticalBarEdge) private var verticalBarEdge
     @Environment(\.floatingLaunch) private var floatingLaunch
     private let workspaceStore: WorkspaceStore
     @State private var viewModel: WorkspaceListViewModel
@@ -30,8 +29,6 @@ struct WorkspaceListView: View {
     @State private var pullRequestSearchText = ""
     @State private var creationPullRequest: PullRequestListItem?
     @State private var detailPullRequest: PullRequestListItem?
-    @State private var trailingSafeArea: CGFloat = 0
-    @State private var leadingSafeArea: CGFloat = 0
     @FocusState private var searchFocused: Bool
     @ScaledMetric(relativeTo: .largeTitle) private var headingTracking: CGFloat = -1.2
     @ScaledMetric(relativeTo: .title) private var compactHeadingTracking: CGFloat = -0.56
@@ -49,8 +46,6 @@ struct WorkspaceListView: View {
             && !isAgentHistoryOpen
     }
 
-    private var railSafeArea: CGFloat { verticalBarEdge == .leading ? leadingSafeArea : trailingSafeArea }
-
     var body: some View {
         WorkspaceConnectionSwitcher(
             isPresented: $presentation.presenting(.switcher),
@@ -59,17 +54,11 @@ struct WorkspaceListView: View {
         ) {
             workspacePage
         }
-        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.trailing } action: { trailingSafeArea = $0 }
-        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.leading } action: { leadingSafeArea = $0 }
-        .overlay(alignment: verticalBarEdge == .leading ? .topLeading : .topTrailing) {
+        .toolbar {
             if usesVerticalBar {
-                pageMenu
-                    .frame(
-                        width: max(IPadShellLayout.railWidth, railSafeArea + IPadShellLayout.contextualRailOuterInset),
-                        height: IPadShellLayout.railWidth
-                    )
-                    .padding(.top, IPadShellLayout.contextualRailTopPadding(for: verticalBarEdge))
-                    .offset(x: verticalBarEdge == .leading ? -railSafeArea : railSafeArea)
+                WorkspaceVerticalNavigationToolbar(isEnabled: true, showsBackButton: false, onBack: {}, actions: {
+                    pageMenu
+                })
             }
         }
         .modifier(WorkspaceActionLauncher(
@@ -83,8 +72,11 @@ struct WorkspaceListView: View {
         ) {
             presentation.setPresenting(.connections, true)
         })
-        .navigationTitle("Workspaces")
-        .toolbar(.hidden, for: .navigationBar)
+        .navigationTitle(usesVerticalBar ? "" : "Workspaces")
+        .toolbar(removing: usesVerticalBar ? .title : nil)
+        .toolbarTitleDisplayMode(.inline)
+        .toolbar(usesVerticalBar ? .visible : .hidden, for: .navigationBar)
+        .toolbarBackground(usesVerticalBar ? .hidden : .automatic, for: .navigationBar)
         .onChange(of: coordinator.shouldDismissWorkspaceCreation) { _, shouldDismiss in
             if shouldDismiss {
                 presentation.dismissWorkspaceCreation()

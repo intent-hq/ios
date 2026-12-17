@@ -6,8 +6,6 @@ struct WorkspaceActionLauncher: ViewModifier {
     var alignment: HorizontalAlignment = .trailing
     var avoidsConversationInput = true
     var hostsVerticalBarButton = true
-    var floatingVerticalBarButtonOffset: CGFloat?
-    var floatingVerticalBarButtonEdge: HorizontalEdge = .trailing
     var hiddenActions: Set<HomeActionTiles.Action> = []
     var createAction: FloatingCreateAction?
     var onWorkspaces: (() -> Void)?
@@ -41,7 +39,7 @@ struct WorkspaceActionLauncher: ViewModifier {
             if usesVerticalBar {
                 floatingMenu(content: content)
                     .modifier(WorkspaceActionLauncherToolbar(
-                        isEnabled: isEnabled && hostsVerticalBarButton && floatingVerticalBarButtonOffset == nil && !isSearching
+                        isEnabled: isEnabled && hostsVerticalBarButton && !isSearching
                     ))
                     .environment(\.workspaceActionMenuPresented, openBinding)
             } else {
@@ -159,7 +157,7 @@ struct WorkspaceActionLauncher: ViewModifier {
                     .transition(reduceMotion ? .opacity : .offset(y: Layout.tileEntranceOffset).combined(with: .opacity))
             }
             if usesVerticalBar {
-                if isOpen || floatingVerticalBarButtonOffset != nil {
+                if isOpen {
                     verticalBarButton
                 }
             } else if isHosted {
@@ -174,18 +172,14 @@ struct WorkspaceActionLauncher: ViewModifier {
     private var verticalBarButton: some View {
         AssistantLaunchButton(
             isOpen: isOpen,
-            isInVerticalBar: floatingVerticalBarButtonOffset != nil,
+            isInVerticalBar: false,
             action: toggleMenu
         )
-        .frame(maxWidth: .infinity, alignment: buttonRailEdge == .leading ? .leading : .trailing)
-        .offset(x: (floatingVerticalBarButtonOffset ?? 0) * (floatingVerticalBarButtonEdge == .leading ? -1 : 1))
-        .ignoresSafeArea(.container, edges: floatingVerticalBarButtonOffset == nil ? nativeRailEdges : [])
+        .frame(maxWidth: .infinity, alignment: verticalBarEdge == .leading ? .leading : .trailing)
+        .ignoresSafeArea(.container, edges: nativeRailEdges)
     }
 
     private var nativeRailEdges: Edge.Set { verticalBarEdge == .leading ? .leading : .trailing }
-    private var buttonRailEdge: HorizontalEdge {
-        floatingVerticalBarButtonOffset == nil ? verticalBarEdge ?? .trailing : floatingVerticalBarButtonEdge
-    }
 
     private var appearanceTitle: String {
         switch themePreference {
