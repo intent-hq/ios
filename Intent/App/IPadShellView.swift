@@ -14,8 +14,6 @@ struct IPadShellView: View {
     @State private var width: CGFloat?
     @State private var windowShortSide: CGFloat = .infinity
     @State private var topSafeArea: CGFloat = 0
-    @State private var trailingSafeArea: CGFloat = 0
-    @State private var leadingSafeArea: CGFloat = 0
     @State private var showingCreateWorkspace = false
     @State private var showingConnectionSwitcher = false
     @State private var connectionSwitcherOpen = false
@@ -31,8 +29,6 @@ struct IPadShellView: View {
             windowShortSide: windowShortSide
         )
     }
-    private var railSafeArea: CGFloat { verticalBarEdge == .leading ? leadingSafeArea : trailingSafeArea }
-    private var railAlignment: Alignment { verticalBarEdge == .leading ? .topLeading : .topTrailing }
     private var measuredLayout: IPadShellLayout? { width.map { _ in layout } }
     private var paneInsets: EdgeInsets {
         EdgeInsets(top: max(layout.inset, topSafeArea), leading: layout.leadingInset, bottom: layout.inset, trailing: layout.trailingInset)
@@ -102,8 +98,6 @@ struct IPadShellView: View {
         .environment(\.usesDuoContextualRail, usesVerticalBar)
         .environment(\.iPadFocusPresentation, focusPresentation)
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { topSafeArea = $0 }
-        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.trailing } action: { trailingSafeArea = $0 }
-        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.leading } action: { leadingSafeArea = $0 }
         .onPreferenceChange(ConnectionSwitcherOpenPreference.self) { connectionSwitcherOpen = $0 }
         .onChange(of: coordinator.shouldDismissWorkspaceCreation) { _, dismiss in
             if dismiss { showingCreateWorkspace = false }
@@ -149,13 +143,17 @@ struct IPadShellView: View {
         .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .environment(\.iPadRailTogglesSidebar, showsNavigationRail)
         .ignoresSafeArea(.container, edges: .vertical)
-        .overlayPreferenceValue(DuoContextualRailPreference.self, alignment: railAlignment) { rail in
-            if usesVerticalBar, !isFocused {
-                rail
-                    .frame(width: max(IPadShellLayout.railWidth, railSafeArea + IPadShellLayout.contextualRailOuterInset))
-                    .padding(.top, IPadShellLayout.contextualRailTopPadding(for: verticalBarEdge))
-                    .offset(x: verticalBarEdge == .leading ? -railSafeArea : railSafeArea)
+        .overlayPreferenceValue(DuoContextualRailPreference.self) { rail in
+            #if os(iOS)
+            if usesVerticalBar {
+                DuoVerticalToolbarHost(
+                    rail: rail,
+                    showsRail: !isFocused,
+                    isLauncherEnabled: width != nil && !isFocused && !workspaceSearchVisible
+                )
+                .ignoresSafeArea()
             }
+            #endif
         }
         .opacity(width == nil ? 0 : 1)
         .background(IPadShellStyle.background(for: colorScheme).ignoresSafeArea())
@@ -163,9 +161,7 @@ struct IPadShellView: View {
             isSearching: workspaceSearchVisible,
             isEnabled: width != nil && (layout.usesCompactNavigation || usesVerticalBar) && !isFocused,
             avoidsConversationInput: !usesVerticalBar,
-            hostsVerticalBarButton: !usesVerticalBar,
-            floatingVerticalBarButtonOffset: usesVerticalBar ? railSafeArea - IPadShellLayout.railWidth / 2 : nil,
-            floatingVerticalBarButtonEdge: verticalBarEdge ?? .trailing,
+            hostsVerticalBarButton: false,
             onWorkspaces: { coordinator.onSelectIPadSection(.workspaces) },
             onAssistant: { coordinator.onSelectIPadSection(.assistant) },
             onPullRequests: { coordinator.onSelectIPadSection(.pullRequests) },
