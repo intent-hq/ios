@@ -15,6 +15,7 @@ $(SRCROOT)/Intent/App/BackendSessionRegistry.swift
 $(SRCROOT)/Intent/App/BackendWindowSession.swift
 $(SRCROOT)/Intent/App/ConnectionLossPresentation.swift
 $(SRCROOT)/Intent/App/ConversationDestinationView.swift
+$(SRCROOT)/Intent/App/DuoVerticalToolbarHost.swift
 $(SRCROOT)/Intent/App/IPadNavigationRail.swift
 $(SRCROOT)/Intent/App/IPadNavigationState.swift
 $(SRCROOT)/Intent/App/IPadShellView.swift
@@ -1230,6 +1231,7 @@ $(SRCROOT)/IntentTests/DiagnosticTestSupport.swift
 $(SRCROOT)/IntentTests/DiagnosticZIPTestReader.swift
 $(SRCROOT)/IntentTests/DiagnosticZIPTests.swift
 $(SRCROOT)/IntentTests/DictationTranscriptTests.swift
+$(SRCROOT)/IntentTests/DuoVerticalToolbarHostTests.swift
 $(SRCROOT)/IntentTests/EdgeDrawerDragTests.swift
 $(SRCROOT)/IntentTests/EventCatalogCoverageTests.swift
 $(SRCROOT)/IntentTests/EventWakeAttributionTests.swift
