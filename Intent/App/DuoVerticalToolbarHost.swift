@@ -102,34 +102,7 @@ private struct DuoVerticalToolbarContent: View {
 
     var body: some View {
         NavigationStack {
-            Color.clear
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-                .containerBackground(.clear, for: .navigation)
-                .navigationTitle("")
-                .toolbar(removing: .title)
-                .toolbarTitleDisplayMode(.inline)
-                .toolbar(.visible, for: .navigationBar)
-                .toolbarBackground(.hidden, for: .navigationBar)
-                .toolbarBackground(.hidden, for: .bottomBar)
-                .toolbar {
-                    if showsTopRail, let rail = state.rail {
-                        if #available(iOS 27.1, *) {
-                            ToolbarItem(placement: .topBarTrailing) {
-                                rail
-                            }
-                            .axisBehavior(.verticalPreferred)
-                            .sharedBackgroundVisibility(.hidden)
-                            .contentMarginsRemoved()
-                        } else {
-                            ToolbarItem(placement: .topBarTrailing) {
-                                rail
-                            }
-                            .intentToolbarSurface()
-                        }
-                    }
-                }
-                .modifier(WorkspaceActionLauncherToolbar(isEnabled: state.isLauncherEnabled))
+            toolbarRoot
         }
         .environment(\.colorScheme, state.colorScheme)
         .environment(\.dynamicTypeSize, state.dynamicTypeSize)
@@ -142,6 +115,41 @@ private struct DuoVerticalToolbarContent: View {
         .environment(state.session)
         .environment(state.composerCoverage)
         .environment(state.readOnlyPillClearance)
+    }
+
+    private var toolbarRoot: some View {
+        Color.clear
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .background {
+                DuoVerticalToolbarNavigationConfigurator()
+                    .frame(width: 0, height: 0)
+            }
+            .containerBackground(.clear, for: .navigation)
+            .navigationTitle("")
+            .toolbar(removing: .title)
+            .toolbarTitleDisplayMode(.inline)
+            .toolbar(.visible, for: .navigationBar)
+            .toolbarBackground(.hidden, for: .navigationBar)
+            .toolbarBackground(.hidden, for: .bottomBar)
+            .toolbar {
+                if showsTopRail, let rail = state.rail {
+                    if #available(iOS 27.1, *) {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            rail
+                        }
+                        .axisBehavior(.verticalPreferred)
+                        .sharedBackgroundVisibility(.hidden)
+                        .contentMarginsRemoved()
+                    } else {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            rail
+                        }
+                        .intentToolbarSurface()
+                    }
+                }
+            }
+            .modifier(WorkspaceActionLauncherToolbar(isEnabled: state.isLauncherEnabled))
     }
 }
 
@@ -212,12 +220,16 @@ private final class DuoVerticalToolbarController: UIViewController {
 
     private func configureEmbeddedNavigation() {
         guard let navigation = embeddedNavigationController else { return }
+        Self.configureNavigation(navigation)
+    }
+
+    static func configureNavigation(_ navigation: UINavigationController) {
         navigation.interactivePopGestureRecognizer?.isEnabled = false
         var cursor = navigation.topViewController?.view
         while let current = cursor {
             current.backgroundColor = .clear
             current.isOpaque = false
-            if current === view { break }
+            if current is DuoVerticalToolbarPassThroughView { break }
             cursor = current.superview
         }
     }
@@ -225,6 +237,49 @@ private final class DuoVerticalToolbarController: UIViewController {
     private static func findNavigationController(in controller: UIViewController) -> UINavigationController? {
         if let navigation = controller as? UINavigationController { return navigation }
         return controller.children.lazy.compactMap { findNavigationController(in: $0) }.first
+    }
+}
+
+private struct DuoVerticalToolbarNavigationConfigurator: UIViewControllerRepresentable {
+    func makeUIViewController(context _: Context) -> Controller { Controller() }
+
+    func updateUIViewController(_ controller: Controller, context _: Context) {
+        controller.configure()
+    }
+
+    final class Controller: UIViewController {
+        override func loadView() {
+            view = UIView()
+            view.backgroundColor = .clear
+            view.isOpaque = false
+            view.isUserInteractionEnabled = false
+            view.accessibilityElementsHidden = true
+        }
+
+        override func didMove(toParent parent: UIViewController?) {
+            super.didMove(toParent: parent)
+            configure()
+        }
+
+        override func viewWillAppear(_ animated: Bool) {
+            super.viewWillAppear(animated)
+            configure()
+        }
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            configure()
+        }
+
+        override func viewDidLayoutSubviews() {
+            super.viewDidLayoutSubviews()
+            configure()
+        }
+
+        func configure() {
+            guard let navigation = navigationController else { return }
+            DuoVerticalToolbarController.configureNavigation(navigation)
+        }
     }
 }
 
