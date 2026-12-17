@@ -46,6 +46,43 @@ extension AppCoordinatorTests {
 
     @Test(.enabled("The host must publish accessible controls") {
         await SyntheticBadgeHost.publishesAccessibilityTree()
+    })
+    @MainActor func duoWorkspaceRailShowsBackInOverlayAndRevealsList() async throws {
+        let fixture = ConversationStartupFixture()
+        defer { fixture.stop() }
+        let coordinator = compactShellCoordinator(fixture)
+        fixture.session.workspaceStore.workspaces = [Self.makeWorkspace(id: ConversationStartupFixture.workspaceId)]
+        coordinator.iPadNavigation.updateLayout(usesOverlay: true)
+        coordinator.onSelectWorkspace(ConversationStartupFixture.workspaceId)
+        let view = WorkspaceDetailView(
+            workspaceId: ConversationStartupFixture.workspaceId,
+            session: fixture.session,
+            storesCache: coordinator.workspaceDetailStores
+        )
+        .overlayPreferenceValue(DuoContextualRailPreference.self, alignment: .topTrailing) { rail in rail }
+        .environment(fixture.session)
+        .environment(coordinator)
+        .environment(\.conversationPresentation, .iPad)
+        .environment(\.usesDuoContextualRail, true)
+        .environment(\.isIPadPaneVisible, true)
+        try await SyntheticBadgeHost.render(view, width: CompactShellSize.drawer, height: CompactShellSize.height) { host, _ in
+            try waitForCompactShell { compactControls("workspaceDetail.back", in: host).count == 1 }
+            let back = try #require(compactControl("workspaceDetail.back", in: host))
+            #expect(!coordinator.iPadNavigation.isSidebarVisible)
+            #expect(back.accessibilityActivate())
+            try waitForCompactShell {
+                coordinator.iPadNavigation.isSidebarVisible && coordinator.iPadNavigation.section == .workspaces
+            }
+            #expect(coordinator.selectedWorkspaceId == ConversationStartupFixture.workspaceId)
+            coordinator.iPadNavigation.updateLayout(usesOverlay: false)
+            try waitForCompactShell { compactControl("workspaceDetail.back", in: host) == nil }
+            coordinator.iPadNavigation.collapseSidebar()
+            try waitForCompactShell { compactControl("workspaceDetail.back", in: host) != nil }
+        }
+    }
+
+    @Test(.enabled("The host must publish accessible controls") {
+        await SyntheticBadgeHost.publishesAccessibilityTree()
     }, arguments: [ColorScheme.light, .dark])
     @MainActor func iPadCompactLaunchShowsListAndMenuDestinations(appearance: ColorScheme) async throws {
         let fixture = ConversationStartupFixture()

@@ -12,6 +12,7 @@ struct WorkspaceDetailView: View {
     @Environment(\.colorScheme) var colorScheme
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.workspaceUsesVerticalBar) var usesVerticalBar
+    @Environment(\.usesDuoContextualRail) var usesDuoContextualRail
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
     @State private var storedPresentation: WorkspaceDetailPresentation
     @State private var selectedTab: WorkspaceTab
@@ -80,7 +81,13 @@ struct WorkspaceDetailView: View {
         return title
     }
     var workspaceName: String { workspaceTitle.isEmpty ? "New Workspace" : workspaceTitle }
-    var showsBackButton: Bool { !coordinator.usesIPadShell || coordinator.iPadNavigation.usesCompactNavigation }
+    var showsBackButton: Bool {
+        Self.showsBackButton(
+            usesIPadShell: coordinator.usesIPadShell,
+            usesVerticalBar: usesVerticalBar || usesDuoContextualRail,
+            navigation: coordinator.iPadNavigation
+        )
+    }
     var showsNavigationTitle: Bool { !coordinator.usesIPadShell && !usesVerticalBar }
     private var lifecycleContent: some View {
         ZStack {

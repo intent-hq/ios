@@ -30,6 +30,29 @@ struct IPadCompactNavigationTests {
         }
     }
 
+    @Test func workspaceBackButtonAppearsOnDuoWheneverSidebarIsNotPersistent() {
+        var state = IPadNavigationState()
+        for usesVerticalBar in [false, true] {
+            #expect(WorkspaceDetailView.showsBackButton(usesIPadShell: false, usesVerticalBar: usesVerticalBar, navigation: state))
+        }
+        state.updateLayout(usesOverlay: false)
+        #expect(!WorkspaceDetailView.showsBackButton(usesIPadShell: true, usesVerticalBar: false, navigation: state))
+        #expect(!WorkspaceDetailView.showsBackButton(usesIPadShell: true, usesVerticalBar: true, navigation: state))
+
+        state.collapseSidebar()
+        #expect(!WorkspaceDetailView.showsBackButton(usesIPadShell: true, usesVerticalBar: false, navigation: state))
+        #expect(WorkspaceDetailView.showsBackButton(usesIPadShell: true, usesVerticalBar: true, navigation: state))
+
+        state.revealSidebar()
+        state.updateLayout(usesOverlay: true)
+        #expect(!WorkspaceDetailView.showsBackButton(usesIPadShell: true, usesVerticalBar: false, navigation: state))
+        #expect(WorkspaceDetailView.showsBackButton(usesIPadShell: true, usesVerticalBar: true, navigation: state))
+
+        state.updateLayout(usesOverlay: true, usesCompactNavigation: true)
+        #expect(WorkspaceDetailView.showsBackButton(usesIPadShell: true, usesVerticalBar: false, navigation: state))
+        #expect(WorkspaceDetailView.showsBackButton(usesIPadShell: true, usesVerticalBar: true, navigation: state))
+    }
+
     @Test func unfoldedSidebarLeavesRoomForTheConversation() {
         for width: CGFloat in [932, 1024, 1300] {
             let layout = IPadShellLayout(width: width, isAccessibilitySize: false, usesFoldableLayout: true)
