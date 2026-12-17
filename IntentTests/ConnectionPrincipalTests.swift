@@ -62,5 +62,11 @@ struct ConnectionPrincipalTests {
         #expect(hello["principalId"] == nil)
         #expect(hello["hostRole"] == nil)
         #expect(hello["token"] == nil)
+        let named = PairingClientIdentity.parameters(deviceName: " Clement's iPhone \n", defaults: recreated)
+        #expect(named["prettyHostname"] as? String == "Clement's iPhone")
+        let blank = PairingClientIdentity.parameters(deviceName: "   ", defaults: recreated)
+        #expect(blank["prettyHostname"] == nil)
+        let missing = PairingClientIdentity.parameters(deviceName: nil, defaults: recreated)
+        #expect(missing["prettyHostname"] == nil)
     }
 }
