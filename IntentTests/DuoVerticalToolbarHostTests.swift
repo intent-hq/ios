@@ -103,7 +103,7 @@ struct DuoVerticalToolbarHostTests {
 
     @MainActor
     @Observable
-    private final class FixtureState {
+    final class FixtureState {
         var showsRail = true
         var hasRail = true
         var isMenuOpen = false

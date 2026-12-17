@@ -61,11 +61,12 @@ struct WorkspaceVerticalNavigationToolbar<Actions: View>: ToolbarContent {
     var backIdentifier = "navigation.back"
     let onBack: () -> Void
     @ViewBuilder let actions: Actions
+    @Environment(\.workspaceActionMenuPresented) private var menuPresented
 
     @ToolbarContentBuilder
     var body: some ToolbarContent {
         #if os(iOS)
-        if #available(iOS 27.1, *), isEnabled {
+        if #available(iOS 27.1, *), isEnabled, !(menuPresented?.wrappedValue ?? false) {
             ToolbarItem(placement: .topBarTrailing) {
                 VStack(spacing: 0) {
                     if showsBackButton {
