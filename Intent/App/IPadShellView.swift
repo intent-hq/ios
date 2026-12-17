@@ -62,6 +62,15 @@ struct IPadShellView: View {
     private var workspaceActionsEnabled: Bool {
         navigation.section == .workspaces && navigation.pairing == nil && !showingCreateWorkspace && !isFocused
     }
+    private var connectionSwitcherEnabled: Bool {
+        Self.allowsConnectionSwitcher(
+            workspaceActionsEnabled: workspaceActionsEnabled,
+            showsNavigationRail: showsNavigationRail,
+            isSidebarVisible: navigation.isSidebarVisible,
+            showsWorkspaceListSidebar: workspaceSidebarContent == .workspaceList,
+            isSwitcherActive: showingConnectionSwitcher || connectionSwitcherOpen
+        )
+    }
     private var showsWorkspaceList: Bool {
         if case .workspaceList = coordinator.currentScreen { return true }
         return false
@@ -83,7 +92,7 @@ struct IPadShellView: View {
         AgentHistoryDrawer(isEnabled: workspaceActionsEnabled && !connectionSwitcherOpen) {
             WorkspaceConnectionSwitcher(
                 isPresented: $showingConnectionSwitcher,
-                isEnabled: workspaceActionsEnabled,
+                isEnabled: connectionSwitcherEnabled,
                 onReveal: prepareConnectionSwitcher
             ) {
                 shell
@@ -392,8 +401,23 @@ extension IPadShellView {
     }
 }
 
+extension IPadShellView {
+    static func allowsConnectionSwitcher(
+        workspaceActionsEnabled: Bool,
+        showsNavigationRail: Bool,
+        isSidebarVisible: Bool,
+        showsWorkspaceListSidebar: Bool,
+        isSwitcherActive: Bool
+    ) -> Bool {
+        guard workspaceActionsEnabled else { return false }
+        if showsNavigationRail { return true }
+        return isSwitcherActive || (isSidebarVisible && showsWorkspaceListSidebar)
+    }
+}
+
 private extension IPadShellView {
     func prepareConnectionSwitcher() {
+        guard showsNavigationRail else { return }
         coordinator.iPadNavigation.prepareForConnectionSwitcher(showingWorkspaceList: showsWorkspaceList)
     }
 }
