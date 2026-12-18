@@ -281,6 +281,7 @@ struct WorkspaceNavigationHeader<Actions: View>: View {
                 .frame(width: IPadShellLayout.railWidth)
         }
         .foregroundStyle(Design.Palette.foreground(for: colorScheme))
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("duo.contextual.rail")
     }
 

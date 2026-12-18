@@ -5,9 +5,6 @@ struct WorkspaceActionLauncher: ViewModifier {
     var isEnabled = true
     var alignment: HorizontalAlignment = .trailing
     var avoidsConversationInput = true
-    var hostsVerticalBarButton = true
-    var floatingVerticalBarButtonOffset: CGFloat?
-    var floatingVerticalBarButtonEdge: HorizontalEdge = .trailing
     var hiddenActions: Set<HomeActionTiles.Action> = []
     var createAction: FloatingCreateAction?
     var onWorkspaces: (() -> Void)?
@@ -40,9 +37,6 @@ struct WorkspaceActionLauncher: ViewModifier {
         Group {
             if usesVerticalBar {
                 floatingMenu(content: content)
-                    .modifier(WorkspaceActionLauncherToolbar(
-                        isEnabled: isEnabled && hostsVerticalBarButton && floatingVerticalBarButtonOffset == nil && !isSearching
-                    ))
                     .environment(\.workspaceActionMenuPresented, openBinding)
             } else {
                 floatingMenu(content: content)
@@ -159,7 +153,7 @@ struct WorkspaceActionLauncher: ViewModifier {
                     .transition(reduceMotion ? .opacity : .offset(y: Layout.tileEntranceOffset).combined(with: .opacity))
             }
             if usesVerticalBar {
-                if isOpen || floatingVerticalBarButtonOffset != nil {
+                if isOpen {
                     verticalBarButton
                 }
             } else if isHosted {
@@ -174,18 +168,14 @@ struct WorkspaceActionLauncher: ViewModifier {
     private var verticalBarButton: some View {
         AssistantLaunchButton(
             isOpen: isOpen,
-            isInVerticalBar: floatingVerticalBarButtonOffset != nil,
+            isInVerticalBar: false,
             action: toggleMenu
         )
-        .frame(maxWidth: .infinity, alignment: buttonRailEdge == .leading ? .leading : .trailing)
-        .offset(x: (floatingVerticalBarButtonOffset ?? 0) * (floatingVerticalBarButtonEdge == .leading ? -1 : 1))
-        .ignoresSafeArea(.container, edges: floatingVerticalBarButtonOffset == nil ? nativeRailEdges : [])
+        .frame(maxWidth: .infinity, alignment: verticalBarEdge == .leading ? .leading : .trailing)
+        .ignoresSafeArea(.container, edges: nativeRailEdges)
     }
 
     private var nativeRailEdges: Edge.Set { verticalBarEdge == .leading ? .leading : .trailing }
-    private var buttonRailEdge: HorizontalEdge {
-        floatingVerticalBarButtonOffset == nil ? verticalBarEdge ?? .trailing : floatingVerticalBarButtonEdge
-    }
 
     private var appearanceTitle: String {
         switch themePreference {
@@ -231,7 +221,6 @@ struct WorkspaceCompactActionLauncher: ViewModifier {
             content
                 .modifier(WorkspaceActionLauncher(
                     isSearching: !showsWorkspaceDetail,
-                    hostsVerticalBarButton: false,
                     onCreateWorkspace: { showingCreateWorkspace = true },
                     onConnections: { showingConnections = true }
                 ))
@@ -256,12 +245,13 @@ struct WorkspaceActionLauncherToolbar: ViewModifier {
     var isEnabled = true
     @Environment(\.workspaceUsesVerticalBar) private var usesVerticalBar
     @Environment(\.workspaceActionMenuPresented) private var menuPresented
+    @Environment(\.workspaceVerticalBarLauncherEnabled) private var launcherEnabled
 
     func body(content: Content) -> some View {
         #if os(iOS)
         if #available(iOS 27.1, *), usesVerticalBar {
             content.toolbar {
-                if isEnabled, let menuPresented, !menuPresented.wrappedValue {
+                if isEnabled, launcherEnabled, let menuPresented, !menuPresented.wrappedValue {
                     ToolbarSpacer(.flexible, placement: .bottomBar)
                         .axisBehavior(.verticalPreferred)
                     ToolbarItem(placement: .bottomBar) {
@@ -293,6 +283,7 @@ struct WorkspaceActionMenuInputTop: PreferenceKey {
 
 extension EnvironmentValues {
     @Entry var workspaceActionMenuPresented: Binding<Bool>?
+    @Entry var workspaceVerticalBarLauncherEnabled = true
 
     var workspaceUsesVerticalBar: Bool {
         workspaceVerticalBarEdge != nil

@@ -10,6 +10,15 @@ extension View {
     }
 
     @ViewBuilder
+    func verticalBarBackgroundHidden(_ isHidden: Bool) -> some View {
+        #if os(iOS)
+        toolbarBackground(isHidden ? .hidden : .automatic, for: .bottomBar)
+        #else
+        self
+        #endif
+    }
+
+    @ViewBuilder
     func nativeNavigationBackGesture(isEnabled: Bool = true) -> some View {
         #if os(iOS)
         background(NavigationBackGesture(isEnabled: isEnabled))
@@ -31,9 +40,13 @@ private struct IntentNavigationBackButtonModifier: ViewModifier {
             content
                 .navigationBarBackButtonHidden()
                 .nativeNavigationBackGesture()
+                .verticalBarBackgroundHidden(true)
                 .toolbar {
                     if isVisible {
-                        WorkspaceVerticalNavigationToolbar(isEnabled: true, onBack: dismiss.callAsFunction) {
+                        WorkspaceVerticalNavigationToolbar(
+                            isEnabled: true,
+                            onBack: dismiss.callAsFunction
+                        ) {
                             EmptyView()
                         }
                     }
@@ -57,27 +70,58 @@ private struct IntentNavigationBackButtonModifier: ViewModifier {
 struct WorkspaceVerticalNavigationToolbar<Actions: View>: ToolbarContent {
     let isEnabled: Bool
     var showsBackButton = true
+    var showsLauncher = true
     var backLabel: LocalizedStringKey = "Back"
     var backIdentifier = "navigation.back"
     let onBack: () -> Void
     @ViewBuilder let actions: Actions
+    @Environment(\.workspaceActionMenuPresented) private var menuPresented
+    @Environment(\.workspaceVerticalBarLauncherEnabled) private var launcherEnabled
+
+    private var isMenuOpen: Bool {
+        menuPresented?.wrappedValue ?? false
+    }
+
+    private var showsControls: Bool {
+        isEnabled && !isMenuOpen
+    }
+
+    private var showsActionLauncher: Bool {
+        showsLauncher && launcherEnabled && menuPresented != nil && !isMenuOpen
+    }
 
     @ToolbarContentBuilder
     var body: some ToolbarContent {
         #if os(iOS)
-        if #available(iOS 27.1, *), isEnabled {
-            ToolbarItem(placement: .topBarTrailing) {
-                VStack(spacing: 0) {
-                    if showsBackButton {
-                        IntentIconButton(icon: .arrowLeft, label: backLabel, showsBackground: false, action: onBack)
-                            .accessibilityIdentifier(backIdentifier)
-                    }
-                    actions
-                }
+        if #available(iOS 27.1, *) {
+            if showsControls || showsActionLauncher {
+                ToolbarSpacer(.flexible, placement: .bottomBar)
+                    .axisBehavior(.verticalPreferred)
             }
-            .axisBehavior(.verticalPreferred)
-            .sharedBackgroundVisibility(.hidden)
-            .contentMarginsRemoved()
+            if showsControls {
+                ToolbarItem(placement: .bottomBar) {
+                    VStack(spacing: 0) {
+                        if showsBackButton {
+                            IntentIconButton(icon: .arrowLeft, label: backLabel, showsBackground: false, action: onBack)
+                                .accessibilityIdentifier(backIdentifier)
+                        }
+                        actions
+                    }
+                }
+                .axisBehavior(.verticalPreferred)
+                .sharedBackgroundVisibility(.hidden)
+                .contentMarginsRemoved()
+            }
+            if showsActionLauncher, let menuPresented {
+                ToolbarItem(placement: .bottomBar) {
+                    AssistantLaunchButton(isOpen: false, isInVerticalBar: true) {
+                        menuPresented.wrappedValue = true
+                    }
+                }
+                .axisBehavior(.verticalPreferred)
+                .sharedBackgroundVisibility(.hidden)
+                .contentMarginsRemoved()
+            }
         }
         #else
         ToolbarItemGroup(placement: .automatic) { EmptyView() }

@@ -4,6 +4,8 @@ struct IPadWorkspaceDetailView: View {
     let session: BackendSession
     @Environment(AppCoordinator.self) private var coordinator
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.workspaceUsesVerticalBar) private var usesVerticalBar
+    @Environment(\.usesDuoContextualRail) private var usesDuoContextualRail
     @State private var notePath = NavigationPath()
     @State private var firstAgent: WorkspaceFirstAgent?
     @State private var isSwiping = false
@@ -117,12 +119,45 @@ struct IPadWorkspaceDetailView: View {
         coordinator.iPadNavigation.focusPresentation == .normal && notePath.isEmpty && coordinator.workspaceChange == nil
     }
 
-    private var swipeBack: (() -> Void)? {
+    enum PaneBackDestination: Equatable {
+        case note
+        case workspaceDetail
+        case workspaceList
+    }
+
+    static func backSwipeDestination(
+        screen: AppScreen,
+        canSwipe: Bool,
+        usesIPadShell: Bool,
+        usesVerticalBar: Bool,
+        navigation: IPadNavigationState
+    ) -> PaneBackDestination? {
         guard canSwipe else { return nil }
-        switch coordinator.currentScreen {
-        case .agentConversation: return coordinator.onBackToWorkspaceDetail
-        case .noteDetail: return coordinator.onBackFromNote
+        switch screen {
+        case .agentConversation: return .workspaceDetail
+        case .noteDetail: return .note
+        case .workspaceDetail:
+            return WorkspaceDetailView.showsBackButton(
+                usesIPadShell: usesIPadShell,
+                usesVerticalBar: usesVerticalBar,
+                navigation: navigation
+            ) ? .workspaceList : nil
         default: return nil
+        }
+    }
+
+    private var swipeBack: (() -> Void)? {
+        switch Self.backSwipeDestination(
+            screen: coordinator.currentScreen,
+            canSwipe: canSwipe,
+            usesIPadShell: coordinator.usesIPadShell,
+            usesVerticalBar: usesVerticalBar || usesDuoContextualRail,
+            navigation: coordinator.iPadNavigation
+        ) {
+        case .workspaceDetail: coordinator.onBackToWorkspaceDetail
+        case .note: coordinator.onBackFromNote
+        case .workspaceList: coordinator.onBackToWorkspaceList
+        case nil: nil
         }
     }
 

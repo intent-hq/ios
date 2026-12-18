@@ -30,6 +30,16 @@ extension WorkspaceDetailView {
         coordinator.usesIPadShell && coordinator.iPadNavigation.isSidebarVisible && !coordinator.iPadNavigation.usesSidebarOverlay
     }
 
+    static func showsBackButton(
+        usesIPadShell: Bool,
+        usesVerticalBar: Bool,
+        navigation: IPadNavigationState
+    ) -> Bool {
+        guard usesIPadShell else { return true }
+        if navigation.usesCompactNavigation { return true }
+        return usesVerticalBar && (!navigation.isSidebarVisible || navigation.usesSidebarOverlay)
+    }
+
     var firstAgent: WorkspaceFirstAgent? {
         viewModel.foregroundAgents.first.map { WorkspaceFirstAgent(id: $0.id, workspaceId: workspaceId, name: $0.name) }
     }
