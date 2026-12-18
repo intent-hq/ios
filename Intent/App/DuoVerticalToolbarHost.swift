@@ -96,8 +96,16 @@ private final class DuoVerticalToolbarState {
 private struct DuoVerticalToolbarContent: View {
     let state: DuoVerticalToolbarState
 
-    private var showsTopRail: Bool {
-        state.showsRail && !(state.menuPresented?.wrappedValue ?? false) && state.rail != nil
+    private var isMenuOpen: Bool {
+        state.menuPresented?.wrappedValue ?? false
+    }
+
+    private var showsBottomRail: Bool {
+        state.showsRail && !isMenuOpen && state.rail != nil
+    }
+
+    private var showsLauncher: Bool {
+        state.isLauncherEnabled && state.menuPresented != nil && !isMenuOpen
     }
 
     var body: some View {
@@ -132,24 +140,40 @@ private struct DuoVerticalToolbarContent: View {
             .toolbar(.visible, for: .navigationBar)
             .toolbarBackground(.hidden, for: .navigationBar)
             .toolbarBackground(.hidden, for: .bottomBar)
-            .toolbar {
-                if showsTopRail, let rail = state.rail {
-                    if #available(iOS 27.1, *) {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            rail
-                        }
-                        .axisBehavior(.verticalPreferred)
-                        .sharedBackgroundVisibility(.hidden)
-                        .contentMarginsRemoved()
-                    } else {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            rail
-                        }
-                        .intentToolbarSurface()
+            .toolbar { toolbarContent }
+    }
+
+    @ToolbarContentBuilder
+    private var toolbarContent: some ToolbarContent {
+        if #available(iOS 27.1, *) {
+            if showsBottomRail || showsLauncher {
+                ToolbarSpacer(.flexible, placement: .bottomBar)
+                    .axisBehavior(.verticalPreferred)
+            }
+            if showsBottomRail, let rail = state.rail {
+                ToolbarItem(placement: .bottomBar) {
+                    rail
+                }
+                .axisBehavior(.verticalPreferred)
+                .sharedBackgroundVisibility(.hidden)
+                .contentMarginsRemoved()
+            }
+            if showsLauncher, let menuPresented = state.menuPresented {
+                ToolbarItem(placement: .bottomBar) {
+                    AssistantLaunchButton(isOpen: false, isInVerticalBar: true) {
+                        menuPresented.wrappedValue = true
                     }
                 }
+                .axisBehavior(.verticalPreferred)
+                .sharedBackgroundVisibility(.hidden)
+                .contentMarginsRemoved()
             }
-            .modifier(WorkspaceActionLauncherToolbar(isEnabled: state.isLauncherEnabled))
+        } else if showsBottomRail, let rail = state.rail {
+            ToolbarItem(placement: .topBarTrailing) {
+                rail
+            }
+            .intentToolbarSurface()
+        }
     }
 }
 

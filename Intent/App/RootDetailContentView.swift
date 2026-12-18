@@ -57,6 +57,7 @@ extension RootView {
             }
         } else {
             emptyDetailPlaceholder
+                .modifier(WorkspaceActionLauncherToolbar(isEnabled: !isSearchingWorkspaces))
         }
     }
 
