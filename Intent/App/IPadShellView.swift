@@ -142,6 +142,7 @@ struct IPadShellView: View {
         }
         .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .environment(\.iPadRailTogglesSidebar, showsNavigationRail)
+        .environment(\.workspaceVerticalBarLauncherEnabled, false)
         .ignoresSafeArea(.container, edges: .vertical)
         .overlayPreferenceValue(DuoContextualRailPreference.self) { rail in
             #if os(iOS)
