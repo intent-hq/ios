@@ -18,13 +18,14 @@ struct DuoVerticalToolbarHostTests {
         try await waitUntil("the embedded navigation controller to host the rail item") {
             mounted.window.layoutIfNeeded()
             guard let navigation = navigationController(in: mounted.host) else { return false }
-            return !trailingBarButtonItems(in: navigation).isEmpty
+            return !bottomCustomToolbarItems(in: navigation).isEmpty
         }
 
         let navigation = try #require(navigationController(in: mounted.host))
         let passThrough = try #require(findPassThroughView(in: mounted.host.view))
         #expect(navigation.interactivePopGestureRecognizer?.isEnabled == false)
         #expect(navigation.view.safeAreaInsets == mounted.window.safeAreaInsets)
+        #expect(trailingBarButtonItems(in: navigation).isEmpty)
 
         let topView = try #require(navigation.topViewController?.view)
         var cursor: UIView? = topView
@@ -42,14 +43,15 @@ struct DuoVerticalToolbarHostTests {
         #expect(!DuoVerticalToolbarPassThroughView.shouldCaptureHit(passThrough, in: passThrough, navigation: navigation))
         #expect(!DuoVerticalToolbarPassThroughView.shouldCaptureHit(navigation.view, in: passThrough, navigation: navigation))
         #expect(!DuoVerticalToolbarPassThroughView.shouldCaptureHit(navigation.navigationBar, in: passThrough, navigation: navigation))
+        #expect(!DuoVerticalToolbarPassThroughView.shouldCaptureHit(navigation.toolbar, in: passThrough, navigation: navigation))
         #expect(!DuoVerticalToolbarPassThroughView.shouldCaptureHit(topView, in: passThrough, navigation: navigation))
 
         let barButton = UIButton(frame: CGRect(x: 0, y: 0, width: 48, height: 48))
-        navigation.navigationBar.addSubview(barButton)
+        navigation.toolbar.addSubview(barButton)
         defer { barButton.removeFromSuperview() }
         #expect(DuoVerticalToolbarPassThroughView.shouldCaptureHit(barButton, in: passThrough, navigation: navigation))
 
-        if let customView = trailingBarButtonItems(in: navigation).compactMap(\.customView).first {
+        if let customView = bottomCustomToolbarItems(in: navigation).compactMap(\.customView).first {
             #expect(DuoVerticalToolbarPassThroughView.shouldCaptureHit(customView, in: passThrough, navigation: navigation))
         }
     }
@@ -63,40 +65,53 @@ struct DuoVerticalToolbarHostTests {
         try await waitUntil("the initial rail item to mount") {
             mounted.window.layoutIfNeeded()
             guard let navigation = navigationController(in: mounted.host) else { return false }
-            return !trailingBarButtonItems(in: navigation).isEmpty
+            return bottomCustomToolbarItems(in: navigation).count == 1
         }
         let navigation = try #require(navigationController(in: mounted.host))
+        #expect(trailingBarButtonItems(in: navigation).isEmpty)
+
+        state.isLauncherEnabled = true
+        try await waitUntil("the launcher item to mount below the rail item") {
+            mounted.window.layoutIfNeeded()
+            return bottomCustomToolbarItems(in: navigation).count == 2
+        }
 
         state.isMenuOpen = true
-        try await waitUntil("the rail item to hide while the action menu is open") {
+        try await waitUntil("all bottom bar items to hide while the action menu is open") {
             mounted.window.layoutIfNeeded()
-            return trailingBarButtonItems(in: navigation).isEmpty
+            return bottomCustomToolbarItems(in: navigation).isEmpty
         }
         #expect(navigationController(in: mounted.host) === navigation)
 
         state.isMenuOpen = false
-        try await waitUntil("the rail item to reappear when the action menu closes") {
+        try await waitUntil("the rail and launcher items to reappear when the action menu closes") {
             mounted.window.layoutIfNeeded()
-            return !trailingBarButtonItems(in: navigation).isEmpty
+            return bottomCustomToolbarItems(in: navigation).count == 2
         }
 
         state.showsRail = false
-        try await waitUntil("the rail item to hide when unfocused") {
+        try await waitUntil("the rail item to hide while keeping the launcher item") {
             mounted.window.layoutIfNeeded()
-            return trailingBarButtonItems(in: navigation).isEmpty
+            return bottomCustomToolbarItems(in: navigation).count == 1
+        }
+
+        state.isLauncherEnabled = false
+        try await waitUntil("all bottom bar items to hide when unfocused and launcher disabled") {
+            mounted.window.layoutIfNeeded()
+            return bottomCustomToolbarItems(in: navigation).isEmpty
         }
 
         state.showsRail = true
         state.hasRail = false
         try await waitUntil("the rail item to remain hidden without rail content") {
             mounted.window.layoutIfNeeded()
-            return trailingBarButtonItems(in: navigation).isEmpty
+            return bottomCustomToolbarItems(in: navigation).isEmpty
         }
 
         state.hasRail = true
         try await waitUntil("the rail item to reappear when rail content returns") {
             mounted.window.layoutIfNeeded()
-            return !trailingBarButtonItems(in: navigation).isEmpty
+            return bottomCustomToolbarItems(in: navigation).count == 1
         }
         #expect(navigationController(in: mounted.host) === navigation)
     }
@@ -106,6 +121,7 @@ struct DuoVerticalToolbarHostTests {
     final class FixtureState {
         var showsRail = true
         var hasRail = true
+        var isLauncherEnabled = false
         var isMenuOpen = false
     }
 
@@ -128,7 +144,7 @@ struct DuoVerticalToolbarHostTests {
                             .accessibilityIdentifier("workspaceDetail.back")
                     ) : nil,
                     showsRail: state.showsRail,
-                    isLauncherEnabled: false
+                    isLauncherEnabled: state.isLauncherEnabled
                 )
                 .ignoresSafeArea()
             }
@@ -176,6 +192,10 @@ struct DuoVerticalToolbarHostTests {
     private func trailingBarButtonItems(in navigation: UINavigationController) -> [UIBarButtonItem] {
         guard let item = navigation.navigationBar.topItem else { return [] }
         return (item.rightBarButtonItems ?? []) + item.trailingItemGroups.flatMap(\.barButtonItems)
+    }
+
+    private func bottomCustomToolbarItems(in navigation: UINavigationController) -> [UIBarButtonItem] {
+        (navigation.topViewController?.toolbarItems ?? []).filter { $0.customView != nil }
     }
 }
 #endif

@@ -5,7 +5,6 @@ struct WorkspaceActionLauncher: ViewModifier {
     var isEnabled = true
     var alignment: HorizontalAlignment = .trailing
     var avoidsConversationInput = true
-    var hostsVerticalBarButton = true
     var hiddenActions: Set<HomeActionTiles.Action> = []
     var createAction: FloatingCreateAction?
     var onWorkspaces: (() -> Void)?
@@ -38,9 +37,6 @@ struct WorkspaceActionLauncher: ViewModifier {
         Group {
             if usesVerticalBar {
                 floatingMenu(content: content)
-                    .modifier(WorkspaceActionLauncherToolbar(
-                        isEnabled: isEnabled && hostsVerticalBarButton && !isSearching
-                    ))
                     .environment(\.workspaceActionMenuPresented, openBinding)
             } else {
                 floatingMenu(content: content)
@@ -225,7 +221,6 @@ struct WorkspaceCompactActionLauncher: ViewModifier {
             content
                 .modifier(WorkspaceActionLauncher(
                     isSearching: !showsWorkspaceDetail,
-                    hostsVerticalBarButton: false,
                     onCreateWorkspace: { showingCreateWorkspace = true },
                     onConnections: { showingConnections = true }
                 ))
@@ -287,6 +282,7 @@ struct WorkspaceActionMenuInputTop: PreferenceKey {
 
 extension EnvironmentValues {
     @Entry var workspaceActionMenuPresented: Binding<Bool>?
+    @Entry var workspaceVerticalBarLauncherEnabled = true
 
     var workspaceUsesVerticalBar: Bool {
         workspaceVerticalBarEdge != nil

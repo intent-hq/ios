@@ -161,7 +161,6 @@ struct IPadShellView: View {
             isSearching: workspaceSearchVisible,
             isEnabled: width != nil && (layout.usesCompactNavigation || usesVerticalBar) && !isFocused,
             avoidsConversationInput: !usesVerticalBar,
-            hostsVerticalBarButton: false,
             onWorkspaces: { coordinator.onSelectIPadSection(.workspaces) },
             onAssistant: { coordinator.onSelectIPadSection(.assistant) },
             onPullRequests: { coordinator.onSelectIPadSection(.pullRequests) },

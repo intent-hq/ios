@@ -56,9 +56,13 @@ struct WorkspaceListView: View {
         }
         .toolbar {
             if usesVerticalBar {
-                WorkspaceVerticalNavigationToolbar(isEnabled: true, showsBackButton: false, onBack: {}, actions: {
-                    pageMenu
-                })
+                WorkspaceVerticalNavigationToolbar(
+                    isEnabled: true,
+                    showsBackButton: false,
+                    showsLauncher: !isSearching,
+                    onBack: {},
+                    actions: { pageMenu }
+                )
             }
         }
         .modifier(WorkspaceActionLauncher(
@@ -77,6 +81,7 @@ struct WorkspaceListView: View {
         .toolbarTitleDisplayMode(.inline)
         .toolbar(usesVerticalBar ? .visible : .hidden, for: .navigationBar)
         .toolbarBackground(usesVerticalBar ? .hidden : .automatic, for: .navigationBar)
+        .verticalBarBackgroundHidden(usesVerticalBar)
         .onChange(of: coordinator.shouldDismissWorkspaceCreation) { _, shouldDismiss in
             if shouldDismiss {
                 presentation.dismissWorkspaceCreation()
