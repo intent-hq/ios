@@ -88,6 +88,40 @@ struct ContentBlockLinkTests {
     }
 
     @Test(arguments: [
+        ("intent://local/agent/agent-123", "current", "agent-123"),
+        ("intent://local/agent/agent-123/", "current", "agent-123"),
+        (
+            "intent://local/operating-clean/agent/agent-cc51d239-9e05-4e08-8441-75cc-ca5c3afa",
+            "operating-clean",
+            "agent-cc51d239-9e05-4e08-8441-75cc-ca5c3afa"
+        ),
+        ("intent://local/__chief__/agent/chief-1", Workspace.chiefWorkspaceId, "chief-1"),
+        ("intent://local/agent/agent-123/message/msg-456", "current", "agent-123"),
+        ("intent://local/operating-clean/agent/agent-123/message/msg-456", "operating-clean", "agent-123")
+    ])
+    func agentLinksRouteToAgentNavigation(
+        address: String,
+        expectedWorkspace: String,
+        expectedAgent: String
+    ) throws {
+        let url = try #require(URL(string: address))
+        #expect(ContentBlockBody.textURLRoute(for: url, workspaceId: "current") == .agent(
+            id: expectedAgent, workspaceId: expectedWorkspace
+        ))
+    }
+
+    @Test(arguments: [
+        ("intent://local/workspace/operating-clean", "operating-clean"),
+        ("intent://local/workspace/operating-clean/", "operating-clean")
+    ])
+    func workspaceLinksRouteToWorkspaceNavigation(address: String, expectedWorkspace: String) throws {
+        let url = try #require(URL(string: address))
+        #expect(ContentBlockBody.textURLRoute(for: url, workspaceId: "current") == .workspace(
+            id: expectedWorkspace
+        ))
+    }
+
+    @Test(arguments: [
         "https://example.com/notes.txt",
         "https://example.com/report.pdf",
         "http://localhost:5173/report.pdf",
@@ -147,6 +181,10 @@ struct ContentBlockLinkTests {
         ("intent://local/file//report.pdf", .unsupportedIntentLink),
         ("intent://local/file", .unsupportedIntentLink),
         ("intent://local/settings", .unsupportedIntentLink),
+        ("intent://local/agent", .unsupportedIntentLink),
+        ("intent://local/new/agent/agent-1", .unsupportedIntentLink),
+        ("intent://local/workspace/__chief__", .unsupportedIntentLink),
+        ("intent://local/workspace/new", .unsupportedIntentLink),
         ("intent://local/file/../page.html", .unsupportedIntentLink),
         ("workspace-asset://current/notes.txt", .unsupportedLocation),
         ("../report.html", .unsupportedLocation),

@@ -38,7 +38,8 @@ struct NoteContentView: View {
             } else {
                 PlainTaskRow(
                     line: line,
-                    workspaceId: workspaceId
+                    workspaceId: workspaceId,
+                    onOpenURL: onOpenURL
                 ) { onSetLineStatus(line.lineNumber, $0) }
             }
         }
@@ -53,6 +54,7 @@ private func indentPadding(_ columns: Int) -> CGFloat {
 private struct PlainTaskRow: View {
     let line: NoteTaskLine
     let workspaceId: String?
+    let onOpenURL: ((URL) -> OpenURLAction.Result)?
     let onSetStatus: (String) -> Void
 
     private var nextStatus: String {
@@ -79,7 +81,7 @@ private struct PlainTaskRow: View {
             .requiresLiveConnection()
             .accessibilityLabel("Change status for \(line.text)")
             .accessibilityValue(line.markerStatus.label)
-            MarkdownTextView(text: line.text, workspaceId: workspaceId)
+            MarkdownTextView(text: line.text, onOpenURL: onOpenURL, workspaceId: workspaceId)
         }
         .padding(.leading, indentPadding(line.indentColumns))
     }

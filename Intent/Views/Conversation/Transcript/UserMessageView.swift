@@ -19,8 +19,12 @@ struct UserMessageView: View {
         nonmutating set { disclosure.binding(for: .automatedWake, default: false).wrappedValue = newValue }
     }
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(AppCoordinator.self) private var coordinator: AppCoordinator?
     @Environment(BackendSession.self) private var session
+    @Environment(\.openURL) private var inheritedOpenURL
+    @Environment(\.conversationComposerFocus) private var composerFocus
     @Environment(\.workspaceTranscriptDesign) private var workspaceDesign
+    @State private var unopenableLink: UnopenableLink?
     @Environment(\.conversationPresentation) private var presentation
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.layoutDirection) private var layoutDirection
@@ -304,6 +308,8 @@ struct UserMessageView: View {
             .foregroundStyle(foreground)
             .tint(foreground)
             .textSelection(.enabled)
+            .environment(\.openURL, OpenURLAction(handler: openUserLink))
+            .unopenableLinkAlert($unopenableLink)
     }
 }
 
@@ -358,6 +364,27 @@ extension UserMessageView {
               let owner = workspace.repositoryOwner,
               let name = workspace.repositoryName else { return nil }
         return "\(owner)/\(name)"
+    }
+
+    private func openUserLink(_ url: URL) -> OpenURLAction.Result {
+        if let link = IntentAppLink.parse(url), let coordinator {
+            composerFocus?.wrappedValue = false
+            if !coordinator.openAppLink(link, fallbackWorkspaceId: workspaceId) {
+                unopenableLink = UnopenableLink(url: url, reason: .unsupportedIntentLink)
+            }
+            return .handled
+        }
+        if let link = NoteDetailView.parseIntentNoteLink(url), let coordinator {
+            composerFocus?.wrappedValue = false
+            coordinator.onSelectNote(link.id, workspaceId: link.workspaceId ?? workspaceId, noteTitle: "Note")
+            return .handled
+        }
+        if let reason = UnopenableLink.reason(for: url) {
+            unopenableLink = UnopenableLink(url: url, reason: reason)
+            return .handled
+        }
+        inheritedOpenURL(url)
+        return .handled
     }
 }
 
