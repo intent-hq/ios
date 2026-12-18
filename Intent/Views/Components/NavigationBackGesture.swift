@@ -42,12 +42,13 @@ private struct IntentNavigationBackButtonModifier: ViewModifier {
                 .nativeNavigationBackGesture()
                 .verticalBarBackgroundHidden(true)
                 .toolbar {
-                    WorkspaceVerticalNavigationToolbar(
-                        isEnabled: isVisible,
-                        showsBackButton: isVisible,
-                        onBack: dismiss.callAsFunction
-                    ) {
-                        EmptyView()
+                    if isVisible {
+                        WorkspaceVerticalNavigationToolbar(
+                            isEnabled: true,
+                            onBack: dismiss.callAsFunction
+                        ) {
+                            EmptyView()
+                        }
                     }
                 }
         } else {

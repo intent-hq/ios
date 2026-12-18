@@ -245,12 +245,13 @@ struct WorkspaceActionLauncherToolbar: ViewModifier {
     var isEnabled = true
     @Environment(\.workspaceUsesVerticalBar) private var usesVerticalBar
     @Environment(\.workspaceActionMenuPresented) private var menuPresented
+    @Environment(\.workspaceVerticalBarLauncherEnabled) private var launcherEnabled
 
     func body(content: Content) -> some View {
         #if os(iOS)
         if #available(iOS 27.1, *), usesVerticalBar {
             content.toolbar {
-                if isEnabled, let menuPresented, !menuPresented.wrappedValue {
+                if isEnabled, launcherEnabled, let menuPresented, !menuPresented.wrappedValue {
                     ToolbarSpacer(.flexible, placement: .bottomBar)
                         .axisBehavior(.verticalPreferred)
                     ToolbarItem(placement: .bottomBar) {
