@@ -80,6 +80,8 @@ struct IntentAppLinkTests {
         "intent://local/agent/%20",
         "intent://local/note/spec",
         "intent://local/file/README.md",
+        "intent://local/file/agent/foo.swift",
+        "intent://local/file/agent/foo/message/bar.txt",
         "intent://local/settings"
     ])
     func rejectsMalformedOrNonAppLinks(_ address: String) throws {

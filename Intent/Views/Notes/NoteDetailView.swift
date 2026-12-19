@@ -301,6 +301,10 @@ extension NoteDetailView {
             }
             return .handled
         }
+        if let reason = UnopenableLink.reason(for: url) {
+            unopenableLink = UnopenableLink(url: url, reason: reason)
+            return .handled
+        }
         return .systemAction
     }
 

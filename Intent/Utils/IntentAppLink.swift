@@ -14,6 +14,7 @@ nonisolated enum IntentAppLink: Equatable {
     private static let shortMessageIdIndex = 3
     private static let qualifiedMessageKindIndex = 3
     private static let qualifiedMessageIdIndex = 4
+    private static let nonAgentWorkspaceIds: Set<String> = ["file", "new"]
     private static let reservedWorkspaceIds: Set<String> = ["__chief__", "new"]
 
     static func parse(_ url: URL) -> Self? {
@@ -46,7 +47,7 @@ nonisolated enum IntentAppLink: Equatable {
             return .agent(workspaceId: nil, agentId: segments[1], messageId: nil)
         }
         if segments.count == Self.qualifiedAgentSegmentCount, segments[1] == "agent" {
-            guard segments[0] != "new" else { return nil }
+            guard !Self.nonAgentWorkspaceIds.contains(segments[0]) else { return nil }
             return .agent(
                 workspaceId: segments[0],
                 agentId: segments[Self.qualifiedAgentIdIndex],
@@ -65,7 +66,7 @@ nonisolated enum IntentAppLink: Equatable {
         if segments.count == Self.qualifiedMessageSegmentCount,
            segments[1] == "agent",
            segments[Self.qualifiedMessageKindIndex] == "message" {
-            guard segments[0] != "new" else { return nil }
+            guard !Self.nonAgentWorkspaceIds.contains(segments[0]) else { return nil }
             return .agent(
                 workspaceId: segments[0],
                 agentId: segments[Self.qualifiedAgentIdIndex],

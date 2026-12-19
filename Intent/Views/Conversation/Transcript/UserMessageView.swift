@@ -7,6 +7,7 @@ struct UserMessageView: View {
 
     let message: ConversationMessage
     let workspaceId: String
+    var onNavigateToNote: ((_ noteId: String, _ workspaceId: String, _ noteTitle: String) -> Void)?
     var onNavigateToAgent: ((_ agentId: String, _ workspaceId: String, _ agentName: String) -> Void)?
     var onLayoutChange: (() -> Void)?
     var disclosure = TranscriptDisclosure()
@@ -44,11 +45,13 @@ struct UserMessageView: View {
     init(
         message: ConversationMessage,
         workspaceId: String,
-        onNavigateToAgent: ((_ agentId: String, _ workspaceId: String, _ agentName: String) -> Void)?,
+        onNavigateToNote: ((_ noteId: String, _ workspaceId: String, _ noteTitle: String) -> Void)? = nil,
+        onNavigateToAgent: ((_ agentId: String, _ workspaceId: String, _ agentName: String) -> Void)? = nil,
         onLayoutChange: (() -> Void)? = nil
     ) {
         self.message = message
         self.workspaceId = workspaceId
+        self.onNavigateToNote = onNavigateToNote
         self.onNavigateToAgent = onNavigateToAgent
         self.onLayoutChange = onLayoutChange
         let blocks = message.contentBlocks
@@ -75,26 +78,29 @@ struct UserMessageView: View {
     }
 
     var body: some View {
-        if agentMessage != nil {
-            VStack(alignment: .leading, spacing: Layout.contentSpacing) {
-                attributionHeader
-                if isAgentMessageExpanded {
-                    messageContents
+        Group {
+            if agentMessage != nil {
+                VStack(alignment: .leading, spacing: Layout.contentSpacing) {
+                    attributionHeader
+                    if isAgentMessageExpanded {
+                        messageContents
+                    }
                 }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .modifier(MessageCopyContextMenu(text: copyText, userStyled: true, isStreaming: false))
-        } else if workspaceDesign {
-            WorkspaceUserBubbleLayout(
-                usesFullWidth: dynamicTypeSize.isAccessibilitySize || isWatcherWake,
-                layoutDirection: layoutDirection,
-                maximumWidth: presentation == .iPad && usesTrimmedMessageText ? iPadBubbleWidth : nil
-            ) {
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .modifier(MessageCopyContextMenu(text: copyText, userStyled: true, isStreaming: false))
+            } else if workspaceDesign {
+                WorkspaceUserBubbleLayout(
+                    usesFullWidth: dynamicTypeSize.isAccessibilitySize || isWatcherWake,
+                    layoutDirection: layoutDirection,
+                    maximumWidth: presentation == .iPad && usesTrimmedMessageText ? iPadBubbleWidth : nil
+                ) {
+                    bubble
+                }
+            } else {
                 bubble
             }
-        } else {
-            bubble
         }
+        .unopenableLinkAlert($unopenableLink)
     }
 
     private var bubble: some View {
@@ -309,7 +315,6 @@ struct UserMessageView: View {
             .tint(foreground)
             .textSelection(.enabled)
             .environment(\.openURL, OpenURLAction(handler: openUserLink))
-            .unopenableLinkAlert($unopenableLink)
     }
 }
 
@@ -374,10 +379,18 @@ extension UserMessageView {
             }
             return .handled
         }
-        if let link = NoteDetailView.parseIntentNoteLink(url), let coordinator {
-            composerFocus?.wrappedValue = false
-            coordinator.onSelectNote(link.id, workspaceId: link.workspaceId ?? workspaceId, noteTitle: "Note")
-            return .handled
+        if let link = NoteDetailView.parseIntentNoteLink(url) {
+            let targetWorkspaceId = link.workspaceId ?? workspaceId
+            if let onNavigateToNote {
+                composerFocus?.wrappedValue = false
+                onNavigateToNote(link.id, targetWorkspaceId, "Note")
+                return .handled
+            }
+            if let coordinator {
+                composerFocus?.wrappedValue = false
+                coordinator.onSelectNote(link.id, workspaceId: targetWorkspaceId, noteTitle: "Note")
+                return .handled
+            }
         }
         if let reason = UnopenableLink.reason(for: url) {
             unopenableLink = UnopenableLink(url: url, reason: reason)

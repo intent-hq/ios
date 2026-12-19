@@ -95,7 +95,7 @@ struct ContentBlockLinkTests {
             "operating-clean",
             "agent-cc51d239-9e05-4e08-8441-75cc-ca5c3afa"
         ),
-        ("intent://local/__chief__/agent/chief-1", Workspace.chiefWorkspaceId, "chief-1"),
+        ("intent://local/__chief__/agent/chief-1", "__chief__", "chief-1"),
         ("intent://local/agent/agent-123/message/msg-456", "current", "agent-123"),
         ("intent://local/operating-clean/agent/agent-123/message/msg-456", "operating-clean", "agent-123")
     ])
