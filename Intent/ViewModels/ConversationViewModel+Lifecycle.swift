@@ -73,6 +73,9 @@ extension ConversationViewModel {
             guard let self else { return }
             latchEntryWhenReady()
             if store.metadataReadyForEntry, let detail = agentDetails.cached(agentId: agentId) {
+                if let name = detail.values["name"] as? String, !name.isEmpty {
+                    agentName = AgentSession.displayName(for: name)
+                }
                 currentModelId = detail.values["model"] as? String
                 currentReasoningEffort = detail.values["reasoningEffort"] as? String
                 currentProviderId = (detail.values["provider"] as? String).flatMap { $0.isEmpty ? nil : $0 }
@@ -161,6 +164,9 @@ extension ConversationViewModel {
             guard activation == liveStoreActivationGeneration, !Task.isCancelled else { return }
             modelMetadataGeneration = generation
             modelMetadataEpoch = agentDetails.connectionEpoch
+            if let name = detail.values["name"] as? String, !name.isEmpty {
+                agentName = AgentSession.displayName(for: name)
+            }
             currentModelId = detail.values["model"] as? String
             currentReasoningEffort = detail.values["reasoningEffort"] as? String
             currentProviderId = (detail.values["provider"] as? String).flatMap { $0.isEmpty ? nil : $0 }

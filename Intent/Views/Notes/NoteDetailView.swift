@@ -12,6 +12,7 @@ struct NoteDetailView: View {
     var onInlineBack: (() -> Void)?
     var inlineBackLabel: LocalizedStringKey = "Back"
     var onNavigateToNote: ((_ noteId: String, _ workspaceId: String, _ noteTitle: String) -> Void)?
+    var onDismissForAppNavigation: (() -> Void)?
     @State private var noteStore: NoteStore
     @State private var agentStore: AgentStore
     @Environment(AppCoordinator.self) var coordinator
@@ -20,6 +21,7 @@ struct NoteDetailView: View {
     @Environment(\.isRemoteReadOnly) private var isRemoteReadOnly
     @State private var note: Note?
     @State private var isLoading = true
+    @State private var unopenableLink: UnopenableLink?
 
     init(
         noteId: String,
@@ -29,7 +31,8 @@ struct NoteDetailView: View {
         showsBackButton: Bool = true,
         onNavigateToNote: ((_ noteId: String, _ workspaceId: String, _ noteTitle: String) -> Void)? = nil,
         onInlineBack: (() -> Void)? = nil,
-        inlineBackLabel: LocalizedStringKey = "Back"
+        inlineBackLabel: LocalizedStringKey = "Back",
+        onDismissForAppNavigation: (() -> Void)? = nil
     ) {
         self.noteId = noteId
         self.workspaceId = workspaceId
@@ -38,6 +41,7 @@ struct NoteDetailView: View {
         self.onInlineBack = onInlineBack
         self.inlineBackLabel = inlineBackLabel
         self.onNavigateToNote = onNavigateToNote
+        self.onDismissForAppNavigation = onDismissForAppNavigation
         _noteStore = State(initialValue: NoteStore(connectionManager: session.connection))
         _agentStore = State(initialValue: AgentStore(connectionManager: session.connection, summaries: session.agentSummaries))
     }
@@ -95,6 +99,7 @@ struct NoteDetailView: View {
                 Task { await refreshNote() }
             }
         }
+        .unopenableLinkAlert($unopenableLink)
     }
 
     private func inlineHeader(onBack: @escaping () -> Void) -> some View {
@@ -208,13 +213,7 @@ struct NoteDetailView: View {
                 content: note.content,
                 workspaceId: workspaceId,
                 resolveNote: { noteStore.note(byId: $0) },
-                onOpenURL: { url in
-                    if let link = Self.parseIntentNoteLink(url) {
-                        navigateToNote(link.id, in: link.workspaceId)
-                        return .handled
-                    }
-                    return .systemAction
-                },
+                onOpenURL: openNoteURL,
                 onOpenTaskNote: { navigateToNote($0) },
                 onSetLineStatus: { line, status in
                     Task {
@@ -285,6 +284,28 @@ struct NoteDetailView: View {
         case .transientError:
             break
         }
+    }
+}
+
+extension NoteDetailView {
+    private func openNoteURL(_ url: URL) -> OpenURLAction.Result {
+        if let link = Self.parseIntentNoteLink(url) {
+            navigateToNote(link.id, in: link.workspaceId)
+            return .handled
+        }
+        if let link = IntentAppLink.parse(url) {
+            if coordinator.openAppLink(link, fallbackWorkspaceId: workspaceId) {
+                onDismissForAppNavigation?()
+            } else {
+                unopenableLink = UnopenableLink(url: url, reason: .unsupportedIntentLink)
+            }
+            return .handled
+        }
+        if let reason = UnopenableLink.reason(for: url) {
+            unopenableLink = UnopenableLink(url: url, reason: reason)
+            return .handled
+        }
+        return .systemAction
     }
 
     static func parseIntentNoteLink(_ url: URL) -> (workspaceId: String?, id: String)? {

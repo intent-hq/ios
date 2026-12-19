@@ -671,6 +671,7 @@ $(SRCROOT)/Intent/Utils/DurationFormat.swift
 $(SRCROOT)/Intent/Utils/ExternalLink.swift
 $(SRCROOT)/Intent/Utils/HapticManager.swift
 $(SRCROOT)/Intent/Utils/ISO8601+Lenient.swift
+$(SRCROOT)/Intent/Utils/IntentAppLink.swift
 $(SRCROOT)/Intent/Utils/IntentFileLink.swift
 $(SRCROOT)/Intent/Utils/InviteLink.swift
 $(SRCROOT)/Intent/Utils/LaunchOptions.swift
@@ -1032,6 +1033,7 @@ $(SRCROOT)/IntentTests/AgentStoreScopedTests.swift
 $(SRCROOT)/IntentTests/AgentStoreTests.swift
 $(SRCROOT)/IntentTests/AgentWaitingViewTests.swift
 $(SRCROOT)/IntentTests/AppCoordinatorAgentHistoryTests.swift
+$(SRCROOT)/IntentTests/AppCoordinatorAppLinkTests.swift
 $(SRCROOT)/IntentTests/AppCoordinatorAssistantTests.swift
 $(SRCROOT)/IntentTests/AppCoordinatorAutoOpenTests.swift
 $(SRCROOT)/IntentTests/AppCoordinatorBackendRegistryTests.swift
@@ -1264,6 +1266,7 @@ $(SRCROOT)/IntentTests/IPadToolPlacementTests.swift
 $(SRCROOT)/IntentTests/IPadWorkspaceAutoSelectionTests.swift
 $(SRCROOT)/IntentTests/ImagePasteboardFixture.swift
 $(SRCROOT)/IntentTests/InfoPlistSyncTests.swift
+$(SRCROOT)/IntentTests/IntentAppLinkTests.swift
 $(SRCROOT)/IntentTests/IntentFileAttachmentLoaderTests+PDF.swift
 $(SRCROOT)/IntentTests/IntentFileAttachmentLoaderTests.swift
 $(SRCROOT)/IntentTests/IntentFileLinkTests.swift
