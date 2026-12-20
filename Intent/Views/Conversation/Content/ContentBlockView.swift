@@ -187,31 +187,6 @@ struct ContentBlockBody: View, Equatable {
         .unopenableLinkAlert($unopenableLink)
     }
 
-    private func openTextURL(_ url: URL) -> OpenURLAction.Result {
-        switch Self.textURLRoute(for: url, workspaceId: workspaceId) {
-        case .pdf(let link):
-            pdfLink = link
-        case .text(let link):
-            textLink = link
-        case .html(let link):
-            htmlLink = link
-        case .media(let link), .document(let link):
-            composerFocus?.wrappedValue = false
-            mediaLink = link
-        case let .note(noteId, targetWorkspaceId):
-            if let onNavigateToNote {
-                onNavigateToNote(noteId, targetWorkspaceId, "Note")
-            } else {
-                coordinator.onSelectNote(noteId, workspaceId: targetWorkspaceId, noteTitle: "Note")
-            }
-        case .unopenable(let reason):
-            unopenableLink = UnopenableLink(url: url, reason: reason)
-        case .system:
-            openURL(url)
-        }
-        return .handled
-    }
-
     @ViewBuilder
     private var thinkingView: some View {
         if workspaceDesign {
@@ -359,15 +334,57 @@ struct ContentBlockBody: View, Equatable {
 }
 
 extension ContentBlockBody {
+    private func openTextURL(_ url: URL) -> OpenURLAction.Result {
+        switch Self.textURLRoute(for: url, workspaceId: workspaceId) {
+        case let .agent(agentId, targetWorkspaceId):
+            openAppLink(.agent(workspaceId: targetWorkspaceId, agentId: agentId, messageId: nil), url: url)
+        case .pdf(let link):
+            pdfLink = link
+        case .text(let link):
+            textLink = link
+        case .html(let link):
+            htmlLink = link
+        case .media(let link), .document(let link):
+            composerFocus?.wrappedValue = false
+            mediaLink = link
+        case let .note(noteId, targetWorkspaceId):
+            openNoteLink(noteId: noteId, workspaceId: targetWorkspaceId)
+        case .workspace(let targetWorkspaceId):
+            openAppLink(.workspace(id: targetWorkspaceId), url: url)
+        case .unopenable(let reason):
+            unopenableLink = UnopenableLink(url: url, reason: reason)
+        case .system:
+            openURL(url)
+        }
+        return .handled
+    }
+
+    private func openAppLink(_ link: IntentAppLink, url: URL) {
+        composerFocus?.wrappedValue = false
+        if !coordinator.openAppLink(link, fallbackWorkspaceId: workspaceId) {
+            unopenableLink = UnopenableLink(url: url, reason: .unsupportedIntentLink)
+        }
+    }
+
+    private func openNoteLink(noteId: String, workspaceId targetWorkspaceId: String) {
+        if let onNavigateToNote {
+            onNavigateToNote(noteId, targetWorkspaceId, "Note")
+        } else {
+            coordinator.onSelectNote(noteId, workspaceId: targetWorkspaceId, noteTitle: "Note")
+        }
+    }
+
     enum TextURLRoute: Equatable {
-        case pdf(PDFLinkPreviewView.Link)
-        case text(TextLinkPreviewView.Link)
+        case agent(id: String, workspaceId: String)
+        case document(TextLinkPreviewView.Link)
         case html(HTMLLinkPreviewView.Link)
         case media(TextLinkPreviewView.Link)
-        case document(TextLinkPreviewView.Link)
         case note(id: String, workspaceId: String)
-        case unopenable(UnopenableLink.Reason)
+        case pdf(PDFLinkPreviewView.Link)
         case system
+        case text(TextLinkPreviewView.Link)
+        case unopenable(UnopenableLink.Reason)
+        case workspace(id: String)
     }
 
     static func textURLRoute(for url: URL, workspaceId: String) -> TextURLRoute {
@@ -389,6 +406,14 @@ extension ContentBlockBody {
         }
         if let link = NoteDetailView.parseIntentNoteLink(url) {
             return .note(id: link.id, workspaceId: link.workspaceId ?? workspaceId)
+        }
+        if let link = IntentAppLink.parse(url) {
+            switch link {
+            case let .agent(targetWorkspaceId, agentId, _):
+                return .agent(id: agentId, workspaceId: targetWorkspaceId ?? workspaceId)
+            case .workspace(let targetWorkspaceId):
+                return .workspace(id: targetWorkspaceId)
+            }
         }
         if let reason = UnopenableLink.reason(for: url) {
             return .unopenable(reason)

@@ -206,7 +206,7 @@ struct AgentWaitingView: View {
                     .foregroundStyle(attention.kind.color)
                     .lineLimit(1)
             } else if let message = agent.displayMessage {
-                Text(message)
+                Text(AgentRowView.previewText(message))
                     .interFont(Constants.Typography.subtextXXS)
                     .foregroundStyle(Theme.mutedForeground(for: colorScheme))
                     .lineLimit(1)

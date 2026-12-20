@@ -327,4 +327,16 @@ extension ConversationViewModelTests {
         #expect(!fake.didCallMethod("agent.getConversation"), "the transcript has no other source")
         #expect(viewModel.store.liveTranscript.chatLive)
     }
+
+    @Test func loadResolvesPlaceholderAgentNameFromDetail() async {
+        let (viewModel, fake) = makeLoadableVM()
+        viewModel.agentName = "Agent"
+        fake.responseMap["agent.get"] = [
+            "agent": ["id": "test-agent", "workspaceId": "test-ws", "name": "Product & Design"]
+        ] as [String: Any]
+
+        await viewModel.load()
+
+        #expect(viewModel.agentName == "Product & Design")
+    }
 }

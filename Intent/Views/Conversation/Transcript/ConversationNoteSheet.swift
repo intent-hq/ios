@@ -27,7 +27,8 @@ struct ConversationNoteSheet: View {
             noteTitle: noteTitle,
             session: session,
             showsBackButton: !path.isEmpty,
-            onNavigateToNote: navigate
+            onNavigateToNote: navigate,
+            onDismissForAppNavigation: onDone
         )
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {

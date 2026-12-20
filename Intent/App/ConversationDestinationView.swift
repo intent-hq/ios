@@ -24,7 +24,8 @@ struct ConversationDestinationView: View {
                 agentId: target.agentId,
                 workspaceId: target.workspaceId,
                 agentName: target.agentName,
-                session: session
+                session: session,
+                navigationRequestId: coordinator.conversationRequestId
             )
             .id(target.agentId)
         }
