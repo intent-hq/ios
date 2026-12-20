@@ -20,10 +20,11 @@ struct ConnectionFailureView: View {
             Constants.Connections.background(for: colorScheme).ignoresSafeArea()
             failureContent
         }
-        .safeAreaInset(edge: .top, alignment: .leading, spacing: 0) {
-            homeButton
-                .padding(.horizontal, Constants.ConnectionSheet.inset)
-        }
+        .connectionBackButtonInset(
+            isVisible: true,
+            accessibilityIdentifier: "connection-failure.home",
+            action: returnToSavedMachines
+        )
         .onAppear {
             savedConnections = Self.alternativeConnections(
                 connections: PersistenceManager.shared.loadConnections(),
@@ -290,11 +291,6 @@ struct ConnectionFailureView: View {
 }
 
 extension ConnectionFailureView {
-    private var homeButton: some View {
-        ConnectionBackButton(action: returnToSavedMachines)
-            .accessibilityIdentifier("connection-failure.home")
-    }
-
     private func returnToSavedMachines() {
         stopAutoRetry()
         coordinator.onReturnToSavedMachines()

@@ -92,6 +92,7 @@ struct MessageRowContent: View, Equatable {
         UserMessageView(
             message: message,
             workspaceId: workspaceId,
+            onNavigateToNote: onNavigateToNote,
             onNavigateToAgent: onNavigateToAgent,
             onLayoutChange: onLayoutChange
         )

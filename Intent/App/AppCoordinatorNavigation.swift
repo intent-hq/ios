@@ -201,6 +201,57 @@ extension AppCoordinator {
         revealIPadWorkspaceRoute()
     }
 
+    @discardableResult
+    func openAppLink(_ link: IntentAppLink, fallbackWorkspaceId: String) -> Bool {
+        switch link {
+        case let .agent(workspaceId, agentId, _):
+            let targetWorkspaceId = workspaceId ?? fallbackWorkspaceId
+            if targetWorkspaceId == Workspace.chiefWorkspaceId {
+                guard canUseAssistant else { return false }
+                let name = resolvedAgentName(agentId: agentId, workspaceId: targetWorkspaceId)
+                onSelectAgent(agentId, workspaceId: targetWorkspaceId, agentName: name)
+                return true
+            }
+            guard canOpenWorkspace(targetWorkspaceId) else { return false }
+            let name = resolvedAgentName(agentId: agentId, workspaceId: targetWorkspaceId)
+            onSelectAgent(agentId, workspaceId: targetWorkspaceId, agentName: name)
+            return true
+        case .workspace(let workspaceId):
+            guard canOpenWorkspace(workspaceId) else { return false }
+            onSelectWorkspace(workspaceId)
+            return true
+        }
+    }
+
+    func resolvedAgentName(agentId: String, workspaceId: String) -> String {
+        if let detail = agentDetails.cached(agentId: agentId),
+           detail.values["workspaceId"] as? String == nil || detail.values["workspaceId"] as? String == workspaceId,
+           let name = detail.values["name"] as? String, !name.isEmpty {
+            return AgentSession.displayName(for: name)
+        }
+        let summary = agentDetails.summaries.cached(agentId: agentId)
+        if summary["workspaceId"] as? String == nil || summary["workspaceId"] as? String == workspaceId,
+           let name = summary["name"] as? String, !name.isEmpty {
+            return AgentSession.displayName(for: name)
+        }
+        if let name = dependencies.workspaceStore.workspaces
+            .first(where: { $0.id == workspaceId })?
+            .agentSummaryAgents
+            .first(where: { $0.id == agentId })?.name,
+           !name.isEmpty {
+            return AgentSession.displayName(for: name)
+        }
+        return "Agent"
+    }
+
+    private func canOpenWorkspace(_ workspaceId: String) -> Bool {
+        let store = dependencies.workspaceStore
+        guard store.lastUpdated != nil else { return true }
+        guard let workspace = store.workspaces.first(where: { $0.id == workspaceId }) else { return false }
+        let status = workspace.status?.lowercased() ?? ""
+        return status != "deleted" && (status != "archived" || store.showArchived)
+    }
+
     func onSelectAssistant(agentId: String? = nil) {
         guard canUseAssistant else { return }
         if let agentId { assistantAgentId = agentId }

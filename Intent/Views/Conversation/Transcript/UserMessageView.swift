@@ -7,6 +7,7 @@ struct UserMessageView: View {
 
     let message: ConversationMessage
     let workspaceId: String
+    var onNavigateToNote: ((_ noteId: String, _ workspaceId: String, _ noteTitle: String) -> Void)?
     var onNavigateToAgent: ((_ agentId: String, _ workspaceId: String, _ agentName: String) -> Void)?
     var onLayoutChange: (() -> Void)?
     var disclosure = TranscriptDisclosure()
@@ -19,8 +20,12 @@ struct UserMessageView: View {
         nonmutating set { disclosure.binding(for: .automatedWake, default: false).wrappedValue = newValue }
     }
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(AppCoordinator.self) private var coordinator: AppCoordinator?
     @Environment(BackendSession.self) private var session
+    @Environment(\.openURL) private var inheritedOpenURL
+    @Environment(\.conversationComposerFocus) private var composerFocus
     @Environment(\.workspaceTranscriptDesign) private var workspaceDesign
+    @State private var unopenableLink: UnopenableLink?
     @Environment(\.conversationPresentation) private var presentation
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.layoutDirection) private var layoutDirection
@@ -40,11 +45,13 @@ struct UserMessageView: View {
     init(
         message: ConversationMessage,
         workspaceId: String,
-        onNavigateToAgent: ((_ agentId: String, _ workspaceId: String, _ agentName: String) -> Void)?,
+        onNavigateToNote: ((_ noteId: String, _ workspaceId: String, _ noteTitle: String) -> Void)? = nil,
+        onNavigateToAgent: ((_ agentId: String, _ workspaceId: String, _ agentName: String) -> Void)? = nil,
         onLayoutChange: (() -> Void)? = nil
     ) {
         self.message = message
         self.workspaceId = workspaceId
+        self.onNavigateToNote = onNavigateToNote
         self.onNavigateToAgent = onNavigateToAgent
         self.onLayoutChange = onLayoutChange
         let blocks = message.contentBlocks
@@ -71,26 +78,29 @@ struct UserMessageView: View {
     }
 
     var body: some View {
-        if agentMessage != nil {
-            VStack(alignment: .leading, spacing: Layout.contentSpacing) {
-                attributionHeader
-                if isAgentMessageExpanded {
-                    messageContents
+        Group {
+            if agentMessage != nil {
+                VStack(alignment: .leading, spacing: Layout.contentSpacing) {
+                    attributionHeader
+                    if isAgentMessageExpanded {
+                        messageContents
+                    }
                 }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .modifier(MessageCopyContextMenu(text: copyText, userStyled: true, isStreaming: false))
-        } else if workspaceDesign {
-            WorkspaceUserBubbleLayout(
-                usesFullWidth: dynamicTypeSize.isAccessibilitySize || isWatcherWake,
-                layoutDirection: layoutDirection,
-                maximumWidth: presentation == .iPad && usesTrimmedMessageText ? iPadBubbleWidth : nil
-            ) {
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .modifier(MessageCopyContextMenu(text: copyText, userStyled: true, isStreaming: false))
+            } else if workspaceDesign {
+                WorkspaceUserBubbleLayout(
+                    usesFullWidth: dynamicTypeSize.isAccessibilitySize || isWatcherWake,
+                    layoutDirection: layoutDirection,
+                    maximumWidth: presentation == .iPad && usesTrimmedMessageText ? iPadBubbleWidth : nil
+                ) {
+                    bubble
+                }
+            } else {
                 bubble
             }
-        } else {
-            bubble
         }
+        .unopenableLinkAlert($unopenableLink)
     }
 
     private var bubble: some View {
@@ -304,6 +314,7 @@ struct UserMessageView: View {
             .foregroundStyle(foreground)
             .tint(foreground)
             .textSelection(.enabled)
+            .environment(\.openURL, OpenURLAction(handler: openUserLink))
     }
 }
 
@@ -358,6 +369,35 @@ extension UserMessageView {
               let owner = workspace.repositoryOwner,
               let name = workspace.repositoryName else { return nil }
         return "\(owner)/\(name)"
+    }
+
+    private func openUserLink(_ url: URL) -> OpenURLAction.Result {
+        if let link = IntentAppLink.parse(url), let coordinator {
+            composerFocus?.wrappedValue = false
+            if !coordinator.openAppLink(link, fallbackWorkspaceId: workspaceId) {
+                unopenableLink = UnopenableLink(url: url, reason: .unsupportedIntentLink)
+            }
+            return .handled
+        }
+        if let link = NoteDetailView.parseIntentNoteLink(url) {
+            let targetWorkspaceId = link.workspaceId ?? workspaceId
+            if let onNavigateToNote {
+                composerFocus?.wrappedValue = false
+                onNavigateToNote(link.id, targetWorkspaceId, "Note")
+                return .handled
+            }
+            if let coordinator {
+                composerFocus?.wrappedValue = false
+                coordinator.onSelectNote(link.id, workspaceId: targetWorkspaceId, noteTitle: "Note")
+                return .handled
+            }
+        }
+        if let reason = UnopenableLink.reason(for: url) {
+            unopenableLink = UnopenableLink(url: url, reason: reason)
+            return .handled
+        }
+        inheritedOpenURL(url)
+        return .handled
     }
 }
 

@@ -94,10 +94,23 @@ enum PairingClientIdentity {
     }
 
     static func parameters(defaults: UserDefaults = .standard, browserNavigation: Bool = false) -> [String: Any] {
-        [
+        parameters(deviceName: UIDevice.current.name, defaults: defaults, browserNavigation: browserNavigation)
+    }
+
+    static func parameters(
+        deviceName: String?,
+        defaults: UserDefaults = .standard,
+        browserNavigation: Bool = false
+    ) -> [String: Any] {
+        var result: [String: Any] = [
             "clientId": identifier(defaults: defaults), "name": "Intent", "deviceKind": deviceKind,
             "capabilities": ["browserNavigation": browserNavigation, "browserExec": false]
         ]
+        if let prettyHostname = deviceName?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !prettyHostname.isEmpty {
+            result["prettyHostname"] = prettyHostname
+        }
+        return result
     }
 
     private static var deviceKind: String {
