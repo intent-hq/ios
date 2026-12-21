@@ -63,7 +63,7 @@ struct CreateWorkspaceView: View {
     }
     private var branchState: GitHubBranchLoadState {
         guard let repo = form.selectedRepo else { return GitHubBranchLoadState() }
-        return githubStore.branchState(owner: repo.owner, repo: repo.name)
+        return githubStore.branchState(for: repo)
     }
     private var branchListing: GitHubBranchListing? { branchState.displayed }
     private var branchLoadError: String? { branchState.error }
@@ -251,7 +251,7 @@ extension CreateWorkspaceView {
 
     private func fetchBranches() async {
         guard let repo = form.selectedRepo else { return }
-        if form.selectedBranch == nil, let cached = githubStore.cachedBranchListing(owner: repo.owner, repo: repo.name) {
+        if form.selectedBranch == nil, let cached = githubStore.cachedBranchListing(for: repo) {
             reconcileBranchSelection(with: cached)
         }
         await githubStore.loadPickerBranches(for: repo)
@@ -260,7 +260,7 @@ extension CreateWorkspaceView {
     private func scheduleBranchSearch(for text: String) {
         branchSearchTask?.cancel()
         let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty, let repo = form.selectedRepo else {
+        guard !query.isEmpty, let repo = form.selectedRepo, !repo.isLocal else {
             completedBranchQuery = nil
             branchSearchResults = []
             return
@@ -342,6 +342,9 @@ extension CreateWorkspaceView {
             return .newRepository(path: path)
         }
         guard let repo = form.selectedRepo, let branch = form.selectedBranch else { return nil }
+        if let path = repo.localPath {
+            return .local(path: path, baseRef: branch)
+        }
         return .github(url: "https://github.com/\(repo.owner)/\(repo.name)", baseRef: branch)
     }
 
@@ -400,6 +403,8 @@ extension CreateWorkspaceView {
 
     private func finishCreation(_ workspace: Workspace) {
         session.workspaceStore.addOrUpdate(workspace)
+        let repoStore = githubStore
+        Task { await repoStore.fetchRecentRepos() }
         form.didCreateWorkspace = true
         coordinator.workspaceCreationDraft = nil
         HapticManager.notification(.success)

@@ -36,7 +36,9 @@ extension GitHubRepoStoreTests {
         #expect(store.hasLoaded)
         #expect(store.lastLoadedAt != nil)
         #expect(store.isLoading == false)
-        #expect(store.recentRepos.map(\.fullName) == ["intent-hq/monorepo"])
+        #expect(store.recentRepos.map(\.fullName) == ["/repos/monorepo"])
+        #expect(store.recentRepos.first?.githubFullName == "intent-hq/monorepo")
+        #expect(store.recentRepos.first?.isLocal == true)
         #expect(store.ownRepos.map(\.name) == ["cached"])
         #expect(fake.paramsForMethod("github.authStatus").count == 1)
         #expect(fake.paramsForMethod("repo.list").count == 1)
@@ -318,7 +320,9 @@ extension GitHubRepoStoreTests {
         fake.responseMap["github.repos.list"] = ["repos": [makeRepoDict(name: "fresh")]]
         let store = GitHubRepoStore(connectionManager: fake)
         await store.loadIfNeeded()
-        #expect(store.recentRepos.map(\.fullName) == ["intent-hq/monorepo"])
+        #expect(store.recentRepos.map(\.fullName) == ["/repos/monorepo"])
+        #expect(store.recentRepos.first?.githubFullName == "intent-hq/monorepo")
+        #expect(store.recentRepos.first?.isLocal == true)
         #expect(store.hasLoaded == false)
         #expect(store.lastError != nil)
 
@@ -353,7 +357,9 @@ extension GitHubRepoStoreTests {
         #expect(store.hasCheckedAuth)
         #expect(store.isConfigured)
         #expect(store.ownRepos.map(\.name) == ["fresh"])
-        #expect(store.recentRepos.map(\.fullName) == ["intent-hq/monorepo"])
+        #expect(store.recentRepos.map(\.fullName) == ["/repos/monorepo"])
+        #expect(store.recentRepos.first?.githubFullName == "intent-hq/monorepo")
+        #expect(store.recentRepos.first?.isLocal == true)
         #expect(store.lastError == nil)
         #expect(store.isLoading == false)
     }
@@ -390,7 +396,9 @@ extension GitHubRepoStoreTests {
         )
         try await waitFor("reload completion") { store.hasLoaded }
         #expect(store.ownRepos.map(\.name) == ["fresh"])
-        #expect(store.recentRepos.map(\.fullName) == ["intent-hq/monorepo"])
+        #expect(store.recentRepos.map(\.fullName) == ["/repos/monorepo"])
+        #expect(store.recentRepos.first?.githubFullName == "intent-hq/monorepo")
+        #expect(store.recentRepos.first?.isLocal == true)
         #expect(store.hasCheckedAuth)
         #expect(store.isConfigured)
         #expect(store.isLoading == false)
