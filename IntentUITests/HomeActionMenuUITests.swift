@@ -153,6 +153,11 @@ nonisolated final class HomeActionMenuUITests: XCTestCase {
 
     @MainActor
     func testConnectionsTileOpensScreenAndAppearanceTileCyclesTheme() throws {
+        let environment = ProcessInfo.processInfo.environment
+        try XCTSkipIf(
+            environment["INTENT_UITEST_FOLDED_DUO"] == "1" || environment["INTENT_UITEST_UNFOLDED_DUO"] == "1",
+            "Duo menus have no Appearance tile"
+        )
         let app = launchHome(themePreference: "dark")
         try XCTSkipIf(app.buttons["workspaces.create"].exists, "Index menus have no Appearance tile")
         openMenu(app)
@@ -292,6 +297,8 @@ extension HomeActionMenuUITests {
         XCTAssertGreaterThan(launcher.frame.minX, file.frame.maxX)
         attachScreenshot(app.screenshot(), named: "Folded Duo Changes launcher rail")
         openMenu(app)
+        assertDuoIntentMenu(app)
+        attachScreenshot(app.screenshot(), named: "Folded Duo Intent menu")
         app.buttons["intent.menu.close"].tap()
         XCTAssertTrue(app.buttons["intent.menu.close"].disappears(timeout: Self.timeout))
         app.buttons["Agents"].firstMatch.tap()
@@ -362,5 +369,33 @@ extension HomeActionMenuUITests {
         XCTAssertEqual(sidebar.frame, sidebarFrame)
         XCTAssertFalse(app.buttons["workspaceDetail.back"].exists)
         attachScreenshot(app.screenshot(), named: "Unfolded Duo after back")
+        openMenu(app)
+        assertDuoIntentMenu(app)
+        attachScreenshot(app.screenshot(), named: "Unfolded Duo Intent menu")
+        app.buttons["intent.menu.close"].tap()
+        XCTAssertTrue(app.buttons["intent.menu.close"].disappears(timeout: Self.timeout))
+    }
+
+    @MainActor
+    private func assertDuoIntentMenu(_ app: XCUIApplication) {
+        XCTAssertFalse(app.buttons["intent.menu.appearance"].exists)
+        let expected: [(action: String, label: String)] = [
+            ("workspace", "New Workspace"),
+            ("assistant", "Assistant"),
+            ("workspaces", "Workspaces"),
+            ("pullRequests", "Pull Requests"),
+            ("connections", "Connections"),
+            ("settings", "Settings")
+        ]
+        var previousMinX: CGFloat?
+        for item in expected {
+            let tile = app.buttons["intent.menu.\(item.action)"]
+            XCTAssertTrue(tile.appears(timeout: Self.timeout))
+            XCTAssertEqual(tile.label, item.label)
+            if let previousMinX {
+                XCTAssertGreaterThan(tile.frame.minX, previousMinX)
+            }
+            previousMinX = tile.frame.minX
+        }
     }
 }

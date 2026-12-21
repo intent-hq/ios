@@ -56,8 +56,23 @@ struct WorkspaceActionLauncher: ViewModifier {
     private var isHosted: Bool { floatingLaunch != nil }
     private var controlAlignment: HorizontalAlignment { isHosted ? .leading : alignment }
     private var assistantTile: HomeActionTiles.AssistantTile {
-        guard coordinator.canUseAssistant else { return .hidden }
-        return isHosted ? .page : .chat
+        Self.assistantTile(canUseAssistant: coordinator.canUseAssistant, isHosted: isHosted, usesVerticalBar: usesVerticalBar)
+    }
+
+    static func assistantTile(
+        canUseAssistant: Bool,
+        isHosted: Bool,
+        usesVerticalBar: Bool
+    ) -> HomeActionTiles.AssistantTile {
+        guard canUseAssistant else { return .hidden }
+        return isHosted || usesVerticalBar ? .page : .chat
+    }
+
+    static func resolvedHiddenActions(
+        _ hiddenActions: Set<HomeActionTiles.Action>,
+        usesVerticalBar: Bool
+    ) -> Set<HomeActionTiles.Action> {
+        usesVerticalBar ? hiddenActions.union([.appearance]) : hiddenActions
     }
 
     private var createActionKey: String? { createAction.map { "\($0.identifier):\($0.isEnabled)" } }
@@ -146,7 +161,7 @@ struct WorkspaceActionLauncher: ViewModifier {
                     assistant: assistantTile,
                     showsWorkspaceList: onWorkspaces != nil,
                     showsPullRequests: onPullRequests != nil,
-                    hiddenActions: hiddenActions
+                    hiddenActions: Self.resolvedHiddenActions(hiddenActions, usesVerticalBar: usesVerticalBar)
                 )
                     .padding(.horizontal, AssistantLauncherLayout.current.tileExtraInset)
                     .visionActionMenuDepth()
@@ -213,6 +228,7 @@ struct WorkspaceCompactActionLauncher: ViewModifier {
     @Environment(\.workspaceUsesVerticalBar) private var usesVerticalBar
     @Environment(AppCoordinator.self) private var coordinator
     @Environment(BackendSession.self) private var session
+    @AppStorage("workspaceList.content") private var listContent: WorkspaceListContentKind = .workspaces
     @State private var showingCreateWorkspace = false
     @State private var showingConnections = false
 
@@ -221,6 +237,8 @@ struct WorkspaceCompactActionLauncher: ViewModifier {
             content
                 .modifier(WorkspaceActionLauncher(
                     isSearching: !showsWorkspaceDetail,
+                    onWorkspaces: { openList(.workspaces) },
+                    onPullRequests: { openList(.pullRequests) },
                     onCreateWorkspace: { showingCreateWorkspace = true },
                     onConnections: { showingConnections = true }
                 ))
@@ -238,6 +256,11 @@ struct WorkspaceCompactActionLauncher: ViewModifier {
         } else {
             content
         }
+    }
+
+    private func openList(_ kind: WorkspaceListContentKind) {
+        listContent = kind
+        coordinator.onBackToWorkspaceList()
     }
 }
 

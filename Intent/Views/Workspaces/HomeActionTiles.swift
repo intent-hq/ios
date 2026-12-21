@@ -3,9 +3,9 @@ import SwiftUI
 
 struct HomeActionTiles: View {
     enum Action: String, CaseIterable {
+        case workspace
         case assistant
         case workspaces
-        case workspace
         case pullRequests
         case connections
         case appearance
@@ -124,6 +124,22 @@ struct HomeActionTiles: View {
     }
 
     private var actions: [Action] {
+        Self.visibleActions(
+            allowsWorkspaceCreation: allowsWorkspaceCreation,
+            assistant: assistant,
+            showsWorkspaceList: showsWorkspaceList,
+            showsPullRequests: showsPullRequests,
+            hiddenActions: hiddenActions
+        )
+    }
+
+    static func visibleActions(
+        allowsWorkspaceCreation: Bool = true,
+        assistant: AssistantTile = .chat,
+        showsWorkspaceList: Bool = false,
+        showsPullRequests: Bool = false,
+        hiddenActions: Set<Action> = []
+    ) -> [Action] {
         Action.allCases.filter { action in
             (action != .workspace || allowsWorkspaceCreation) && (action != .assistant || assistant != .hidden)
                 && (action != .workspaces || showsWorkspaceList) && (action != .pullRequests || showsPullRequests)
@@ -205,11 +221,15 @@ struct HomeActionTiles: View {
     }
 
     private func title(_ action: Action) -> String {
+        Self.title(for: action, assistant: assistant, appearance: appearance)
+    }
+
+    static func title(for action: Action, assistant: AssistantTile, appearance: String = "System") -> String {
         switch action {
+        case .workspace: "New Workspace"
         case .assistant: assistant == .page ? "Assistant" : "Chat With\nAssistant"
         case .workspaces: "Workspaces"
         case .pullRequests: "Pull Requests"
-        case .workspace: "New\nWorkspace"
         case .connections: "Connections"
         case .appearance: "Appearance:\n\(appearance)"
         case .settings: "Settings"
