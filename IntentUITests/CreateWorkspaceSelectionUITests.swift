@@ -40,6 +40,77 @@ nonisolated final class CreateWorkspaceSelectionUITests: XCTestCase {
     }
 
     @MainActor
+    func testLocalOnlyProjectsAppearAndCreateWorkspaceWithoutGitHubInBothThemes() {
+        continueAfterFailure = false
+        for appearance in ["light", "dark"] {
+            verifyLocalProjectsWithoutGitHub(appearance: appearance)
+            verifyLocalProjectsAlongsideGitHub(appearance: appearance)
+        }
+    }
+
+    @MainActor
+    private func verifyLocalProjectsWithoutGitHub(appearance: String) {
+        let app = XCUIApplication.intent()
+        app.launchArguments = ["--demo-data", "--demo-local-repos", "--demo-github-disconnected", "-appThemePreference", appearance]
+        app.launch()
+        app.openWorkspaceCreation()
+        XCTAssertTrue(app.staticTexts["creation.repositoryTitle"].appears(timeout: Self.elementTimeout))
+        XCTAssertFalse(app.staticTexts["GitHub Is Not Connected"].exists)
+        let localNotes = app.buttons["creation.repository./Users/demo/Developer/local-notes"]
+        let sandbox = app.buttons["creation.repository./Users/demo/Developer/sandbox"]
+        XCTAssertTrue(localNotes.appears(timeout: Self.elementTimeout))
+        XCTAssertTrue(sandbox.appears(timeout: Self.elementTimeout))
+        attachEvidence(in: app, name: "local-projects-no-github-\(appearance)")
+
+        app.buttons["creation.repositorySearch.open"].tap()
+        let search = app.textFields["creation.repositorySearch.field"]
+        XCTAssertTrue(search.appears(timeout: Self.elementTimeout))
+        search.typeText("local")
+        XCTAssertTrue(localNotes.appears(timeout: Self.elementTimeout))
+        XCTAssertTrue(sandbox.disappears(timeout: Self.elementTimeout))
+        localNotes.tap()
+
+        verifyLocalBranchAndCreate(in: app, appearance: appearance)
+        app.terminate()
+    }
+
+    @MainActor
+    private func verifyLocalBranchAndCreate(in app: XCUIApplication, appearance: String) {
+        checkBranchStep(in: app, repository: "/Users/demo/Developer/local-notes")
+        let offlineBranch = app.buttons["creation.branch.experiment/offline"]
+        XCTAssertTrue(offlineBranch.appears(timeout: Self.elementTimeout))
+        offlineBranch.tap()
+        attachEvidence(in: app, name: "local-project-branches-\(appearance)")
+        app.buttons["Next"].tap()
+
+        let source = app.buttons["creation.sourceCard"]
+        XCTAssertTrue(source.appears(timeout: Self.elementTimeout))
+        XCTAssertEqual(source.label, "Source. Repository: /Users/demo/Developer/local-notes. Branch: experiment/offline")
+        let create = app.buttons["creation.create"]
+        XCTAssertTrue(create.appears(timeout: Self.elementTimeout))
+        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: create)
+        XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: Self.elementTimeout), .completed)
+        create.tap()
+        XCTAssertTrue(source.disappears(timeout: Self.elementTimeout))
+        XCTAssertFalse(app.alerts["Error"].exists)
+    }
+
+    @MainActor
+    private func verifyLocalProjectsAlongsideGitHub(appearance: String) {
+        let app = XCUIApplication.intent()
+        app.launchArguments = ["--demo-data", "--demo-local-repos", "-appThemePreference", appearance]
+        app.launch()
+        app.openWorkspaceCreation()
+        let localNotes = app.buttons["creation.repository./Users/demo/Developer/local-notes"]
+        let githubRepo = app.buttons["creation.repository.nova-labs/console"]
+        XCTAssertTrue(localNotes.appears(timeout: Self.elementTimeout))
+        XCTAssertTrue(githubRepo.appears(timeout: Self.elementTimeout))
+        XCTAssertLessThan(localNotes.frame.minY, githubRepo.frame.minY)
+        attachEvidence(in: app, name: "local-projects-with-github-\(appearance)")
+        app.terminate()
+    }
+
+    @MainActor
     private func selectRepositoryThroughSearch(in app: XCUIApplication, previous: XCUIElement) {
         let search = app.textFields["creation.repositorySearch.field"]
         XCTAssertFalse(search.exists)

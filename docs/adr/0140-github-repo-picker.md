@@ -20,19 +20,21 @@ with no GitHub round-trip. The first page of the user's GitHub repos blends in
 below. Both are prefix-filtered on the client by the typed text. Deduplicated,
 debounced global search results follow.
 
-### 2. Without GitHub, show desktop setup guidance; recents are gated too
+### 2. Without GitHub, keep existing local projects pickable; show setup guidance only when empty
 
-Applies to: `GitHubRepoPickerView.content`, `GitHubRepoPickerView.notConnectedPlaceholder`
+Applies to: `GitHubRepoPickerView.content`, `GitHubRepoPickerView.notConnectedPlaceholder`, `GitHubRepoPickerView.scheduleSearch(for:)`
 
-When GitHub is not connected (`github.authStatus.isConfigured == false`), the
-screen shows desktop-setup guidance for existing repos. The new-repository
-action remains available. Recents are deliberately auth-gated at render time
-too: picking a repo needs GitHub for branch listing and workspace creation
-either way.
+When GitHub is not connected (`github.authStatus.isConfigured == false`),
+existing local repositories from `repo.list` still render under Recent and
+remain searchable locally, because local repositories list branches via
+`git.getBranches` and create workspaces from `repositoryPath` without GitHub.
+Remote `github.repos.search` calls are skipped while GitHub is not connected.
 
-The GitHub connect flow runs on the desktop seat and is not available on iOS.
-This follows the same pattern as the "no providers signed in" placeholder
-(ADR-0139).
+When GitHub is not connected and no recent repositories are available, the
+screen shows desktop-setup guidance while keeping the new-repository action
+available. The GitHub connect flow runs on the desktop seat and is not
+available on iOS. This follows the same pattern as the "no providers signed in"
+placeholder (ADR-0139).
 
 ### 3. The store is shared; search state is per picker
 

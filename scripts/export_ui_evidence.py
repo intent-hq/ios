@@ -244,6 +244,11 @@ CAPTURES = {
             "repository-picker", "repository-search-opened", "repository-search-results",
             "repository-branches", "repository-selected", "repository-remote-selected",
         ),
+        "testLocalOnlyProjectsAppearAndCreateWorkspaceWithoutGitHubInBothThemes": tuple(
+            f"{capture}-{appearance}"
+            for appearance in ("light", "dark")
+            for capture in ("local-projects-no-github", "local-project-branches", "local-projects-with-github")
+        ),
     },
     "WorkspaceChangesUITests": {
         "testCommitFilenamesStayPinnedWhileScrollingInBothThemes": (

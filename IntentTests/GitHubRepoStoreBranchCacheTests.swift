@@ -398,4 +398,78 @@ extension GitHubRepoStoreTests {
         store.warmRepoCache(owner: "o", repo: "r")
         try await waitFor("second warm") { fake.paramsForMethod("repo.warmCache").count == 2 }
     }
+
+    // MARK: - Local repositories (git.getBranches)
+
+    @Test func pickerLoadsAndCachesLocalRepoBranchesWithoutGitHubCalls() async {
+        let fake = FakeConnectionManager()
+        let store = GitHubRepoStore(connectionManager: fake)
+        let localRepo = GitHubRepo(owner: "", name: "local-notes", localPath: "/Users/sam/Developer/local-notes")
+        fake.responseMap["git.getBranches"] = [
+            "branches": ["main", "experiment"],
+            "remoteBranches": [String](),
+            "currentBranch": "main",
+            "defaultBranch": "main"
+        ]
+
+        await store.loadPickerBranches(for: localRepo)
+        #expect(store.branchState(for: localRepo).listing == GitHubBranchListing(branches: ["main", "experiment"], defaultBranch: "main"))
+        #expect(!fake.didCallMethod("repo.warmCache"))
+        #expect(!fake.didCallMethod("github.branches.list"))
+        #expect(!fake.didCallMethod("github.branches.listCached"))
+
+        let calls = fake.paramsForMethod("git.getBranches")
+        #expect(calls.count == 1)
+        #expect(calls[0]["repoPath"] as? String == "/Users/sam/Developer/local-notes")
+        #expect(calls[0]["includeRemote"] as? Bool == false)
+
+        fake.responseMap["git.getBranches"] = [
+            "branches": ["main", "experiment", "fresh"],
+            "currentBranch": "main",
+            "defaultBranch": "main"
+        ]
+        await store.loadPickerBranches(for: localRepo)
+        #expect(fake.paramsForMethod("git.getBranches").count == 1)
+
+        await store.loadPickerBranches(for: localRepo, now: Date().addingTimeInterval(61))
+        #expect(store.cachedBranchListing(for: localRepo)?.branches == ["main", "experiment", "fresh"])
+    }
+
+    @Test func localBranchesPreferCurrentBranchWhenDefaultIsAbsentFromLocalBranches() async throws {
+        let fake = FakeConnectionManager()
+        let store = GitHubRepoStore(connectionManager: fake)
+        fake.responseMap["git.getBranches"] = [
+            "branches": ["develop", "wip"],
+            "currentBranch": "develop",
+            "defaultBranch": "main"
+        ]
+
+        let listing = try await store.loadLocalBranchListing(path: "/Users/sam/Developer/custom-default")
+        #expect(listing == GitHubBranchListing(branches: ["develop", "wip"], defaultBranch: "develop"))
+    }
+
+    @Test func localBranchLoadFailurePublishesErrorAndClearsOnRetry() async throws {
+        let fake = FakeConnectionManager()
+        let store = GitHubRepoStore(connectionManager: fake)
+        let localRepo = GitHubRepo(owner: "", name: "missing", localPath: "/Users/sam/Developer/missing")
+        fake.errorMap["git.getBranches"] = NSError(
+            domain: "t",
+            code: -32_602,
+            userInfo: [NSLocalizedDescriptionKey: "Repository path does not exist: /Users/sam/Developer/missing"]
+        )
+
+        await #expect(throws: (any Error).self) {
+            try await store.loadLocalBranchListing(path: "/Users/sam/Developer/missing")
+        }
+        #expect(store.branchState(for: localRepo).error == "Repository path does not exist: /Users/sam/Developer/missing")
+
+        fake.errorMap["git.getBranches"] = nil
+        fake.responseMap["git.getBranches"] = [
+            "branches": ["main"],
+            "currentBranch": "main",
+            "defaultBranch": "main"
+        ]
+        let listing = try await store.loadLocalBranchListing(path: "/Users/sam/Developer/missing")
+        #expect(store.branchState(for: localRepo) == GitHubBranchLoadState(listing: listing))
+    }
 }

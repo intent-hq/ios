@@ -231,7 +231,7 @@ struct WorkspaceCreationProposalView: View {
     private var repositoryOptions: [String] {
         var seen = Set<String>()
         let proposed = [proposedRepository, edits.githubRepository].compactMap { $0 }
-        let known = (githubStore.recentRepos + githubStore.ownRepos).map(\.fullName)
+        let known = (githubStore.recentRepos + githubStore.ownRepos).compactMap(\.githubFullName)
         return Array((proposed + known).filter { !$0.isEmpty && seen.insert($0).inserted }.prefix(Layout.maximumRepositoryOptions))
     }
 

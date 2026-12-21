@@ -13,15 +13,12 @@ enum GitHubRepoSuggestions {
     static func prefixFiltered(_ repos: [GitHubRepo], query: String) -> [GitHubRepo] {
         let queryPrefix = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !queryPrefix.isEmpty else { return repos }
-        return repos.filter { repo in
-            repo.fullName.lowercased().hasPrefix(queryPrefix)
-                || repo.name.lowercased().hasPrefix(queryPrefix)
-        }
+        return repos.filter { $0.matches(queryPrefix: queryPrefix) }
     }
 
     private static func deduped(_ repos: [GitHubRepo], seen: inout Set<String>) -> [GitHubRepo] {
         var deduped: [GitHubRepo] = []
-        for repo in repos where seen.insert(repo.id.lowercased()).inserted {
+        for repo in repos where seen.insert(repo.dedupeKey).inserted {
             deduped.append(repo)
         }
         return deduped
