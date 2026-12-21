@@ -153,7 +153,6 @@ private extension ConversationTranscriptView {
         let containerHeight: CGFloat
     }
 
-    // swiftlint:disable:next function_body_length
     private func transcriptScrollBase(proxy: ScrollViewProxy, dividerAnchorId: String?) -> some View {
         ScrollView {
             LazyVStack(spacing: transcriptRowSpacing) {

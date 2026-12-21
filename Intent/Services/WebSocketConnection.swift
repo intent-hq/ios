@@ -200,7 +200,6 @@ actor WebSocketConnection {
         }
     }
 
-    // swiftlint:disable:next function_body_length
     nonisolated static func connect(
         host: String,
         port: Int,
