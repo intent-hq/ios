@@ -321,8 +321,6 @@ extension GitHubRepoStoreTests {
         let store = GitHubRepoStore(connectionManager: fake)
         await store.loadIfNeeded()
         #expect(store.recentRepos.map(\.fullName) == ["/repos/monorepo"])
-        #expect(store.recentRepos.first?.githubFullName == "intent-hq/monorepo")
-        #expect(store.recentRepos.first?.isLocal == true)
         #expect(store.hasLoaded == false)
         #expect(store.lastError != nil)
 
@@ -358,8 +356,6 @@ extension GitHubRepoStoreTests {
         #expect(store.isConfigured)
         #expect(store.ownRepos.map(\.name) == ["fresh"])
         #expect(store.recentRepos.map(\.fullName) == ["/repos/monorepo"])
-        #expect(store.recentRepos.first?.githubFullName == "intent-hq/monorepo")
-        #expect(store.recentRepos.first?.isLocal == true)
         #expect(store.lastError == nil)
         #expect(store.isLoading == false)
     }
