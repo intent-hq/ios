@@ -296,11 +296,7 @@ extension HomeActionMenuUITests {
         XCTAssertTrue(waitUntilHittable(file))
         XCTAssertGreaterThan(launcher.frame.minX, file.frame.maxX)
         attachScreenshot(app.screenshot(), named: "Folded Duo Changes launcher rail")
-        openMenu(app)
-        assertDuoIntentMenu(app)
-        attachScreenshot(app.screenshot(), named: "Folded Duo Intent menu")
-        app.buttons["intent.menu.close"].tap()
-        XCTAssertTrue(app.buttons["intent.menu.close"].disappears(timeout: Self.timeout))
+        verifyDuoIntentMenu(in: app, screenshotNamed: "Folded Duo Intent menu")
         app.buttons["Agents"].firstMatch.tap()
         let agent = app.buttons["workspace.agent.demo-agent-implementor"]
         XCTAssertTrue(waitUntilHittable(agent))
@@ -369,15 +365,12 @@ extension HomeActionMenuUITests {
         XCTAssertEqual(sidebar.frame, sidebarFrame)
         XCTAssertFalse(app.buttons["workspaceDetail.back"].exists)
         attachScreenshot(app.screenshot(), named: "Unfolded Duo after back")
-        openMenu(app)
-        assertDuoIntentMenu(app)
-        attachScreenshot(app.screenshot(), named: "Unfolded Duo Intent menu")
-        app.buttons["intent.menu.close"].tap()
-        XCTAssertTrue(app.buttons["intent.menu.close"].disappears(timeout: Self.timeout))
+        verifyDuoIntentMenu(in: app, screenshotNamed: "Unfolded Duo Intent menu")
     }
 
     @MainActor
-    private func assertDuoIntentMenu(_ app: XCUIApplication) {
+    private func verifyDuoIntentMenu(in app: XCUIApplication, screenshotNamed name: String) {
+        openMenu(app)
         XCTAssertFalse(app.buttons["intent.menu.appearance"].exists)
         let expected: [(action: String, label: String)] = [
             ("workspace", "New Workspace"),
@@ -397,5 +390,8 @@ extension HomeActionMenuUITests {
             }
             previousMinX = tile.frame.minX
         }
+        attachScreenshot(app.screenshot(), named: name)
+        app.buttons["intent.menu.close"].tap()
+        XCTAssertTrue(app.buttons["intent.menu.close"].disappears(timeout: Self.timeout))
     }
 }
