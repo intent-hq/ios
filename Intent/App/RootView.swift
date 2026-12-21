@@ -121,7 +121,6 @@ struct RootView: View {
                 isSearching: isSearchingWorkspaces,
                 alignment: .trailing,
                 avoidsConversationInput: !conversationIsPopping,
-                hostsVerticalBarButton: false,
                 onCreateWorkspace: createWorkspace
             ) {
                 workspacePresentation.setPresenting(.connections, true)
@@ -390,7 +389,7 @@ private extension RootView {
                 .toolbar(removing: .sidebarToggle)
             } detail: {
                 detailContent
-                    .modifier(WorkspaceActionLauncherToolbar(isEnabled: !isSearchingWorkspaces))
+                    .environment(\.workspaceVerticalBarLauncherEnabled, !isSearchingWorkspaces)
                     .toolbar(removing: .sidebarToggle)
             }
             .navigationSplitViewStyle(.balanced)

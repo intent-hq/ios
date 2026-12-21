@@ -18,6 +18,7 @@ struct ConversationNoteSheet: View {
                     )
                 }
         }
+        .environment(\.workspaceVerticalBarLauncherEnabled, false)
     }
 
     private func noteDetail(noteId: String, workspaceId: String, noteTitle: String) -> some View {
