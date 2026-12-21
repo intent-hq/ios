@@ -25,6 +25,7 @@ import Observation
     @ObservationIgnored private var workspaceId: String?
     @ObservationIgnored private var revision = 0
     @ObservationIgnored private var registration = 0
+    @ObservationIgnored private var activeObservers: Set<UUID> = []
     @ObservationIgnored private var subscriptionId: String?
     @ObservationIgnored private var eventHandlerId: UUID?
     @ObservationIgnored let eventRefreshes = CoalescedRead()
@@ -44,7 +45,7 @@ import Observation
                 Task { @MainActor [weak self] in
                     guard let self, isObserving, let workspaceId else { return }
                     subscriptionId = nil
-                    await startObserving(workspaceId: workspaceId)
+                    await subscribeAndRefresh(workspaceId: workspaceId, cancellingConsumer: nil)
                 }
             }
             .store(in: &cancellables)
@@ -183,7 +184,14 @@ import Observation
         self.workspaceId = workspaceId
     }
 
+    func stopObserving(consumer: UUID, preservingSnapshot: Bool = false) {
+        activeObservers.remove(consumer)
+        guard activeObservers.isEmpty else { return }
+        stopObserving(preservingSnapshot: preservingSnapshot)
+    }
+
     func stopObserving(preservingSnapshot: Bool = false) {
+        activeObservers.removeAll()
         registration &+= 1
         revision &+= 1
         eventRefreshes.cancel()
@@ -213,9 +221,19 @@ import Observation
 }
 
 extension WorkspaceChangesStore {
-    func startObserving(workspaceId: String) async {
+    func startObserving(workspaceId: String, consumer: UUID = UUID()) async {
         guard !Task.isCancelled else { return }
         bind(workspaceId)
+        let wasObserving = isObserving
+        activeObservers.insert(consumer)
+        if wasObserving {
+            if !hasLoaded, !isLoading { await refresh(workspaceId: workspaceId) }
+            return
+        }
+        await subscribeAndRefresh(workspaceId: workspaceId, cancellingConsumer: consumer)
+    }
+
+    private func subscribeAndRefresh(workspaceId: String, cancellingConsumer: UUID?) async {
         registration &+= 1
         revision &+= 1
         let currentRegistration = registration
@@ -234,11 +252,13 @@ extension WorkspaceChangesStore {
         await subscribe(workspaceId: workspaceId, registration: currentRegistration)
         guard registration == currentRegistration, isObserving else { return }
         guard !Task.isCancelled else {
-            stopObserving()
+            if let cancellingConsumer { stopObserving(consumer: cancellingConsumer) }
             return
         }
         await refresh(workspaceId: workspaceId)
-        if Task.isCancelled, registration == currentRegistration { stopObserving() }
+        if Task.isCancelled, registration == currentRegistration, let cancellingConsumer {
+            stopObserving(consumer: cancellingConsumer)
+        }
     }
 
     private func subscribe(workspaceId: String, registration currentRegistration: Int) async {

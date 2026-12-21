@@ -382,6 +382,7 @@ extension IPadShellView {
     }
 
     private func collapseSidebar() {
+        guard showsNavigationRail || navigation.usesSidebarOverlay else { return }
         guard showsNavigationRail || !showsWorkspaceList || navigation.section != .workspaces else { return }
         coordinator.iPadNavigation.collapseSidebar()
     }

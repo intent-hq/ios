@@ -132,6 +132,39 @@ extension AppCoordinatorTests {
         }
     }
 
+    @Test @MainActor func onSelectNoteWithoutSelectedWorkspaceSetsWorkspaceAndSupportsBack() {
+        let wsId = "test-coord-note-no-ws-\(UUID().uuidString)"
+        defer { cleanupLastScreen() }
+
+        let coordinator = AppCoordinator(persistence: persistence)
+        coordinator.currentScreen = .workspaceList
+        coordinator.onSelectNote("note-from-assistant", workspaceId: wsId, noteTitle: "Linked Note")
+
+        #expect(coordinator.selectedWorkspaceId == wsId)
+        coordinator.onBackFromNote()
+        guard case .workspaceDetail(workspaceId: wsId) = coordinator.currentScreen else {
+            Issue.record("Expected .workspaceDetail(\(wsId)), got \(coordinator.currentScreen)")
+            return
+        }
+    }
+
+    @Test @MainActor func backActionsFallBackToWorkspaceListWhenSelectionIsNil() {
+        let coordinator = AppCoordinator(persistence: persistence)
+        coordinator.currentScreen = .noteDetail(noteId: "n1", workspaceId: Workspace.chiefWorkspaceId, noteTitle: "Note")
+        coordinator.onBackFromNote()
+        guard case .workspaceList = coordinator.currentScreen else {
+            Issue.record("Expected .workspaceList when selectedWorkspaceId is nil, got \(coordinator.currentScreen)")
+            return
+        }
+
+        coordinator.currentScreen = .agentConversation(agentId: "a1", workspaceId: "ws-1", agentName: "Agent")
+        coordinator.onBackToWorkspaceDetail()
+        guard case .workspaceList = coordinator.currentScreen else {
+            Issue.record("Expected .workspaceList from onBackToWorkspaceDetail when selection is nil, got \(coordinator.currentScreen)")
+            return
+        }
+    }
+
     // MARK: - iPad back button after agent auto-restore regression tests
 
     @Test @MainActor func shouldRepushConversation_falseWhenUserNavigatedBack() {

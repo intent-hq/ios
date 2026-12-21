@@ -2,6 +2,7 @@ import SwiftUI
 
 struct AssistantView: View {
     let session: BackendSession
+    var onClose: (() -> Void)?
     @Environment(AppCoordinator.self) private var coordinator
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.conversationPresentation) private var presentation
@@ -53,6 +54,7 @@ struct AssistantView: View {
             }
             .modifier(IPadNavigationVisibility(isEnabled: presentation == .iPad))
         }
+        .environment(\.closeAssistantSheet, onClose)
         .accessibilityAction(.escape) {
             coordinator.selectedSection = .workspaces
         }
@@ -107,6 +109,13 @@ struct AssistantView: View {
     }
 
     @ToolbarContentBuilder private var assistantToolbar: some ToolbarContent {
+        if let onClose {
+            ToolbarItem(placement: .topBarLeading) {
+                IntentIconButton(icon: .close, label: "Close Assistant", action: onClose)
+                    .accessibilityIdentifier("assistant.close")
+            }
+            .intentToolbarSurface()
+        }
         ToolbarItem(placement: .topBarTrailing) {
             newConversationButton
                 .accessibilityIdentifier("assistant.newConversation")

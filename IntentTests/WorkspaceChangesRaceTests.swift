@@ -197,4 +197,29 @@ extension WorkspaceChangesStoreTests {
         #expect(first.commits.isEmpty)
         second.stopObserving()
     }
+
+    @Test func overlappingObserverHandoffDoesNotCancelActiveLoadOrClearSnapshot() async throws {
+        let fake = makeFake()
+        fake.pendingMethods.insert("events.subscribe")
+        fake.responseMap["file-tracking.loadCommits"] = WorkspaceChangesFixture.page(["handoff-commit"])
+        let store = WorkspaceChangesStore(connectionManager: fake)
+        let outgoing = UUID()
+        let incoming = UUID()
+
+        let outgoingTask = Task { await store.startObserving(workspaceId: "workspace-1", consumer: outgoing) }
+        try await fake.waitForPendingRequests("events.subscribe")
+
+        let incomingTask = Task { await store.startObserving(workspaceId: "workspace-1", consumer: incoming) }
+        await Task.yield()
+        store.stopObserving(consumer: outgoing)
+        fake.resolvePending("events.subscribe", with: ["subscriptionId": "handoff-sub"])
+        await outgoingTask.value
+        await incomingTask.value
+
+        #expect(store.hasLoaded)
+        #expect(store.commits.map(\.hash) == ["handoff-commit"])
+        #expect(fake.eventHandlerCount == 1)
+        store.stopObserving(consumer: incoming)
+        #expect(fake.eventHandlerCount == 0)
+    }
 }
