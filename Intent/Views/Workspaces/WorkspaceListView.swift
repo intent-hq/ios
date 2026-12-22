@@ -69,9 +69,9 @@ struct WorkspaceListView: View {
             isSearching: isSearching,
             hiddenActions: indexHiddenActions,
             createAction: indexCreateAction,
-            onWorkspaces: usesIndexMenus || content != .workspaces ? { show(.workspaces) } : nil,
+            onWorkspaces: usesIndexMenus || usesVerticalBar || content != .workspaces ? { show(.workspaces) } : nil,
             onAssistant: usesIndexMenus ? { show(.assistant) } : nil,
-            onPullRequests: usesIndexMenus || content != .pullRequests ? { show(.pullRequests) } : nil,
+            onPullRequests: usesIndexMenus || usesVerticalBar || content != .pullRequests ? { show(.pullRequests) } : nil,
             onCreateWorkspace: createWorkspace
         ) {
             presentation.setPresenting(.connections, true)
