@@ -163,6 +163,33 @@ extension AppCoordinatorTests {
             Issue.record("Expected .workspaceList from onBackToWorkspaceDetail when selection is nil, got \(coordinator.currentScreen)")
             return
         }
+
+        coordinator.usesIPadShell = true
+        coordinator.iPadNavigation.updateLayout(usesOverlay: false, usesCompactNavigation: false, showsWorkspaceList: true)
+        coordinator.iPadNavigation.selectSection(.workspaces)
+        coordinator.currentScreen = .noteDetail(noteId: "n2", workspaceId: "ws-2", noteTitle: "Shell Note")
+        coordinator.onBackFromNote()
+        guard case .workspaceList = coordinator.currentScreen else {
+            Issue.record("Expected .workspaceList from iPad split onBackFromNote when selection is nil, got \(coordinator.currentScreen)")
+            return
+        }
+
+        coordinator.currentScreen = .agentConversation(agentId: "a2", workspaceId: "ws-2", agentName: "Shell Agent")
+        coordinator.onBackToWorkspaceDetail()
+        guard case .workspaceList = coordinator.currentScreen else {
+            Issue.record("Expected .workspaceList from iPad split onBackToWorkspaceDetail when selection is nil, got \(coordinator.currentScreen)")
+            return
+        }
+
+        coordinator.iPadNavigation.updateLayout(usesOverlay: true, usesCompactNavigation: false, showsWorkspaceList: true)
+        coordinator.iPadNavigation.collapseSidebar()
+        coordinator.currentScreen = .noteDetail(noteId: "n3", workspaceId: Workspace.chiefWorkspaceId, noteTitle: "Chief Note")
+        coordinator.onBackFromNote()
+        guard case .workspaceList = coordinator.currentScreen else {
+            Issue.record("Expected .workspaceList from iPad overlay onBackFromNote when selection is nil, got \(coordinator.currentScreen)")
+            return
+        }
+        #expect(coordinator.iPadNavigation.isSidebarVisible)
     }
 
     // MARK: - iPad back button after agent auto-restore regression tests

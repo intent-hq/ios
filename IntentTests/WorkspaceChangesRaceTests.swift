@@ -211,14 +211,56 @@ extension WorkspaceChangesStoreTests {
 
         let incomingTask = Task { await store.startObserving(workspaceId: "workspace-1", consumer: incoming) }
         await Task.yield()
+        outgoingTask.cancel()
         store.stopObserving(consumer: outgoing)
-        fake.resolvePending("events.subscribe", with: ["subscriptionId": "handoff-sub"])
         await outgoingTask.value
+        fake.resolvePending("events.subscribe", with: ["subscriptionId": "handoff-sub"])
         await incomingTask.value
 
         #expect(store.hasLoaded)
+        #expect(!store.isLoading)
         #expect(store.commits.map(\.hash) == ["handoff-commit"])
         #expect(fake.eventHandlerCount == 1)
+
+        fake.responseMap["file-tracking.loadCommits"] = WorkspaceChangesFixture.page(["live-after-subscribe-handoff"])
+        deliverChange(fake, subscriptionId: "handoff-sub")
+        try await waitUntil("live event refresh after subscribe handoff") {
+            store.commits.first?.hash == "live-after-subscribe-handoff"
+        }
+        store.stopObserving(consumer: incoming)
+        #expect(fake.eventHandlerCount == 0)
+    }
+
+    @Test func overlappingObserverHandoffCancellingOutgoingDuringCommitLoadCompletesAndStaysLive() async throws {
+        let fake = makeFake()
+        fake.responseMap["events.subscribe"] = ["subscriptionId": "commit-handoff-sub"]
+        fake.pendingMethods.insert("file-tracking.loadCommits")
+        let store = WorkspaceChangesStore(connectionManager: fake)
+        let outgoing = UUID()
+        let incoming = UUID()
+
+        let outgoingTask = Task { await store.startObserving(workspaceId: "workspace-1", consumer: outgoing) }
+        try await fake.waitForPendingRequests("file-tracking.loadCommits")
+
+        let incomingTask = Task { await store.startObserving(workspaceId: "workspace-1", consumer: incoming) }
+        await Task.yield()
+        outgoingTask.cancel()
+        store.stopObserving(consumer: outgoing)
+        await outgoingTask.value
+        fake.pendingMethods.remove("file-tracking.loadCommits")
+        fake.resolvePending("file-tracking.loadCommits", with: WorkspaceChangesFixture.page(["handoff-commit"]))
+        await incomingTask.value
+
+        #expect(store.hasLoaded)
+        #expect(!store.isLoading)
+        #expect(store.commits.map(\.hash) == ["handoff-commit"])
+        #expect(fake.eventHandlerCount == 1)
+
+        fake.responseMap["file-tracking.loadCommits"] = WorkspaceChangesFixture.page(["live-after-commit-handoff"])
+        deliverChange(fake, subscriptionId: "commit-handoff-sub")
+        try await waitUntil("live event refresh after commit load handoff") {
+            store.commits.first?.hash == "live-after-commit-handoff"
+        }
         store.stopObserving(consumer: incoming)
         #expect(fake.eventHandlerCount == 0)
     }

@@ -167,6 +167,9 @@ extension AppCoordinator {
 
     func onBackToWorkspaceList() {
         if usesIPadShell {
+            if selectedWorkspaceId == nil {
+                currentScreen = .workspaceList
+            }
             onSelectIPadSection(.workspaces)
             return
         }
