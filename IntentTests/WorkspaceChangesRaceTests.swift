@@ -197,4 +197,98 @@ extension WorkspaceChangesStoreTests {
         #expect(first.commits.isEmpty)
         second.stopObserving()
     }
+
+    @Test func overlappingObserverHandoffDoesNotCancelActiveLoadOrClearSnapshot() async throws {
+        let fake = makeFake()
+        fake.pendingMethods.insert("events.subscribe")
+        fake.responseMap["file-tracking.loadCommits"] = WorkspaceChangesFixture.page(["handoff-commit"])
+        let store = WorkspaceChangesStore(connectionManager: fake)
+        let outgoing = UUID()
+        let incoming = UUID()
+
+        let outgoingTask = Task { await store.startObserving(workspaceId: "workspace-1", consumer: outgoing) }
+        try await fake.waitForPendingRequests("events.subscribe")
+
+        let incomingTask = Task { await store.startObserving(workspaceId: "workspace-1", consumer: incoming) }
+        await Task.yield()
+        outgoingTask.cancel()
+        store.stopObserving(consumer: outgoing)
+        await outgoingTask.value
+        fake.resolvePending("events.subscribe", with: ["subscriptionId": "handoff-sub"])
+        await incomingTask.value
+
+        #expect(store.hasLoaded)
+        #expect(!store.isLoading)
+        #expect(store.commits.map(\.hash) == ["handoff-commit"])
+        #expect(fake.eventHandlerCount == 1)
+
+        fake.responseMap["file-tracking.loadCommits"] = WorkspaceChangesFixture.page(["live-after-subscribe-handoff"])
+        deliverChange(fake, subscriptionId: "handoff-sub")
+        try await waitUntil("live event refresh after subscribe handoff") {
+            store.commits.first?.hash == "live-after-subscribe-handoff"
+        }
+        store.stopObserving(consumer: incoming)
+        #expect(fake.eventHandlerCount == 0)
+    }
+
+    @Test func overlappingObserverHandoffCancellingOutgoingDuringCommitLoadCompletesAndStaysLive() async throws {
+        let fake = makeFake()
+        fake.responseMap["events.subscribe"] = ["subscriptionId": "commit-handoff-sub"]
+        fake.pendingMethods.insert("file-tracking.loadCommits")
+        let store = WorkspaceChangesStore(connectionManager: fake)
+        let outgoing = UUID()
+        let incoming = UUID()
+
+        let outgoingTask = Task { await store.startObserving(workspaceId: "workspace-1", consumer: outgoing) }
+        try await fake.waitForPendingRequests("file-tracking.loadCommits")
+
+        let incomingTask = Task { await store.startObserving(workspaceId: "workspace-1", consumer: incoming) }
+        await Task.yield()
+        outgoingTask.cancel()
+        store.stopObserving(consumer: outgoing)
+        await outgoingTask.value
+        fake.pendingMethods.remove("file-tracking.loadCommits")
+        fake.resolvePending("file-tracking.loadCommits", with: WorkspaceChangesFixture.page(["handoff-commit"]))
+        await incomingTask.value
+
+        #expect(store.hasLoaded)
+        #expect(!store.isLoading)
+        #expect(store.commits.map(\.hash) == ["handoff-commit"])
+        #expect(fake.eventHandlerCount == 1)
+
+        fake.responseMap["file-tracking.loadCommits"] = WorkspaceChangesFixture.page(["live-after-commit-handoff"])
+        deliverChange(fake, subscriptionId: "commit-handoff-sub")
+        try await waitUntil("live event refresh after commit load handoff") {
+            store.commits.first?.hash == "live-after-commit-handoff"
+        }
+        store.stopObserving(consumer: incoming)
+        #expect(fake.eventHandlerCount == 0)
+    }
+
+    @Test func cancellingObserverAfterPreservingStopKeepsSnapshotAndSelectedRoot() async throws {
+        let fake = makeRootsFake()
+        fake.responseMap["git.commits"] = WorkspaceChangesFixture.secondaryPage(["root-a-commit"])
+        let store = WorkspaceChangesStore(connectionManager: fake)
+        let firstConsumer = UUID()
+        await store.startObserving(workspaceId: "workspace-1", consumer: firstConsumer)
+        await store.selectRoot(id: "root-a")
+        #expect(store.selectedRootId == "root-a")
+        #expect(store.commits.map(\.hash) == ["root-a-commit"])
+
+        store.stopObserving(consumer: firstConsumer, preservingSnapshot: true)
+        fake.pendingMethods.insert("git.commits")
+        let secondConsumer = UUID()
+        let reloadTask = Task { await store.startObserving(workspaceId: "workspace-1", consumer: secondConsumer) }
+        try await fake.waitForPendingRequests("git.commits")
+
+        store.stopObserving(consumer: secondConsumer, preservingSnapshot: true)
+        reloadTask.cancel()
+        await reloadTask.value
+        fake.resolvePending("git.commits", with: WorkspaceChangesFixture.secondaryPage(["stale-after-stop"]))
+
+        #expect(store.selectedRootId == "root-a")
+        #expect(store.commits.map(\.hash) == ["root-a-commit"])
+        #expect(store.hasLoaded)
+        #expect(fake.eventHandlerCount == 0)
+    }
 }

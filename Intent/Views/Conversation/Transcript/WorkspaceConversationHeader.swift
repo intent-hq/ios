@@ -123,6 +123,7 @@ struct AssistantConversationHeader<Actions: View>: View {
     let onNewConversation: () -> Void
     @ViewBuilder let actions: () -> Actions
     @Environment(\.conversationPresentation) private var presentation
+    @Environment(\.closeAssistantSheet) private var closeAssistantSheet
 
     var body: some View {
         WorkspaceNavigationHeader(
@@ -136,9 +137,21 @@ struct AssistantConversationHeader<Actions: View>: View {
             bottomPadding: bottomPadding,
             showsTitle: presentation != .iPad || title != "Assistant",
             usesConversationLayout: true,
-            onBack: presentation == .iPad ? nil : onNewConversation,
-            actions: actions
-        )
+            onBack: presentation == .iPad ? nil : onNewConversation
+        ) {
+            HStack(spacing: 0) {
+                actions()
+                if presentation != .iPad, let closeAssistantSheet {
+                    IntentIconButton(
+                        icon: .close,
+                        label: "Close Assistant",
+                        showsBackground: false,
+                        action: closeAssistantSheet
+                    )
+                    .accessibilityIdentifier("assistant.close")
+                }
+            }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("assistant.header")
     }
@@ -424,4 +437,5 @@ struct DuoContextualRailPreference: PreferenceKey {
 
 extension EnvironmentValues {
     @Entry var usesDuoContextualRail = false
+    @Entry var closeAssistantSheet: (() -> Void)?
 }

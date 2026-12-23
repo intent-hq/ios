@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 import Observation
+import Synchronization
 
 @MainActor
 @Observable final class WorkspaceChangesStore {
@@ -20,11 +21,24 @@ import Observation
     var selectedRoot: WorkspaceGitRoot? { roots.first { $0.id == selectedRootId } }
     var hasMoreCommits: Bool { nextToken != nil }
 
+    nonisolated private struct ObservationWaiter: Sendable {
+        let consumer: UUID
+        let continuation: CheckedContinuation<Void, Never>
+    }
+
+    nonisolated private struct ObservationState: Sendable {
+        var consumers: Set<UUID> = []
+        var task: Task<Void, Never>?
+        var taskToken = 0
+        var waiters: [UUID: ObservationWaiter] = [:]
+    }
+
     private var nextToken: String?
     @ObservationIgnored private var boundarySha: String?
     @ObservationIgnored private var workspaceId: String?
     @ObservationIgnored private var revision = 0
     @ObservationIgnored private var registration = 0
+    @ObservationIgnored nonisolated private let observationState = Mutex(ObservationState())
     @ObservationIgnored private var subscriptionId: String?
     @ObservationIgnored private var eventHandlerId: UUID?
     @ObservationIgnored let eventRefreshes = CoalescedRead()
@@ -44,13 +58,22 @@ import Observation
                 Task { @MainActor [weak self] in
                     guard let self, isObserving, let workspaceId else { return }
                     subscriptionId = nil
-                    await startObserving(workspaceId: workspaceId)
+                    startObservation(workspaceId: workspaceId, resubscribe: true)
                 }
             }
             .store(in: &cancellables)
     }
 
     isolated deinit {
+        let waiters = observationState.withLock { state -> [CheckedContinuation<Void, Never>] in
+            state.consumers.removeAll()
+            state.task?.cancel()
+            state.task = nil
+            let pending = state.waiters.values.map(\.continuation)
+            state.waiters.removeAll()
+            return pending
+        }
+        for waiter in waiters { waiter.resume() }
         eventRefreshes.cancel()
         if let eventHandlerId { connectionManager.removeEventHandler(id: eventHandlerId) }
         if let subscriptionId { Self.release(subscriptionId, via: connectionManager) }
@@ -183,7 +206,27 @@ import Observation
         self.workspaceId = workspaceId
     }
 
+    func stopObserving(consumer: UUID, preservingSnapshot: Bool = false) {
+        let outcome = observationState.withLock { state -> (waiters: [CheckedContinuation<Void, Never>], isEmpty: Bool) in
+            state.consumers.remove(consumer)
+            let removed = state.waiters.filter { $0.value.consumer == consumer }
+            for key in removed.keys { state.waiters.removeValue(forKey: key) }
+            return (removed.values.map(\.continuation), state.consumers.isEmpty)
+        }
+        for waiter in outcome.waiters { waiter.resume() }
+        guard outcome.isEmpty else { return }
+        stopObserving(preservingSnapshot: preservingSnapshot)
+    }
+
     func stopObserving(preservingSnapshot: Bool = false) {
+        let waiters = observationState.withLock { state -> [CheckedContinuation<Void, Never>] in
+            state.consumers.removeAll()
+            state.task = nil
+            let pending = state.waiters.values.map(\.continuation)
+            state.waiters.removeAll()
+            return pending
+        }
+        for waiter in waiters { waiter.resume() }
         registration &+= 1
         revision &+= 1
         eventRefreshes.cancel()
@@ -213,32 +256,134 @@ import Observation
 }
 
 extension WorkspaceChangesStore {
-    func startObserving(workspaceId: String) async {
+    func startObserving(workspaceId: String, consumer: UUID = UUID()) async {
         guard !Task.isCancelled else { return }
         bind(workspaceId)
-        registration &+= 1
-        revision &+= 1
-        let currentRegistration = registration
-        eventRefreshes.cancel()
-        loadPhase = loadPhase.beginningKeepingFailure()
-        isLoadingMore = false
-        if let eventHandlerId { connectionManager.removeEventHandler(id: eventHandlerId) }
-        if let subscriptionId { Self.release(subscriptionId, via: connectionManager) }
-        subscriptionId = nil
-        eventHandlerId = connectionManager.onEvent { [weak self] _, params in
-            Task { @MainActor [weak self] in
-                guard let self, registration == currentRegistration else { return }
-                handleEvent(params)
-            }
+        let wasObserving = isObserving
+        let hasInFlightTask = observationState.withLock { state -> Bool in
+            state.consumers.insert(consumer)
+            return state.task != nil
         }
-        await subscribe(workspaceId: workspaceId, registration: currentRegistration)
-        guard registration == currentRegistration, isObserving else { return }
-        guard !Task.isCancelled else {
-            stopObserving()
-            return
+        if !wasObserving {
+            startObservation(workspaceId: workspaceId, resubscribe: true)
+        } else if !hasInFlightTask, !hasLoaded, !isLoading {
+            startObservation(workspaceId: workspaceId, resubscribe: false)
+        }
+        await waitForObservation(consumer: consumer)
+    }
+
+    private func startObservation(workspaceId: String, resubscribe: Bool) {
+        let currentRegistration: Int
+        if resubscribe {
+            registration &+= 1
+            revision &+= 1
+            currentRegistration = registration
+            eventRefreshes.cancel()
+            loadPhase = loadPhase.beginningKeepingFailure()
+            isLoadingMore = false
+            if let eventHandlerId { connectionManager.removeEventHandler(id: eventHandlerId) }
+            if let subscriptionId { Self.release(subscriptionId, via: connectionManager) }
+            subscriptionId = nil
+            eventHandlerId = connectionManager.onEvent { [weak self] _, params in
+                Task { @MainActor [weak self] in
+                    guard let self, registration == currentRegistration else { return }
+                    handleEvent(params)
+                }
+            }
+        } else {
+            currentRegistration = registration
+        }
+        let token = observationState.withLock { state -> Int in
+            if resubscribe { state.task?.cancel() }
+            state.taskToken &+= 1
+            return state.taskToken
+        }
+        let task = Task { @MainActor [weak self] in
+            guard let self else { return }
+            await runObservation(
+                workspaceId: workspaceId,
+                registration: currentRegistration,
+                token: token,
+                resubscribe: resubscribe
+            )
+        }
+        observationState.withLock { state in
+            guard state.taskToken == token else { return }
+            state.task = task
+        }
+    }
+
+    private func runObservation(
+        workspaceId: String,
+        registration currentRegistration: Int,
+        token: Int,
+        resubscribe: Bool
+    ) async {
+        defer { finishObservationTask(token: token) }
+        if resubscribe {
+            await subscribe(workspaceId: workspaceId, registration: currentRegistration)
+            guard registration == currentRegistration, isObserving, !Task.isCancelled else { return }
         }
         await refresh(workspaceId: workspaceId)
-        if Task.isCancelled, registration == currentRegistration { stopObserving() }
+    }
+
+    private func finishObservationTask(token: Int) {
+        let waiters = observationState.withLock { state -> [CheckedContinuation<Void, Never>] in
+            guard state.taskToken == token else { return [] }
+            state.task = nil
+            let pending = state.waiters.values.map(\.continuation)
+            state.waiters.removeAll()
+            return pending
+        }
+        for waiter in waiters { waiter.resume() }
+    }
+
+    private func waitForObservation(consumer: UUID) async {
+        let waiterId = UUID()
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                let shouldResumeImmediately = observationState.withLock { state -> Bool in
+                    if Task.isCancelled || state.task == nil || !state.consumers.contains(consumer) {
+                        return true
+                    }
+                    state.waiters[waiterId] = ObservationWaiter(consumer: consumer, continuation: continuation)
+                    return false
+                }
+                if shouldResumeImmediately {
+                    continuation.resume()
+                }
+            }
+        } onCancel: { [weak self] in
+            guard let self else { return }
+            let outcome = observationState.withLock { state -> (waiter: CheckedContinuation<Void, Never>?, cancelledLast: Bool) in
+                let waiter = state.waiters.removeValue(forKey: waiterId)?.continuation
+                state.consumers.remove(consumer)
+                if state.consumers.isEmpty {
+                    state.task?.cancel()
+                    state.task = nil
+                    return (waiter, true)
+                }
+                return (waiter, false)
+            }
+            outcome.waiter?.resume()
+            if outcome.cancelledLast {
+                Task { @MainActor [weak self] in
+                    self?.finishStopIfNoObservers()
+                }
+            }
+        }
+        if Task.isCancelled {
+            finishStopIfNoObservers(removing: consumer)
+        }
+    }
+
+    private func finishStopIfNoObservers(removing consumer: UUID? = nil) {
+        let isEmpty = observationState.withLock { state -> Bool in
+            if let consumer { state.consumers.remove(consumer) }
+            return state.consumers.isEmpty
+        }
+        guard isEmpty, isObserving else { return }
+        stopObserving(preservingSnapshot: false)
     }
 
     private func subscribe(workspaceId: String, registration currentRegistration: Int) async {

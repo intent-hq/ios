@@ -45,10 +45,13 @@ struct IPadSidebarHeader<Title: View, Actions: View>: View {
     @ViewBuilder let title: () -> Title
     @ViewBuilder let actions: () -> Actions
     @Environment(\.workspaceUsesVerticalBar) private var usesVerticalBar
+    @Environment(\.usesDuoContextualRail) private var usesDuoContextualRail
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.isIPadPaneVisible) private var isPaneVisible
     @Environment(\.iPadRailTogglesSidebar) private var railTogglesSidebar
+
+    private var usesFoldableChrome: Bool { usesVerticalBar || usesDuoContextualRail }
 
     var body: some View {
         Group {
@@ -65,9 +68,9 @@ struct IPadSidebarHeader<Title: View, Actions: View>: View {
             }
         }
         .foregroundStyle(Constants.Pairing.foreground(for: colorScheme))
-        .padding(.horizontal, usesVerticalBar ? IPadSidebarStyle.compactInset : IPadSidebarStyle.inset)
+        .padding(.horizontal, usesFoldableChrome ? IPadSidebarStyle.compactInset : IPadSidebarStyle.inset)
         .padding(.top, IPadSidebarStyle.topInset)
-        .padding(.bottom, usesVerticalBar ? IPadSidebarStyle.compactSectionSpacing : IPadSidebarStyle.sectionSpacing)
+        .padding(.bottom, usesFoldableChrome ? IPadSidebarStyle.compactSectionSpacing : IPadSidebarStyle.sectionSpacing)
     }
 
     private var stackedHeader: some View {
@@ -81,7 +84,7 @@ struct IPadSidebarHeader<Title: View, Actions: View>: View {
         HStack(spacing: 0) {
             if isPaneVisible {
                 actions()
-                if !usesVerticalBar, !railTogglesSidebar {
+                if !usesFoldableChrome, !railTogglesSidebar {
                     IntentIconButton(icon: .collapseLeft, label: "Hide Sidebar", showsBackground: false, action: onCollapse)
                         .accessibilityIdentifier("ipad.sidebar.collapse")
                         .accessibilityAction(.escape, onCollapse)

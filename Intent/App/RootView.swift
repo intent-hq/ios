@@ -353,9 +353,11 @@ private extension RootView {
         }
         .onPreferenceChange(ConnectionSwitcherOpenPreference.self) { connectionSwitcherOpen = $0 }
         .sheet(isPresented: assistantPresented) {
-            AssistantView(session: session)
+            AssistantView(session: session) {
+                coordinator.selectedSection = .workspaces
+            }
                 .presentationDetents([.large])
-                .presentationDragIndicator(.hidden)
+                .presentationDragIndicator(.visible)
                 .coversConversationComposers()
         }
         .sheet(isPresented: settingsPresented) {

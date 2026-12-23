@@ -26,6 +26,7 @@ struct WorkspaceChangesView: View {
     @State private var areCommitsExpanded = true
     @State private var arePullRequestsExpanded = true
     @State private var isRepositoryExpanded = true
+    @State private var observerID = UUID()
     @ScaledMetric(relativeTo: .body) private var pullRequestIconSize = WorkspaceChangesLayout.treeIconSize
 
     var body: some View {
@@ -60,13 +61,13 @@ struct WorkspaceChangesView: View {
         .padding(.horizontal, WorkspaceDetailStyle.pageInset)
         .padding(.bottom, WorkspaceDetailStyle.pageInset)
         .task(id: workspaceId) {
-            await store.startObserving(workspaceId: workspaceId)
+            await store.startObserving(workspaceId: workspaceId, consumer: observerID)
         }
         .onReconnect {
             if store.errorMessage != nil { Task { await store.refresh(workspaceId: workspaceId) } }
         }
         .onDisappear {
-            store.stopObserving(preservingSnapshot: coordinator.workspaceChange?.workspaceId == workspaceId)
+            store.stopObserving(consumer: observerID, preservingSnapshot: coordinator.workspaceChange?.workspaceId == workspaceId)
         }
         .onChange(of: store.selectedRootId) { _, _ in
             selectedFile = nil

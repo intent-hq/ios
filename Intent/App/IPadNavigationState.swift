@@ -95,15 +95,14 @@ struct IPadNavigationState: Equatable {
 
     mutating func selectSection(_ section: IPadSidebarSection) {
         focusPresentation = .normal
+        pairing = nil
         self.section = section
         switch section {
         case .assistant:
             detail = .assistant
             hasOpenedAssistant = true
-            pairing = nil
         case .workspaces:
             detail = .workspace
-            pairing = nil
         case .connections, .pullRequests, .settings:
             break
         }
@@ -134,7 +133,9 @@ struct IPadNavigationState: Equatable {
     }
 
     mutating func closePullRequestDetail() {
-        if detail == .pullRequest { detail = .workspace }
+        guard detail == .pullRequest else { return }
+        detail = .workspace
+        if usesSidebarOverlay || !isSidebarVisible { revealSidebar() }
     }
 
     mutating func presentPairing(_ mode: IPadPairingMode) {

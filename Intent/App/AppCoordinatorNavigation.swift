@@ -167,6 +167,9 @@ extension AppCoordinator {
 
     func onBackToWorkspaceList() {
         if usesIPadShell {
+            if selectedWorkspaceId == nil {
+                currentScreen = .workspaceList
+            }
             onSelectIPadSection(.workspaces)
             return
         }
@@ -272,6 +275,11 @@ extension AppCoordinator {
     func onSelectNote(_ noteId: String, workspaceId: String, noteTitle: String) {
         iPadNavigation.closeTool()
         selectedSection = .workspaces
+        if workspaceId != Workspace.chiefWorkspaceId {
+            navigationState.suppressWorkspaceNavigation = true
+            selectedWorkspaceId = workspaceId
+            navigationState.suppressWorkspaceNavigation = false
+        }
         currentScreen = .noteDetail(noteId: noteId, workspaceId: workspaceId, noteTitle: noteTitle)
         saveCurrentScreen()
         revealIPadWorkspaceRoute()
@@ -281,6 +289,8 @@ extension AppCoordinator {
         if let workspaceId = selectedWorkspaceId {
             currentScreen = .workspaceDetail(workspaceId: workspaceId)
             saveCurrentScreen()
+        } else {
+            onBackToWorkspaceList()
         }
     }
 
@@ -288,6 +298,8 @@ extension AppCoordinator {
         if let workspaceId = selectedWorkspaceId {
             currentScreen = .workspaceDetail(workspaceId: workspaceId)
             saveCurrentScreen()
+        } else {
+            onBackToWorkspaceList()
         }
     }
 
