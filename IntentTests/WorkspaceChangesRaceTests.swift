@@ -264,4 +264,31 @@ extension WorkspaceChangesStoreTests {
         store.stopObserving(consumer: incoming)
         #expect(fake.eventHandlerCount == 0)
     }
+
+    @Test func cancellingObserverAfterPreservingStopKeepsSnapshotAndSelectedRoot() async throws {
+        let fake = makeRootsFake()
+        fake.responseMap["git.commits"] = WorkspaceChangesFixture.secondaryPage(["root-a-commit"])
+        let store = WorkspaceChangesStore(connectionManager: fake)
+        let firstConsumer = UUID()
+        await store.startObserving(workspaceId: "workspace-1", consumer: firstConsumer)
+        await store.selectRoot(id: "root-a")
+        #expect(store.selectedRootId == "root-a")
+        #expect(store.commits.map(\.hash) == ["root-a-commit"])
+
+        store.stopObserving(consumer: firstConsumer, preservingSnapshot: true)
+        fake.pendingMethods.insert("git.commits")
+        let secondConsumer = UUID()
+        let reloadTask = Task { await store.startObserving(workspaceId: "workspace-1", consumer: secondConsumer) }
+        try await fake.waitForPendingRequests("git.commits")
+
+        store.stopObserving(consumer: secondConsumer, preservingSnapshot: true)
+        reloadTask.cancel()
+        await reloadTask.value
+        fake.resolvePending("git.commits", with: WorkspaceChangesFixture.secondaryPage(["stale-after-stop"]))
+
+        #expect(store.selectedRootId == "root-a")
+        #expect(store.commits.map(\.hash) == ["root-a-commit"])
+        #expect(store.hasLoaded)
+        #expect(fake.eventHandlerCount == 0)
+    }
 }

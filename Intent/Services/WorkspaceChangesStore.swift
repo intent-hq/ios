@@ -373,12 +373,15 @@ extension WorkspaceChangesStore {
             }
         }
         if Task.isCancelled {
-            stopObserving(consumer: consumer)
+            finishStopIfNoObservers(removing: consumer)
         }
     }
 
-    private func finishStopIfNoObservers() {
-        let isEmpty = observationState.withLock { $0.consumers.isEmpty }
+    private func finishStopIfNoObservers(removing consumer: UUID? = nil) {
+        let isEmpty = observationState.withLock { state -> Bool in
+            if let consumer { state.consumers.remove(consumer) }
+            return state.consumers.isEmpty
+        }
         guard isEmpty, isObserving else { return }
         stopObserving(preservingSnapshot: false)
     }
