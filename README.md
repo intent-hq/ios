@@ -23,28 +23,27 @@ ci_scripts/        Xcode Cloud dependency preparation
 ## Run it
 
 1. Install the [prerequisites](#clean-checkout-prerequisites).
-2. Build the tunnel framework and open the project:
+2. For iPhone and iPad, build the tunnel framework (needs Go). Skip this step for Apple Vision Pro:
 
    ```bash
    TailcatKit/build_xcframework.sh
-   open Intent.xcodeproj
    ```
 
-3. Pick an iPhone, iPad, or Apple Vision Pro destination and press **Cmd+R**.
+3. Open `Intent.xcodeproj`, pick an iPhone, iPad, or Apple Vision Pro destination, and press **Cmd+R**.
 4. Start a daemon with its TCP listener, then pair from the app's first screen:
 
    ```bash
    intentd serve --listen tcp
    ```
 
-visionOS builds do not need TailcatKit or Go. On visionOS, pair with a deep link or manual entry.
+On visionOS, pair with a deep link or manual entry.
 
 ## Dependencies
 
 ### Clean-checkout prerequisites
 
 - macOS with Xcode 27 and its command-line tools. Tests need an iPhone simulator; set `SIM_UDID` to use another device.
-- Go compatible with [`TailcatKit/go.mod`](TailcatKit/go.mod). Command-line iOS builds run `TailcatKit/build_xcframework.sh` for you when Go is on `PATH`. Set `TAILCATKIT_AUTOBUILD=0` to require a prebuilt framework.
+- For iPhone and iPad builds, Go compatible with [`TailcatKit/go.mod`](TailcatKit/go.mod). Command-line iOS builds run `TailcatKit/build_xcframework.sh` for you when Go is on `PATH`. Set `TAILCATKIT_AUTOBUILD=0` to require a prebuilt framework.
 - For visionOS builds, the visionOS platform: `xcodebuild -downloadPlatform visionOS`.
 - Network access for the first Swift package resolve and the pinned Go download.
 - [SwiftLint 0.65.1](#strict-lint-on-linux) for linting.
@@ -98,7 +97,7 @@ scripts/xcodebuild.sh test-ios         # full pre-PR gate
 ONLY_TESTING='IntentTests/DemoFixturesTests' scripts/xcodebuild.sh test-ios-unit
 ```
 
-To reuse one build, run `build-for-testing` then `test-without-building` (or the `-ui` / `-unit` variants). Keep `SIM_UDID`, `DERIVED_DATA_DIR`, and `BUILD_CONFIGURATION` the same for both steps. Test runs lock their simulator, so parallel runs on one device wait in turn. The [wrapper header](scripts/xcodebuild.sh) lists every subcommand, environment variable, and exit code.
+To reuse one build, run `build-for-testing`, then `test-without-building` or `test-without-building-unit`. For UI tests only, run `build-for-testing-ui`, then `test-without-building-ui`. Keep `SIM_UDID`, `DERIVED_DATA_DIR`, and `BUILD_CONFIGURATION` the same for both steps. Test runs lock their simulator, so parallel runs on one device wait in turn. Tests run serially because parallel simulator clones make the suite flaky ([intent#759](https://github.com/intent-hq/intent/issues/759)). The [wrapper header](scripts/xcodebuild.sh) lists every subcommand, environment variable, and exit code.
 
 To test one commit in a clean checkout on a Mac (for example, for an agent on Linux):
 
@@ -118,7 +117,7 @@ scripts/setup-swiftlint.sh
 scripts/swiftlint.sh
 ```
 
-The setup installs into `~/.local/share/intent/swiftlint` (about 3.3 GiB) and does not change your shell or toolchains. Delete that folder to remove it. Other Linux hosts are not supported. Linux can lint but cannot build the app.
+The setup installs into `~/.local/share/intent/swiftlint` and does not change your shell or toolchains. Allow about 1 GiB for the download plus 3.3 GiB unpacked. Delete that folder to remove it. Other Linux hosts are not supported. Linux can lint but cannot build the app.
 
 Also run `python3 scripts/comment_budget.py check` before a PR. Swift code has no comments ([ADR 0001](docs/adr/0001-no-code-comments.md)).
 
@@ -130,7 +129,7 @@ Also run `python3 scripts/comment_budget.py check` before a PR. Swift code has n
 gh workflow run ci.yml --repo intent-hq/ios --ref your-branch -f ui_suite=full
 ```
 
-UI runs upload allowlisted screenshots as `ios-ui-review-evidence` artifacts. Mac jobs prefer self-hosted runners and overflow to WarpBuild (see [`select-macos-runner.sh`](.github/scripts/select-macos-runner.sh)). Xcode Cloud uses [`ci_scripts/ci_post_clone.sh`](ci_scripts/ci_post_clone.sh) to prepare dependencies only. Releases stay human-controlled.
+UI runs upload allowlisted screenshots as `ios-ui-review-evidence` artifacts. Mac jobs prefer self-hosted runners and overflow to WarpBuild; scheduled UI runs always use WarpBuild (see [`select-macos-runner.sh`](.github/scripts/select-macos-runner.sh)). Xcode Cloud uses [`ci_scripts/ci_post_clone.sh`](ci_scripts/ci_post_clone.sh) to prepare dependencies only. Releases stay human-controlled.
 
 ### Contributing
 
