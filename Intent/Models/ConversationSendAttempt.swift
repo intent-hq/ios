@@ -21,6 +21,7 @@ struct ConversationSendAttempt: Identifiable {
     private(set) var images: [UIImage]
     private(set) var files: [PendingFile]
     let messageMetadata: MessageSendMetadata
+    var priority: MessageSendPriority = .normal
     var fileAccess: ConversationSendFileAccess?
     var imagePayload: OutgoingImagePayload = .none
     var filePayload: OutgoingFilePayload = .none
@@ -41,6 +42,10 @@ struct ConversationSendAttempt: Identifiable {
     }
 
     var request: ConversationCommands.SendRequest {
+        request(priority: priority)
+    }
+
+    func request(priority: MessageSendPriority) -> ConversationCommands.SendRequest {
         .init(
             agentId: agentId,
             content: content,
@@ -48,7 +53,8 @@ struct ConversationSendAttempt: Identifiable {
             messageId: id,
             imagePayload: imagePayload,
             filePayload: filePayload,
-            messageMetadata: messageMetadata
+            messageMetadata: messageMetadata,
+            priority: priority
         )
     }
 }
@@ -76,6 +82,7 @@ extension ConversationCommands {
         let imagePayload: OutgoingImagePayload
         let filePayload: OutgoingFilePayload
         let messageMetadata: MessageSendMetadata
+        var priority: MessageSendPriority = .normal
     }
 
     struct SendAcceptance {

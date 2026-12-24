@@ -66,6 +66,9 @@ struct QueuedMessagesView: View {
             .lineLimit(Layout.contentLineLimit)
             .frame(maxWidth: .infinity, alignment: .leading)
         Group {
+            if viewModel.canSteerAgent {
+                steerButton(message)
+            }
             sendNowButton(message)
             editButton(message)
             removeButton(message)
@@ -129,6 +132,26 @@ struct QueuedMessagesView: View {
         }
         .buttonStyle(IntentContentButtonStyle())
         .accessibilityLabel("Edit queued message")
+    }
+
+    private func steerButton(_ message: QueuedMessage) -> some View {
+        Button {
+            Task { await viewModel.steerQueuedMessage(messageId: message.id) }
+        } label: {
+            Image(.enter)
+                .resizable()
+                .scaledToFit()
+                .frame(width: actionIconSide, height: actionIconSide)
+                .foregroundStyle(Theme.accentForeground(for: colorScheme))
+                .frame(
+                    width: Constants.Conversation.QueuedMessage.actionButtonSide,
+                    height: Constants.Conversation.QueuedMessage.actionButtonSide
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(IntentContentButtonStyle())
+        .accessibilityLabel("Steer queued message")
+        .accessibilityIdentifier("queue.steer.\(message.id)")
     }
 
     private func sendNowButton(_ message: QueuedMessage) -> some View {

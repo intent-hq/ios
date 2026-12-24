@@ -10,7 +10,8 @@ extension ConversationStore {
         images: [UIImage] = [],
         files: [PendingFile] = [],
         fileAccess: ConversationSendFileAccess? = nil,
-        messageMetadata: MessageSendMetadata = .none
+        messageMetadata: MessageSendMetadata = .none,
+        priority: MessageSendPriority = .normal
     ) -> String {
         let attempt = ConversationSendAttempt(
             id: UUID().uuidString,
@@ -20,6 +21,7 @@ extension ConversationStore {
             images: images,
             files: files,
             messageMetadata: messageMetadata,
+            priority: priority,
             fileAccess: fileAccess
         )
         sendAttempts.append(attempt)
@@ -61,7 +63,7 @@ extension ConversationStore {
         sendThinkingMessageIds.insert(messageId)
         let queueGeneration = commands.queueMutations.generation
         do {
-            let acceptance = try await commands.sendMessage(attempt.request)
+            let acceptance = try await dispatchSendRequest(for: attempt)
             guard let current = sendAttempts.first(where: { $0.id == messageId }) else { throw CancellationError() }
             if current.status != .accepted, let seed = acceptance.queueSeed,
                !queuedMessages.contains(where: { $0.id == seed.id }) {
@@ -85,6 +87,19 @@ extension ConversationStore {
             sendAttempts[current].status = failure.origin == .localRequest && failure.classification == .notConnected
                 ? .notSent : .unconfirmed
             throw error
+        }
+    }
+
+    private func dispatchSendRequest(for attempt: ConversationSendAttempt) async throws -> ConversationCommands.SendAcceptance {
+        do {
+            return try await commands.sendMessage(attempt.request)
+        } catch let error as NSError where attempt.priority == .steer && error.isSteerUnsupported {
+            applySteerSupport(.unsupported, for: attempt.agentId)
+            commands.agentDetails.updateFields(agentId: attempt.agentId, fields: ["steerable": false])
+            if let index = sendAttempts.firstIndex(where: { $0.id == attempt.id }) {
+                sendAttempts[index].priority = .normal
+            }
+            return try await commands.sendMessage(attempt.request(priority: .normal))
         }
     }
 

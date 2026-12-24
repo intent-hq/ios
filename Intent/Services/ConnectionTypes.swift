@@ -91,4 +91,10 @@ nonisolated extension NSError {
             && code == Self.jsonRPCInvalidParametersErrorCode
             && intentErrorDataCode == "not-found"
     }
+
+    var isSteerUnsupported: Bool {
+        domain == Self.webSocketErrorDomain
+            && code == Self.jsonRPCInvalidParametersErrorCode
+            && intentErrorDataCode == "steer-unsupported"
+    }
 }

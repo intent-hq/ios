@@ -19,6 +19,7 @@ struct MessageInputView: View {
     @ScaledMetric(relativeTo: .callout) private var suggestedPromptIconSide: CGFloat = 16
     private let sendArrowScale: CGFloat = 0.75
 
+    @AppStorage(SteerByDefaultPreference.key) private var steerByDefault = SteerByDefaultPreference.defaultValue
     @State private var localFocus = false
     @State private var textViewHeight: CGFloat = Constants.Conversation.Composer.minimumTextViewHeight
     @State private var isPhotoPickerPresented: Bool = false
@@ -110,13 +111,15 @@ private extension MessageInputView {
                     isStreaming: store.isStreaming,
                     hasAttachments: viewModel.hasPendingAttachments,
                     canSend: hasSendableContent,
-                    onSend: sendCurrentMessage,
+                    onSend: { sendCurrentMessage() },
                     onStop: {
                         HapticManager.impact(.light)
                         Task { await viewModel.stopStreaming() }
                     },
                     onPhotos: { isPhotoPickerPresented = true },
                     onFiles: { isFilePickerPresented = true },
+                    sendMode: composerSendMode,
+                    onAlternateSend: alternateSendAction,
                     photosEnabled: viewModel.isPhotosPickerEnabled,
                     onPasteImages: viewModel.pasteImages,
                     skillCompletion: skillCompletion
@@ -135,6 +138,22 @@ private extension MessageInputView {
                 Theme.card(for: colorScheme).opacity(viewModel.showsLoadingState ? 0 : 1)
                 #endif
             }
+        }
+    }
+
+    private var composerSendMode: WorkspaceComposerSendMode {
+        guard viewModel.canSteerAgent else { return .send }
+        return steerByDefault ? .steer : .queue
+    }
+
+    private var alternateSendAction: (() -> Void)? {
+        guard viewModel.canSteerAgent else { return nil }
+        return {
+            let priority = AgentSteerPolicy.alternatePriority(
+                canSteer: viewModel.canSteerAgent,
+                steerByDefault: steerByDefault
+            )
+            sendCurrentMessage(priorityOverride: priority)
         }
     }
 
@@ -238,6 +257,7 @@ private extension MessageInputView {
                 text: $viewModel.messageText,
                 isFocused: focusBinding,
                 onSubmit: { sendCurrentMessage() },
+                onAlternateSubmit: alternateSendAction,
                 onPasteImages: viewModel.pasteImages,
                 onHeightChange: updateTextViewHeight,
                 onCaretChange: updateCaretOffset,
@@ -314,8 +334,13 @@ private extension MessageInputView {
                 }
                 .buttonStyle(IntentContentButtonStyle())
                 .disabled(!hasSendableContent)
+                .contextMenu {
+                    if let alternateSendAction {
+                        Button(composerSendMode.alternateActionTitle, action: alternateSendAction)
+                    }
+                }
                 .requiresLiveConnection("Reconnect to send")
-                .accessibilityLabel("Send Message")
+                .accessibilityLabel(composerSendMode.accessibilityLabel)
             }
         }
     }
@@ -446,7 +471,7 @@ private extension MessageInputView {
 private extension MessageInputView {
     // MARK: - Actions
 
-    private func sendCurrentMessage() {
+    private func sendCurrentMessage(priorityOverride: MessageSendPriority? = nil) {
         guard isConnectionReadyForSending, allowsSending else { return }
         #if os(visionOS)
         dictation.stop(reason: .send)
@@ -475,7 +500,7 @@ private extension MessageInputView {
             viewModel.messageText = ""
             viewModel.pendingImages.removeAll()
             isFocused = false
-            Task { await viewModel.sendMessage(text, images: imagesToSend) }
+            Task { await viewModel.sendMessage(text, images: imagesToSend, priority: priorityOverride) }
         }
     }
 }

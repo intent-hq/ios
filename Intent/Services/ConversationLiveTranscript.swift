@@ -306,12 +306,16 @@ extension ConversationLiveTranscript {
         liveStateVersion &+= 1
         var sawTerminal = false
         var sawUpsert = false
+        var sawSteer = false
         let entities = (delta.chatBlocks ?? SubscriptionPush.ChatBlockEntity.decodeAll(delta.added + delta.updated))
             .filter { $0.textDelta == nil || incrementalDeltas }
         for entity in entities {
             let result = upsertBlock(entity)
             sawUpsert = sawUpsert || result.applied
             sawTerminal = sawTerminal || result.terminal
+            if entity.role == .user, entity.metadata["delivery"]?.stringValue == "steer" {
+                sawSteer = true
+            }
         }
 
         if !delta.removedIds.isEmpty {
@@ -327,9 +331,12 @@ extension ConversationLiveTranscript {
             emptySnapshotRecoveryAttempts = 0
         }
 
-        if sawTerminal {
-            isStreaming = false
-            streamingUpdateCount = 0
+        if sawSteer {
+            isStreaming = true
+            streamingUpdateCount += 1
+        } else if sawTerminal {
+            isStreaming = messages.contains { $0.role == .assistant && $0.isStreaming }
+            if !isStreaming { streamingUpdateCount = 0 }
         } else if sawUpsert {
             isStreaming = true
             streamingUpdateCount += 1

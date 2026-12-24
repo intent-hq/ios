@@ -7,6 +7,7 @@ nonisolated struct ConnectionCapabilities: Equatable, Sendable {
     var collaborationIdentityVersion: Int?
     var conversationGoalVersion: Int?
     var condensedTimelineVersion: Int?
+    var agentSteerVersion: Int?
     private(set) var scriptMonitorsDisabled = false
 
     static let unknown = Self(protocolVersion: nil, scriptMonitorsVersion: nil, scriptActiveListsVersion: nil)
@@ -16,6 +17,8 @@ nonisolated struct ConnectionCapabilities: Equatable, Sendable {
     var supportsConversationGoal: Bool { conversationGoalVersion == 1 }
 
     var supportsCondensedTimeline: Bool { condensedTimelineVersion == 1 }
+
+    var supportsAgentSteer: Bool { agentSteerVersion == 1 }
 
     var supportsIdentitySeam: Bool { Self.protocolVersion(protocolVersion, atLeast: Self.identitySeamVersion) }
 
@@ -53,6 +56,7 @@ nonisolated extension ConnectionCapabilities {
         collaborationIdentityVersion = Self.integer(capabilities?["collaborationIdentity"])
         conversationGoalVersion = Self.integer(capabilities?["conversationGoal"])
         condensedTimelineVersion = Self.integer(capabilities?["condensedTimeline"])
+        agentSteerVersion = Self.integer(capabilities?["agentSteer"])
     }
 
     private static func integer(_ value: Any?) -> Int? {

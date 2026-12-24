@@ -76,6 +76,13 @@ private struct WorkspaceQueuedMessageRow: View {
 
     private var displayActions: some View {
         HStack(spacing: Layout.actionSpacing) {
+            if viewModel.canSteerAgent {
+                action(.enter, label: "Steer queued message") {
+                    Task { await viewModel.steerQueuedMessage(messageId: message.id) }
+                }
+                .accessibilityIdentifier("queue.steer.\(message.id)")
+                .requiresLiveConnection()
+            }
             action(.arrowUp, label: "Send queued message now") {
                 Task { await viewModel.sendQueuedMessageNow(messageId: message.id) }
             }

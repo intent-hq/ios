@@ -117,6 +117,7 @@ $(SRCROOT)/Intent/Models/AgentHistoryEntry.swift
 $(SRCROOT)/Intent/Models/AgentListState.swift
 $(SRCROOT)/Intent/Models/AgentMessageAttribution.swift
 $(SRCROOT)/Intent/Models/AgentSession.swift
+$(SRCROOT)/Intent/Models/AgentSteer.swift
 $(SRCROOT)/Intent/Models/AnyCodable.swift
 $(SRCROOT)/Intent/Models/AttentionNotice.swift
 $(SRCROOT)/Intent/Models/BackgroundHook.swift
@@ -430,6 +431,7 @@ $(SRCROOT)/Intent/ViewModels/ConversationViewModel+Lifecycle.swift
 $(SRCROOT)/Intent/ViewModels/ConversationViewModel+Questions.swift
 $(SRCROOT)/Intent/ViewModels/ConversationViewModel+ScriptMonitors.swift
 $(SRCROOT)/Intent/ViewModels/ConversationViewModel+Sending.swift
+$(SRCROOT)/Intent/ViewModels/ConversationViewModel+Steer.swift
 $(SRCROOT)/Intent/ViewModels/ConversationViewModel.swift
 $(SRCROOT)/Intent/ViewModels/DiagnosticExportModel.swift
 $(SRCROOT)/Intent/ViewModels/WorkspaceListViewModel.swift
@@ -631,6 +633,7 @@ $(SRCROOT)/Intent/Views/Settings/DiagnosticShareSheet.swift
 $(SRCROOT)/Intent/Views/Settings/LogOffConfirmationSheet.swift
 $(SRCROOT)/Intent/Views/Settings/SettingsActionLabel.swift
 $(SRCROOT)/Intent/Views/Settings/SettingsAppearancePicker.swift
+$(SRCROOT)/Intent/Views/Settings/SettingsChatSection.swift
 $(SRCROOT)/Intent/Views/Settings/SettingsConnectionSection.swift
 $(SRCROOT)/Intent/Views/Settings/SettingsHeader.swift
 $(SRCROOT)/Intent/Views/Settings/SettingsLiveActivityRow.swift
@@ -743,6 +746,7 @@ $(SRCROOT)/IntentTests/AgentListViewModelTests.swift
 $(SRCROOT)/IntentTests/AgentMessageAttributionTests.swift
 $(SRCROOT)/IntentTests/AgentSessionDisplayTests.swift
 $(SRCROOT)/IntentTests/AgentSessionTests.swift
+$(SRCROOT)/IntentTests/AgentSteerTests.swift
 $(SRCROOT)/IntentTests/AgentStoreScopedLifecycleTests.swift
 $(SRCROOT)/IntentTests/AgentStoreScopedTests.swift
 $(SRCROOT)/IntentTests/AgentStoreTests.swift
