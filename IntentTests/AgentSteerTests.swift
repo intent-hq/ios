@@ -4,6 +4,12 @@ import Testing
 
 @MainActor
 struct AgentSteerTests {
+    private struct Harness {
+        let viewModel: ConversationViewModel
+        let fake: FakeConnectionManager
+        let defaults: UserDefaults
+    }
+
     private static let steerCapabilities = ConnectionCapabilities(hello: [
         "server": ["protocolVersion": ProtocolFixtures.currentProtocolVersion, "capabilities": ["agentSteer": 1]]
     ])
@@ -19,9 +25,7 @@ struct AgentSteerTests {
         )
     }
 
-    private func makeViewModel(
-        supported: Bool = true
-    ) async -> (viewModel: ConversationViewModel, fake: FakeConnectionManager, defaults: UserDefaults) {
+    private func makeViewModel(supported: Bool = true) async -> Harness {
         let fake = FakeConnectionManager()
         if supported { fake.capabilities = Self.steerCapabilities }
         fake.stubChatSnapshot()
@@ -39,7 +43,7 @@ struct AgentSteerTests {
         )
         viewModel.steerDefaults = defaults
         await viewModel.store.subscribeLiveChat(agentId: "test-agent", workspaceId: "test-ws")
-        return (viewModel, fake, defaults)
+        return Harness(viewModel: viewModel, fake: fake, defaults: defaults)
     }
 
     private func agentUpdated(_ data: [String: Any]) -> [String: Any] {
@@ -80,8 +84,9 @@ struct AgentSteerTests {
     }
 
     @Test func agentGetAndAgentUpdatedTrackSteerableWithoutStaleOverwrite() async throws {
-        let (viewModel, fake, _) = await makeViewModel()
-        let store = viewModel.store
+        let harness = await makeViewModel()
+        let store = harness.viewModel.store
+        let fake = harness.fake
         #expect(!AgentDetailStore.requiresReconciliation(["agentId": "test-agent", "steerable": true]))
 
         fake.responseMap["agent.get"] = [
@@ -106,7 +111,10 @@ struct AgentSteerTests {
     }
 
     @Test func sendMessageSteersByDefaultWhenRunningAndSteerable() async throws {
-        let (viewModel, fake, defaults) = await makeViewModel()
+        let harness = await makeViewModel()
+        let viewModel = harness.viewModel
+        let fake = harness.fake
+        let defaults = harness.defaults
         fake.responseMap["agent.sendMessage"] = ["success": true, "queued": false, "messageId": "m1"]
         viewModel.store.isStreaming = true
         viewModel.store.steerSupport = .supported
@@ -136,8 +144,10 @@ struct AgentSteerTests {
         #expect(idleParams["priority"] == nil)
     }
 
-    @Test func refusedComposerSteerFallsBackOnceToNormalSend() async throws {
-        let (viewModel, fake, _) = await makeViewModel()
+    @Test func refusedComposerSteerFallsBackOnceToNormalSend() async {
+        let harness = await makeViewModel()
+        let viewModel = harness.viewModel
+        let fake = harness.fake
         viewModel.store.isStreaming = true
         viewModel.store.steerSupport = .supported
         fake.errorQueueMap["agent.sendMessage"] = [Self.steerUnsupportedError()]
@@ -156,8 +166,10 @@ struct AgentSteerTests {
         #expect(viewModel.store.steerSupport == .unsupported)
     }
 
-    @Test func queuedSteerSendsModeSteerAndFallsBackOnceToInterrupt() async throws {
-        let (viewModel, fake, _) = await makeViewModel()
+    @Test func queuedSteerSendsModeSteerAndFallsBackOnceToInterrupt() async {
+        let harness = await makeViewModel()
+        let viewModel = harness.viewModel
+        let fake = harness.fake
         viewModel.store.isStreaming = true
         viewModel.store.steerSupport = .supported
         fake.errorQueueMap["agent.sendQueuedMessageNow"] = [Self.steerUnsupportedError()]
@@ -175,41 +187,44 @@ struct AgentSteerTests {
         let fake = FakeConnectionManager()
         let transcript = ConversationLiveTranscript(connectionManager: fake)
         transcript.setTestChannel(subscriptionId: "sub-1")
+        let snapshotRow: [String: Any] = [
+            "id": "a1",
+            "role": "assistant",
+            "isStreaming": true,
+            "contentBlocks": [["id": "a1:0", "type": "text", "text": "Working"]]
+        ]
         let snapshotPush = SubscriptionPush(
             subscriptionId: "sub-1",
             seq: 0,
-            conversationSnapshot: [[
-                "id": "a1",
-                "role": "assistant",
-                "isStreaming": true,
-                "contentBlocks": [["id": "a1:0", "type": "text", "text": "Working"]]
-            ]],
+            conversationSnapshot: [snapshotRow],
             metadata: ["turnInFlight": true]
         )
         transcript.handlePush(snapshotPush)
         #expect(transcript.isStreaming)
 
+        let steeredUserEntity: [String: Any] = [
+            "agentId": "test-agent",
+            "messageId": "u-steer",
+            "role": "user",
+            "streamingComplete": true,
+            "metadata": ["delivery": "steer"],
+            "block": ["id": "u-steer:0", "type": "text", "text": "Change direction"]
+        ]
+        let closedAssistantEntity: [String: Any] = [
+            "agentId": "test-agent",
+            "messageId": "a1",
+            "role": "assistant",
+            "streamingComplete": true,
+            "block": ["id": "a1:0", "type": "text", "text": "Working"]
+        ]
         let steerSplitDelta = SubscriptionPush(
             subscriptionId: "sub-1",
             kind: .delta,
             seq: 1,
             snapshot: nil,
             delta: SubscriptionPush.DeltaPayload(
-                added: [[
-                    "agentId": "test-agent",
-                    "messageId": "u-steer",
-                    "role": "user",
-                    "streamingComplete": true,
-                    "metadata": ["delivery": "steer"],
-                    "block": ["id": "u-steer:0", "type": "text", "text": "Change direction"]
-                ]],
-                updated: [[
-                    "agentId": "test-agent",
-                    "messageId": "a1",
-                    "role": "assistant",
-                    "streamingComplete": true,
-                    "block": ["id": "a1:0", "type": "text", "text": "Working"]
-                ]],
+                added: [steeredUserEntity],
+                updated: [closedAssistantEntity],
                 removedIds: []
             )
         )

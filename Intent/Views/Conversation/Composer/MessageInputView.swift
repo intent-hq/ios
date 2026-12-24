@@ -310,39 +310,43 @@ private extension MessageInputView {
     var sendButtonStack: some View {
         VStack(spacing: Constants.Conversation.Composer.sendButtonStackSpacing) {
             if !store.isStreaming || hasSendableContent {
-                Button {
-                    sendCurrentMessage()
-                } label: {
-                    Image(.arrowUp)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: controlIconSide * sendArrowScale, height: controlIconSide * sendArrowScale)
-                        .foregroundStyle(hasSendableContent ? Theme.onAccent : Theme.card(for: colorScheme))
-                        .frame(width: controlIconSide, height: controlIconSide)
-                        .background {
-                            Circle().fill(
-                                hasSendableContent
-                                    ? Theme.accent
-                                    : Theme.mutedForeground(for: colorScheme)
-                            )
-                        }
-                        .frame(
-                            minWidth: Constants.Conversation.Composer.controlTarget,
-                            minHeight: Constants.Conversation.Composer.controlTarget
-                        )
-                        .visionHoverShape(Circle())
-                }
-                .buttonStyle(IntentContentButtonStyle())
-                .disabled(!hasSendableContent)
-                .contextMenu {
-                    if let alternateSendAction {
-                        Button(composerSendMode.alternateActionTitle, action: alternateSendAction)
-                    }
-                }
-                .requiresLiveConnection("Reconnect to send")
-                .accessibilityLabel(composerSendMode.accessibilityLabel)
+                sendButton
             }
         }
+    }
+
+    private var sendButton: some View {
+        Button {
+            sendCurrentMessage()
+        } label: {
+            Image(.arrowUp)
+                .resizable()
+                .scaledToFit()
+                .frame(width: controlIconSide * sendArrowScale, height: controlIconSide * sendArrowScale)
+                .foregroundStyle(hasSendableContent ? Theme.onAccent : Theme.card(for: colorScheme))
+                .frame(width: controlIconSide, height: controlIconSide)
+                .background {
+                    Circle().fill(
+                        hasSendableContent
+                            ? Theme.accent
+                            : Theme.mutedForeground(for: colorScheme)
+                    )
+                }
+                .frame(
+                    minWidth: Constants.Conversation.Composer.controlTarget,
+                    minHeight: Constants.Conversation.Composer.controlTarget
+                )
+                .visionHoverShape(Circle())
+        }
+        .buttonStyle(IntentContentButtonStyle())
+        .disabled(!hasSendableContent)
+        .contextMenu {
+            if let alternateSendAction {
+                Button(composerSendMode.alternateActionTitle, action: alternateSendAction)
+            }
+        }
+        .requiresLiveConnection("Reconnect to send")
+        .accessibilityLabel(composerSendMode.accessibilityLabel)
     }
 }
 
