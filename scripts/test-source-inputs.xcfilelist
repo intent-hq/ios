@@ -611,9 +611,12 @@ $(SRCROOT)/Intent/Services/SyncedBackendRegistry.swift
 $(SRCROOT)/Intent/Services/TailcatTunnel.swift
 $(SRCROOT)/Intent/Services/TransportDiagnosticFailure.swift
 $(SRCROOT)/Intent/Services/VoiceDictationController.swift
+$(SRCROOT)/Intent/Services/VoiceEngine.swift
 $(SRCROOT)/Intent/Services/VoiceModelStore.swift
 $(SRCROOT)/Intent/Services/VoiceRecorder.swift
+$(SRCROOT)/Intent/Services/VoiceServer.swift
 $(SRCROOT)/Intent/Services/VoiceTranscriber.swift
+$(SRCROOT)/Intent/Services/VoiceWaveFile.swift
 $(SRCROOT)/Intent/Services/WebSocketAdmission.swift
 $(SRCROOT)/Intent/Services/WebSocketConnection.swift
 $(SRCROOT)/Intent/Services/WebSocketConnectionIO.swift
@@ -782,6 +785,7 @@ $(SRCROOT)/Intent/Views/Conversation/Composer/QueuedMessagesView.swift
 $(SRCROOT)/Intent/Views/Conversation/Composer/SkillSuggestionsView.swift
 $(SRCROOT)/Intent/Views/Conversation/Composer/SubmittableTextView.swift
 $(SRCROOT)/Intent/Views/Conversation/Composer/VoiceDictationBar.swift
+$(SRCROOT)/Intent/Views/Conversation/Composer/VoiceEngineSheet.swift
 $(SRCROOT)/Intent/Views/Conversation/Composer/WorkspaceComposerRow.swift
 $(SRCROOT)/Intent/Views/Conversation/Composer/WorkspaceQueuedMessagesView.swift
 $(SRCROOT)/Intent/Views/Conversation/Content
@@ -935,6 +939,8 @@ $(SRCROOT)/Intent/Views/Settings/SettingsSection.swift
 $(SRCROOT)/Intent/Views/Settings/SettingsStyle.swift
 $(SRCROOT)/Intent/Views/Settings/SettingsSupportSection.swift
 $(SRCROOT)/Intent/Views/Settings/SettingsView.swift
+$(SRCROOT)/Intent/Views/Settings/SettingsVoiceSection.swift
+$(SRCROOT)/Intent/Views/Settings/VoiceEngineRow.swift
 $(SRCROOT)/Intent/Views/Workspaces
 $(SRCROOT)/Intent/Views/Workspaces/AgentModelFields.swift
 $(SRCROOT)/Intent/Views/Workspaces/CollapsibleSectionHeader.swift

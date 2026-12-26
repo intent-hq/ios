@@ -159,6 +159,11 @@ CAPTURES = {
         "testFailuresKeepTheRecordingAndExplainMissingAccess": (
             "voice-retry-light", "voice-microphone-denied-light",
         ),
+        "testServerProviderIsOfferedBeforeAnyDownload": ("voice-choose-light", "voice-choose-dark"),
+        "testSettingsChangeTheEngineAndManageTheLocalModel": tuple(
+            f"voice-settings-{engine}-{appearance}"
+            for appearance in ("light", "dark") for engine in ("server", "device")
+        ),
     },
     "WorkspaceComposerUITests": {
         "testTranscriptTapDismissesKeyboardAndPreservesDraft": ("Workspace composer resting placement",),

@@ -550,7 +550,7 @@ private extension MessageInputView {
 
     func startDictation() {
         HapticManager.impact(.light)
-        voice.start { insertTranscript($0) }
+        voice.start(on: viewModel.connection, workspaceId: viewModel.workspaceId) { insertTranscript($0) }
     }
 
     func insertTranscript(_ transcript: String) {

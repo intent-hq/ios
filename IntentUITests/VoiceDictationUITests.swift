@@ -7,6 +7,8 @@ nonisolated final class VoiceDictationUITests: XCTestCase {
         static let workspace = "Workspace agent design"
         static let agent = "Continue Spec Writer"
         static let transcript = "Add a settings page and keep the existing tests green."
+        static let serverTranscript = "Rename the settings page and update its screenshots."
+        static let maximumSwipes = 8
     }
 
     @MainActor
@@ -86,6 +88,64 @@ nonisolated final class VoiceDictationUITests: XCTestCase {
         app.buttons["composer.dictate"].tap()
         XCTAssertTrue(app.buttons["voice.notice"].appears(timeout: Fixture.timeout))
         attach(app, "voice-microphone-denied-light")
+    }
+
+    @MainActor
+    func testServerProviderIsOfferedBeforeAnyDownload() {
+        for theme in ["light", "dark"] {
+            let app = launch(voice: "server", theme: theme)
+            app.buttons["composer.dictate"].tap()
+            let provider = app.buttons["voice.engine.fal"]
+            XCTAssertTrue(provider.appears(timeout: Fixture.timeout))
+            XCTAssertTrue(app.buttons["voice.engine.onDevice"].isHittable)
+            attach(app, "voice-choose-\(theme)")
+            provider.tap()
+
+            XCTAssertTrue(app.buttons["voice.stop"].appears(timeout: Fixture.timeout))
+            app.buttons["voice.stop"].tap()
+            let composer = app.textViews["composer.textView"]
+            XCTAssertTrue(composer.appears(timeout: Fixture.timeout))
+            XCTAssertEqual(composer.value as? String, Fixture.serverTranscript)
+            app.buttons["composer.send"].tap()
+
+            let talk = app.buttons["voice.talk"]
+            XCTAssertTrue(talk.wait(for: \.isHittable, toEqual: true, timeout: Fixture.timeout))
+            talk.tap()
+            XCTAssertTrue(app.buttons["voice.stop"].appears(timeout: Fixture.timeout), "The choice is remembered")
+            app.terminate()
+        }
+    }
+
+    @MainActor
+    func testSettingsChangeTheEngineAndManageTheLocalModel() {
+        for theme in ["light", "dark"] {
+            let app = XCUIApplication.intent()
+            app.launchArguments += ["--demo-data", "--demo-voice=server", "-appThemePreference", theme]
+            app.launch()
+            app.openHomeAction("settings")
+
+            let provider = app.buttons["voice.engine.fal"]
+            XCTAssertTrue(provider.appears(timeout: Fixture.timeout))
+            let download = app.buttons["settings.downloadVoiceModel"]
+            for _ in 0..<Fixture.maximumSwipes where !download.isHittable { app.scrollViews["settings.scroll"].swipeUp() }
+            provider.tap()
+            XCTAssertTrue(provider.wait(for: \.isSelected, toEqual: true, timeout: Fixture.timeout))
+            attach(app, "voice-settings-server-\(theme)")
+
+            download.tap()
+            let remove = app.buttons["settings.removeVoiceModel"]
+            XCTAssertTrue(remove.appears(timeout: Fixture.timeout))
+            let device = app.buttons["voice.engine.onDevice"]
+            device.tap()
+            XCTAssertTrue(device.wait(for: \.isSelected, toEqual: true, timeout: Fixture.timeout))
+            XCTAssertFalse(provider.isSelected)
+            attach(app, "voice-settings-device-\(theme)")
+
+            remove.tap()
+            app.buttons["Remove"].firstMatch.tap()
+            XCTAssertTrue(download.appears(timeout: Fixture.timeout))
+            app.terminate()
+        }
     }
 
     @MainActor

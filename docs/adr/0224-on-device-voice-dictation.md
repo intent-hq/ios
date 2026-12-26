@@ -1,8 +1,8 @@
-# ADR-0224: iOS voice dictation records first, then transcribes on the device
+# ADR-0224: iOS voice dictation records first, then transcribes on the device or the server
 
 - Status: Accepted
 - Recorded: 2026-12-26
-- Applies to: `VoiceDictationController`, `VoiceRecorder`, `NemotronTranscriber`, `VoiceModelStore` (`Intent/Services/`), `VoiceDictationBar` and `MessageInputView` (`Intent/Views/Conversation/Composer/`)
+- Applies to: `VoiceDictationController`, `VoiceRecorder`, `NemotronTranscriber`, `VoiceModelStore`, `VoiceServer` (`Intent/Services/`), `VoiceDictationBar` and `MessageInputView` (`Intent/Views/Conversation/Composer/`)
 
 ## Context
 
@@ -58,7 +58,8 @@ Applies to: `VoiceDictationController`
 
 Applies to: `VoiceRecorder`, `NemotronTranscriber`
 
-Audio is never written to disk or sent to a server. Half a second of silence is
+Audio is never written to disk. With the on-device model it is never sent to a
+server. Half a second of silence is
 added before transcription, so the streaming decoder can emit the last word.
 The loaded model is released on a memory warning and when the app enters the
 background; the next recording loads it while the user speaks.
@@ -71,8 +72,28 @@ The microphone button starts a recording and switches the composer to a large
 Talk button. The choice is remembered until the user taps the keyboard button.
 The message field returns above the bar when there is a draft to review.
 
+### 6. The user chooses the model, and the choice names the provider
+
+Applies to: `VoiceEngine`, `VoiceServer`, `VoiceEngineSheet`, `SettingsVoiceSection`
+
+The daemon can transcribe with ElevenLabs, fal.ai, OpenAI or its own Whisper
+model (`voice.transcribe`, protocol 5.41). When it has one set up, the first
+dictation asks which model to use before anything downloads. Without one, the
+app asks only about the download. Settings can change the choice and download or
+remove the local model.
+
+1. The app stores the provider, not "use the server", and sends it with each
+   request. A change of `voice.provider` on the daemon therefore cannot send audio
+   to a company the user did not pick.
+2. If the stored provider is not set up on the connected daemon, the app asks
+   again. It never falls back to another provider.
+3. A provider counts as set up when `settings.get` returns a redacted key. Keys
+   that exist only as environment variables on the daemon are not visible there.
+   Members cannot read settings, so they get the on-device model.
+4. Recordings are sent as 16 kHz mono WAV, the only format local Whisper accepts.
+
 ## Verification
 
-`VoiceDictationUITests` covers the consent, recording, review, cancel and retry
+`VoiceDictationUITests` covers the model choice, settings, consent, recording, review, cancel and retry
 flows with demo capture and transcription. The real microphone and model need a
 physical device: the simulator has no Neural Engine.

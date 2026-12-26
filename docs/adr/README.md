@@ -205,7 +205,7 @@ What callers and future changes must respect. Omit when the decisions say it all
 | [0111](0111-composer-text-view-return-and-sync.md) | The composer text view decides Return per platform and syncs SwiftUI state after each update pass |
 | [0112](0112-visionos-floating-composer-and-coverage.md) | visionOS hosts one floating composer per window, hidden by covering layers |
 | [0113](0113-message-input-send-focus-and-dictation.md) | MessageInputView owns send, focus and visionOS dictation rules |
-| [0224](0224-on-device-voice-dictation.md) | iOS voice dictation records first, then transcribes on the device |
+| [0224](0224-on-device-voice-dictation.md) | iOS voice dictation records first, then transcribes on the device or the server |
 | [0114](0114-workspace-composer-design-and-skill-picker.md) | The workspace composer design is presentation only; the skill picker memoizes its ranking |
 | [0115](0115-assistant-views-and-connection-status.md) | Assistant views and the connection status block |
 | [0116](0116-content-blocks-images-and-hydration.md) | Content blocks re-render only on their own changes and hydrate slim media on demand |

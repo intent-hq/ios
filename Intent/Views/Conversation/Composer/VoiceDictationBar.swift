@@ -9,13 +9,14 @@ struct VoiceDictationBar: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.openURL) private var openURL
+    @AppStorage(VoiceEngine.key, store: PersistenceManager.shared.defaults) private var engine: VoiceEngine?
 
     private typealias Design = Constants.Conversation.Design
     private typealias Layout = Design.Voice
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let notice = voice.notice, voice.phase == .idle { noticeRow(notice) }
+            if let notice = voice.notice, !voice.isBusy { noticeRow(notice) }
             HStack(spacing: Layout.controlSpacing) {
                 leadingControl
                 mainControl
@@ -26,12 +27,22 @@ struct VoiceDictationBar: View {
             }
         }
         .padding(Layout.barPadding)
+        .sheet(isPresented: choosesEngine) { VoiceEngineSheet(voice: voice) }
         .alert("Download voice model?", isPresented: confirmsDownload) {
             Button("Download") { voice.confirmDownload() }
             Button("Not Now", role: .cancel) { voice.declineDownload() }
         } message: {
             Text("Dictation runs on this device, so your voice never leaves it. The English model is a one-time download of about 610 MB.")
         }
+    }
+
+    private var usesDeviceModel: Bool { engine == nil || engine == .onDevice }
+
+    private var choosesEngine: Binding<Bool> {
+        Binding(
+            get: { voice.phase == .choosingEngine },
+            set: { if !$0 { voice.dismissChoice() } }
+        )
     }
 
     private var confirmsDownload: Binding<Bool> {
@@ -45,15 +56,15 @@ struct VoiceDictationBar: View {
         switch voice.phase {
         case .recording, .starting, .transcribing, .transcriptionFailed:
             VoiceCircleButton(image: .close, label: "Discard recording", identifier: "voice.cancel") { voice.cancel() }
-        case .confirmingDownload, .idle:
+        case .choosingEngine, .confirmingDownload, .idle:
             VoiceCircleButton(image: .keyboard, label: "Use keyboard", identifier: "voice.keyboard", action: onKeyboard)
         }
     }
 
     @ViewBuilder private var mainControl: some View {
         switch voice.phase {
-        case .confirmingDownload, .idle:
-            if case .installing(let fraction) = voice.model.state {
+        case .choosingEngine, .confirmingDownload, .idle:
+            if usesDeviceModel, case .installing(let fraction) = voice.model.state {
                 VoiceInstallPill(fraction: fraction) { voice.model.cancelInstall() }
             } else {
                 talkButton
@@ -70,7 +81,7 @@ struct VoiceDictationBar: View {
     }
 
     private var talkButton: some View {
-        let failed = voice.model.state == .failed
+        let failed = usesDeviceModel && voice.model.state == .failed
         return pillButton(
             title: failed ? "Retry download" : "Talk",
             image: failed ? .clockwiseArrow : .audio,
@@ -139,6 +150,9 @@ struct VoiceDictationBar: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(IntentContentButtonStyle())
+            case .engineUnavailable:
+                Text("This voice model isn’t set up. Choose another in Settings.")
+                    .frame(minHeight: Design.minimumTapTarget)
             case .noSpeech:
                 Text("No speech heard.")
                     .frame(minHeight: Design.minimumTapTarget)
