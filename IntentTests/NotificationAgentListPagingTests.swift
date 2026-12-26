@@ -72,14 +72,17 @@ struct NotificationAgentListPagingTests {
         #expect(fake.paramsForMethod("agent.list").count == 2)
     }
 
-    @Test func pageErrorMidWalkFallsBackToTheAlert() async throws {
+    @Test func pageErrorMidWalkSuppressesTheIdleAlert() async throws {
         let fake = FakeConnectionManager()
         fake.responseQueueMap["agent.list"] = [AgentListPagingTests.page(AgentListPagingTests.rows(1...200), next: "t1")]
-        let (manager, _) = makeManager(fake)
+        let (manager, center) = makeManager(fake)
 
         manager.handleEvent(idleEvent, from: nil)
 
-        try await waitUntil("the fail-open idle toast") { manager.currentToast != nil }
+        try await fake.waitForRequests("agent.list", count: 2)
+        try await expectNever("an idle alert after a mid-walk paging error") {
+            manager.currentToast != nil || !center.requests.isEmpty
+        }
         #expect(fake.paramsForMethod("agent.list").count == 2)
     }
 }

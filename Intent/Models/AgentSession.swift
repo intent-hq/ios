@@ -42,6 +42,7 @@ struct AgentSession: Identifiable, Equatable {
     var retiredAt: String?
     var goal: String?
     var steerable = false
+    var hasExternalWaits = false
 
     private static let activeStatuses: Set<String> = [
         "active",
@@ -55,6 +56,23 @@ struct AgentSession: Identifiable, Equatable {
 
     var isActive: Bool {
         isStreaming || isProcessing || isResponding || Self.activeStatuses.contains(status.lowercased())
+    }
+
+    var isTopLevel: Bool {
+        let hasParent = parentAgentId.map { !$0.isEmpty } ?? false
+        let hasCreator = createdByAgentId.map { !$0.isEmpty } ?? false
+        return !hasParent && !hasCreator && !isBackground
+    }
+
+    var isTopLevelNotifiable: Bool {
+        isTopLevel
+            && !notificationsMuted
+            && (retiredAt?.isEmpty ?? true)
+            && status.lowercased() != "deleted"
+    }
+
+    var isWaitingForWork: Bool {
+        isWaitingForOtherAgents || !waitingForAgentIds.isEmpty || hasExternalWaits
     }
 
     var displayMessage: String? {
@@ -162,7 +180,8 @@ struct AgentSession: Identifiable, Equatable {
             parentAgentId: parentAgentId,
             retiredAt: retiredAt,
             goal: goal,
-            steerable: steerable
+            steerable: steerable,
+            hasExternalWaits: hasExternalWaits
         )
     }
 
@@ -205,8 +224,16 @@ struct AgentSession: Identifiable, Equatable {
             parentAgentId: dict["parentAgentId"] as? String,
             retiredAt: dict["retiredAt"] as? String,
             goal: ConversationGoal.parse(dict["goal"]),
-            steerable: dict["steerable"] as? Bool ?? false
+            steerable: dict["steerable"] as? Bool ?? false,
+            hasExternalWaits: Self.hasNonEmptyArray(dict["waitingOnHooks"])
+                || Self.hasNonEmptyArray(dict["waitingOnPrMonitors"])
+                || Self.hasNonEmptyArray(dict["waitingOnScriptMonitors"])
         )
+    }
+
+    private static func hasNonEmptyArray(_ value: Any?) -> Bool {
+        guard let items = value as? [Any] else { return false }
+        return !items.isEmpty
     }
 
     private static func attentionRequestSurface(_ dict: [String: Any]) -> AttentionRequestSurface? {

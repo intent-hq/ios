@@ -99,6 +99,51 @@ struct WorkspaceAgentInfo: Codable, Identifiable, Equatable {
     let lastActivity: String?
     let isStreaming: Bool
     let isResponding: Bool
+    let parentAgentId: String?
+    let isBackground: Bool
+    let notificationsMuted: Bool
+
+    var isTopLevel: Bool {
+        (parentAgentId?.isEmpty ?? true) && !isBackground
+    }
+
+    init(
+        id: String,
+        name: String,
+        status: String,
+        specialist: String?,
+        lastActivity: String?,
+        isStreaming: Bool,
+        isResponding: Bool,
+        parentAgentId: String? = nil,
+        isBackground: Bool = false,
+        notificationsMuted: Bool = false
+    ) {
+        self.id = id
+        self.name = name
+        self.status = status
+        self.specialist = specialist
+        self.lastActivity = lastActivity
+        self.isStreaming = isStreaming
+        self.isResponding = isResponding
+        self.parentAgentId = parentAgentId
+        self.isBackground = isBackground
+        self.notificationsMuted = notificationsMuted
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        status = try container.decode(String.self, forKey: .status)
+        specialist = try container.decodeIfPresent(String.self, forKey: .specialist)
+        lastActivity = try container.decodeIfPresent(String.self, forKey: .lastActivity)
+        isStreaming = try container.decode(Bool.self, forKey: .isStreaming)
+        isResponding = try container.decode(Bool.self, forKey: .isResponding)
+        parentAgentId = try container.decodeIfPresent(String.self, forKey: .parentAgentId)
+        isBackground = try container.decodeIfPresent(Bool.self, forKey: .isBackground) ?? false
+        notificationsMuted = try container.decodeIfPresent(Bool.self, forKey: .notificationsMuted) ?? false
+    }
 }
 
 struct WorkspacePullRequest: Codable, Identifiable, Equatable {

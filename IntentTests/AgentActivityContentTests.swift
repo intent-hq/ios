@@ -56,6 +56,50 @@ struct AgentActivityContentTests {
         #expect(result.runningKeys.count == 5)
     }
 
+    @Test func skipsMutedOnlyRunningWorkspaceAndPrefersUnmutedTopLevelAgent() throws {
+        let mutedOnly: [String: Any] = [
+            "id": "muted-ws",
+            "title": "Muted Workspace",
+            "activity": "agent_running",
+            "agentSummary": [
+                "agents": [
+                    [
+                        "id": "a-muted", "name": "Muted", "status": "active",
+                        "isStreaming": true, "isResponding": false, "notificationsMuted": true
+                    ]
+                ]
+            ]
+        ]
+        let mixed: [String: Any] = [
+            "id": "mixed-ws",
+            "title": "Mixed Workspace",
+            "activity": "agent_running",
+            "agentSummary": [
+                "agents": [
+                    [
+                        "id": "a-muted", "name": "Muted", "status": "active",
+                        "isStreaming": true, "isResponding": false, "notificationsMuted": true
+                    ],
+                    [
+                        "id": "a-child", "name": "Child", "status": "active",
+                        "isStreaming": true, "isResponding": false, "parentAgentId": "a-top"
+                    ],
+                    [
+                        "id": "a-top", "name": "Top", "status": "active",
+                        "isStreaming": true, "isResponding": false
+                    ]
+                ]
+            ]
+        ]
+        let entries = [
+            AgentActivityContent.Entry(connectionId: connection, workspace: try #require(WorkspaceStore.parseWorkspace(mutedOnly))),
+            AgentActivityContent.Entry(connectionId: connection, workspace: try #require(WorkspaceStore.parseWorkspace(mixed)))
+        ]
+        let result = AgentActivityContent.make(from: entries, now: now)
+        #expect(result.state.rows.map(\.workspaceId) == ["mixed-ws"])
+        #expect(result.state.rows.first?.agentId == "a-top")
+    }
+
     @Test func linkRoundTripsAndRejectsIncompleteURLs() throws {
         let link = AgentActivityLink(connectionId: connection, workspaceId: "w 1", agentId: "agent-1", agentName: "Fix bug")
         let url = try #require(link.url)
