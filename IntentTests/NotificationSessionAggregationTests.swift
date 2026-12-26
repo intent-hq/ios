@@ -637,6 +637,12 @@ extension NotificationSessionAggregationTests {
         session.agentSummaries.seedWorkspaces([workspace], since: boundary)
         manager.attachSessionObserver(for: session)
 
+        #expect(manager.isKnownSuppressedAgent(
+            agentId: "agent-toggle",
+            workspaceId: "ws-p",
+            connectionId: backendID.connectionID
+        ))
+
         session.agentSummaries.handleEvent([
             "event": [
                 "type": "agent:updated",
@@ -644,6 +650,11 @@ extension NotificationSessionAggregationTests {
                 "data": ["agentId": "agent-toggle", "notificationsMuted": false]
             ] as [String: Any]
         ])
+        #expect(!manager.isKnownSuppressedAgent(
+            agentId: "agent-toggle",
+            workspaceId: "ws-p",
+            connectionId: backendID.connectionID
+        ))
 
         let userInfo: [AnyHashable: Any] = [
             "agentId": "agent-toggle", "workspaceId": "ws-p", "agentName": "Agent",
@@ -653,13 +664,14 @@ extension NotificationSessionAggregationTests {
             actionIdentifier: UNNotificationDefaultActionIdentifier,
             userInfo: userInfo
         )
-        let afterUnmute = await withCheckedContinuation { continuation in
+        _ = await withCheckedContinuation { continuation in
             manager.localNotificationService.deliverForegroundNotification(response) { options in
                 continuation.resume(returning: options)
             }
         }
-        #expect(!afterUnmute.isEmpty)
+        #expect(manager.currentToast?.agentId == "agent-toggle")
 
+        manager.dismissToast()
         session.agentSummaries.handleEvent([
             "event": [
                 "type": "agent:updated",
@@ -667,11 +679,17 @@ extension NotificationSessionAggregationTests {
                 "data": ["agentId": "agent-toggle", "isBackground": true]
             ] as [String: Any]
         ])
+        #expect(manager.isKnownSuppressedAgent(
+            agentId: "agent-toggle",
+            workspaceId: "ws-p",
+            connectionId: backendID.connectionID
+        ))
         let afterBackground = await withCheckedContinuation { continuation in
             manager.localNotificationService.deliverForegroundNotification(response) { options in
                 continuation.resume(returning: options)
             }
         }
         #expect(afterBackground.isEmpty)
+        #expect(manager.currentToast == nil)
     }
 }
