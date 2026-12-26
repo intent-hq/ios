@@ -31,6 +31,7 @@ extension ConversationStore {
         let issuedLiveVersion = liveStateVersion ?? liveTranscript.liveStateVersion
         let boundAtIssue = self.agentId
         let goalRevisionAtIssue = goalRevision
+        let steerRevisionAtIssue = steerSupportRevision
         do {
             if let state = try await commands.fetchAgentState(agentId: agentId, workspaceId: workspaceId, refresh: refresh) {
                 guard !Task.isCancelled, activation == eventRegistrationGeneration,
@@ -38,6 +39,9 @@ extension ConversationStore {
                 applyFetchedStreamingState(state.isStreaming, raiseOnly: raiseOnly, issuedAt: issuedLiveVersion)
                 applyFetchedMarkers(state, revisions: revisions)
                 if goalRevision == goalRevisionAtIssue, goal != state.goal { goal = state.goal }
+                if steerSupportRevision == steerRevisionAtIssue, steerSupport != state.steerSupport {
+                    steerSupport = state.steerSupport
+                }
                 resolveWorkspaceFromDetail()
                 metadataReadyForEntry = !workspaceAuthority.hasFailed && connectionManager.globalSubscriptionState == .subscribed
                 notifyEntryStateChanged()
@@ -126,6 +130,7 @@ extension ConversationStore {
             sessionMetadataGeneration += 1
             agentBindingGeneration &+= 1
             goal = nil
+            steerSupport = .unsupported
         }
         self.agentId = agentId
     }

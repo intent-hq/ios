@@ -388,5 +388,5 @@ extension AgentDetailStore {
         "pendingProposals", "proposalResolutions", "specialist"
     ]
     private static let markerKeys: Set<String> = ["pendingQuestionsMessageId", "dismissedQuestionsMessageId", "lastSeenMessageId"]
-    private static let fieldKeys: Set<String> = ["name", "model", "provider", "status", "isStreaming", "isResponding", "turnInFlight", "goal"]
+    private static let fieldKeys: Set<String> = ["name", "model", "provider", "status", "isStreaming", "isResponding", "turnInFlight", "goal", "steerable"]
 }

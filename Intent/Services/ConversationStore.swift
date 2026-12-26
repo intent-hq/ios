@@ -81,6 +81,8 @@ import SwiftUI
     var pendingQuestionRecovery: PendingQuestionRecovery?
     var goal: String?
     @ObservationIgnored var goalRevision = 0
+    var steerSupport: AgentSteerSupport = .unsupported
+    @ObservationIgnored var steerSupportRevision = 0
 
     let connectionManager: ConnectionManagerRouting
     @ObservationIgnored let liveTranscript: ConversationLiveTranscript

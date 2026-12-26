@@ -22,6 +22,26 @@ enum WorkspaceComposerLayoutPolicy {
     }
 }
 
+enum WorkspaceComposerSendMode: Equatable {
+    case queue
+    case send
+    case steer
+
+    var accessibilityLabel: LocalizedStringKey {
+        switch self {
+        case .queue, .send: "Send Message"
+        case .steer: "Steer"
+        }
+    }
+
+    var alternateActionTitle: LocalizedStringKey {
+        switch self {
+        case .steer: "Queue message"
+        case .queue, .send: "Steer"
+        }
+    }
+}
+
 struct WorkspaceComposerRow: View {
     @Binding var text: String
     @Binding var isFocused: Bool
@@ -32,6 +52,8 @@ struct WorkspaceComposerRow: View {
     let onStop: () -> Void
     let onPhotos: () -> Void
     let onFiles: () -> Void
+    var sendMode: WorkspaceComposerSendMode = .send
+    var onAlternateSend: (() -> Void)?
     var photosEnabled = true
     var onPasteImages: (() -> Void)?
     var skillCompletion: ComposerSkillCompletion?
@@ -52,7 +74,14 @@ struct WorkspaceComposerRow: View {
             ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 0))
             : AnyLayout(HStackLayout(spacing: controlSpacing))
         layout {
-            WorkspaceComposerEditor(text: $text, isFocused: $isFocused, onSend: onSend, onPasteImages: onPasteImages, skillCompletion: skillCompletion)
+            WorkspaceComposerEditor(
+                text: $text,
+                isFocused: $isFocused,
+                onSend: onSend,
+                onAlternateSend: onAlternateSend,
+                onPasteImages: onPasteImages,
+                skillCompletion: skillCompletion
+            )
                 .padding(.trailing, isStacked ? stackedEditorTrailingPadding : 0)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
                     if !isStacked { compactTextWidth = width - editorInset * 2 }
@@ -60,7 +89,12 @@ struct WorkspaceComposerRow: View {
             HStack(spacing: controlSpacing) {
                 WorkspaceAttachmentMenu(onPhotos: onPhotos, onFiles: onFiles, photosEnabled: photosEnabled)
                 if hasDraft {
-                    WorkspaceComposerAction(isStop: false, action: onSend)
+                    WorkspaceComposerAction(
+                        isStop: false,
+                        sendMode: sendMode,
+                        onAlternateSend: onAlternateSend,
+                        action: onSend
+                    )
                         .disabled(!canSend)
                         .requiresLiveConnection("Reconnect to send")
                 }
@@ -128,6 +162,7 @@ private struct WorkspaceComposerEditor: View {
     @Binding var text: String
     @Binding var isFocused: Bool
     let onSend: () -> Void
+    let onAlternateSend: (() -> Void)?
     let onPasteImages: (() -> Void)?
     let skillCompletion: ComposerSkillCompletion?
 
@@ -143,6 +178,7 @@ private struct WorkspaceComposerEditor: View {
                 text: $text,
                 isFocused: $isFocused,
                 onSubmit: onSend,
+                onAlternateSubmit: onAlternateSend,
                 onPasteImages: onPasteImages,
                 onHeightChange: { naturalHeight in
                     height = min(
@@ -213,6 +249,8 @@ struct WorkspaceAttachmentMenu: View {
 
 private struct WorkspaceComposerAction: View {
     let isStop: Bool
+    var sendMode: WorkspaceComposerSendMode = .send
+    var onAlternateSend: (() -> Void)?
     let action: () -> Void
     @Environment(\.isEnabled) private var isEnabled
 
@@ -241,7 +279,12 @@ private struct WorkspaceComposerAction: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(IntentContentButtonStyle())
-        .accessibilityLabel(isStop ? "Stop response" : "Send Message")
+        .contextMenu {
+            if !isStop, let onAlternateSend {
+                Button(sendMode.alternateActionTitle, action: onAlternateSend)
+            }
+        }
+        .accessibilityLabel(isStop ? "Stop response" : sendMode.accessibilityLabel)
         .accessibilityIdentifier(isStop ? "composer.stop" : "composer.send")
     }
 }

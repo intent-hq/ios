@@ -151,9 +151,12 @@ extension ConversationLiveTranscript {
         if !entities.isEmpty || !delta.removedIds.isEmpty {
             emptySnapshotRecoveryAttempts = 0
         }
-        if outcome.terminal {
-            isStreaming = false
-            streamingUpdateCount = 0
+        if outcome.sawSteer {
+            isStreaming = true
+            streamingUpdateCount += 1
+        } else if outcome.terminal {
+            isStreaming = condensed.state.items.contains { $0.isStreaming }
+            if !isStreaming { streamingUpdateCount = 0 }
         } else if outcome.applied {
             isStreaming = true
             streamingUpdateCount += 1

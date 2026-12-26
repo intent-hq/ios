@@ -41,6 +41,7 @@ struct AgentSession: Identifiable, Equatable {
     var parentAgentId: String?
     var retiredAt: String?
     var goal: String?
+    var steerable = false
 
     private static let activeStatuses: Set<String> = [
         "active",
@@ -160,7 +161,8 @@ struct AgentSession: Identifiable, Equatable {
             notificationsMuted: notificationsMuted,
             parentAgentId: parentAgentId,
             retiredAt: retiredAt,
-            goal: goal
+            goal: goal,
+            steerable: steerable
         )
     }
 
@@ -202,7 +204,8 @@ struct AgentSession: Identifiable, Equatable {
                 ?? false,
             parentAgentId: dict["parentAgentId"] as? String,
             retiredAt: dict["retiredAt"] as? String,
-            goal: ConversationGoal.parse(dict["goal"])
+            goal: ConversationGoal.parse(dict["goal"]),
+            steerable: dict["steerable"] as? Bool ?? false
         )
     }
 

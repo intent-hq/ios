@@ -28,6 +28,7 @@ nonisolated enum CondensedTimelineReconciler {
     struct LiveBlockOutcome: Equatable {
         let applied: Bool
         let terminal: Bool
+        let sawSteer: Bool
         let touchedUserMessageIds: Set<String>
     }
 
@@ -131,22 +132,26 @@ nonisolated enum CondensedTimelineReconciler {
         fallbackTimestamp: String
     ) -> LiveBlockOutcome {
         guard state.prevToken == nil else {
-            return LiveBlockOutcome(applied: false, terminal: false, touchedUserMessageIds: [])
+            return LiveBlockOutcome(applied: false, terminal: false, sawSteer: false, touchedUserMessageIds: [])
         }
         var sawUpsert = false
         var sawTerminal = false
+        var sawSteer = false
         var touchedUserIds: Set<String> = []
         let filtered = entities.filter { $0.textDelta == nil || incrementalDeltas }
         for entity in filtered {
             let result = upsertLiveEntity(entity, into: &state, fallbackTimestamp: fallbackTimestamp)
             sawUpsert = sawUpsert || result.applied
             sawTerminal = sawTerminal || result.terminal
-            if entity.role == .user { touchedUserIds.insert(entity.messageId) }
+            if entity.role == .user {
+                touchedUserIds.insert(entity.messageId)
+                if entity.metadata["delivery"]?.stringValue == "steer" { sawSteer = true }
+            }
         }
         if !removedIds.isEmpty {
             removeBlocks(Set(removedIds), from: &state)
         }
-        return LiveBlockOutcome(applied: sawUpsert, terminal: sawTerminal, touchedUserMessageIds: touchedUserIds)
+        return LiveBlockOutcome(applied: sawUpsert, terminal: sawTerminal, sawSteer: sawSteer, touchedUserMessageIds: touchedUserIds)
     }
 
     private static func upsertLiveEntity(

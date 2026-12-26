@@ -111,6 +111,7 @@ private struct SettingsContent: View {
         }
         SettingsPairingSection(onScanQR: onScanQR, onManualPairing: onManualPairing)
         SettingsSection(title: "Appearance") { SettingsAppearancePicker() }
+        SettingsSection(title: "Chat") { SettingsChatSection() }
         #if os(iOS)
         SettingsSection(title: "Notifications") {
             SettingsLiveActivityRow()
