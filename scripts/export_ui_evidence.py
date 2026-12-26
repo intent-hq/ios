@@ -283,6 +283,13 @@ CAPTURES = {
             "agent-group-evidence-Background group failure with retry",
         ),
     },
+    "NotificationToastUITests": {
+        "testNotificationToastKindsRenderInBothThemes": tuple(
+            f"notification-toast-{kind}-{appearance}"
+            for appearance in ("light", "dark")
+            for kind in ("completed", "blocker", "discussion", "question")
+        ),
+    },
 }
 ARTIFACTS = ("review", "agent-groups")
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
