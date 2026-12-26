@@ -119,7 +119,7 @@ struct ToastInfo: Equatable {
         localNotificationService.onNotificationResponse = { [weak self] response in
             self?.handleNotificationResponse(response)
         }
-        localNotificationService.requestAuthorizationIfNeeded()
+        if !DemoMode.isEnabled { localNotificationService.requestAuthorizationIfNeeded() }
         if registerEvents { registerEventHandler() }
     }
 }
