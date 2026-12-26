@@ -11,6 +11,19 @@ struct SettingsChatSection: View {
     @AppStorage(SteerByDefaultPreference.key) private var steerByDefault = SteerByDefaultPreference.defaultValue
 
     var body: some View {
+        VStack(spacing: 0) {
+            steerToggle
+            #if !os(visionOS)
+            if VoiceModelStore.shared.state == .installed {
+                Divider()
+                SettingsVoiceModelRow(model: .shared)
+            }
+            #endif
+        }
+        .background(SettingsStyle.card(for: colorScheme), in: .rect(cornerRadius: SettingsStyle.cardRadius))
+    }
+
+    private var steerToggle: some View {
         Toggle(isOn: $steerByDefault) {
             HStack(spacing: SettingsStyle.rowSpacing) {
                 Image(.message)
@@ -34,7 +47,24 @@ struct SettingsChatSection: View {
         .padding(.horizontal, SettingsStyle.contentMargin)
         .padding(.vertical, SettingsStyle.rowVerticalPadding)
         .frame(minHeight: SettingsStyle.rowHeight)
-        .background(SettingsStyle.card(for: colorScheme), in: .rect(cornerRadius: SettingsStyle.cardRadius))
         .accessibilityIdentifier("settings.steerByDefault")
+    }
+}
+
+private struct SettingsVoiceModelRow: View {
+    let model: VoiceModelStore
+    @State private var confirmsRemoval = false
+
+    var body: some View {
+        Button { confirmsRemoval = true } label: {
+            SettingsActionLabel(title: "Remove voice model", image: .delete)
+        }
+        .buttonStyle(IntentContentButtonStyle())
+        .confirmationDialog("Remove the voice model?", isPresented: $confirmsRemoval, titleVisibility: .visible) {
+            Button("Remove", role: .destructive) { Task { await model.uninstall() } }
+        } message: {
+            Text("This frees about 610 MB. Dictation downloads it again when you next use it.")
+        }
+        .accessibilityIdentifier("settings.removeVoiceModel")
     }
 }

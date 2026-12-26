@@ -56,6 +56,8 @@ struct WorkspaceComposerRow: View {
     var onAlternateSend: (() -> Void)?
     var photosEnabled = true
     var onPasteImages: (() -> Void)?
+    var onCaretChange: ((Int) -> Void)?
+    var onDictate: (() -> Void)?
     var skillCompletion: ComposerSkillCompletion?
 
     @State private var compactTextWidth: CGFloat = 0
@@ -80,6 +82,7 @@ struct WorkspaceComposerRow: View {
                 onSend: onSend,
                 onAlternateSend: onAlternateSend,
                 onPasteImages: onPasteImages,
+                onCaretChange: onCaretChange,
                 skillCompletion: skillCompletion
             )
                 .padding(.trailing, isStacked ? stackedEditorTrailingPadding : 0)
@@ -88,6 +91,9 @@ struct WorkspaceComposerRow: View {
                 }
             HStack(spacing: controlSpacing) {
                 WorkspaceAttachmentMenu(onPhotos: onPhotos, onFiles: onFiles, photosEnabled: photosEnabled)
+                if let onDictate, !(hasDraft && isStreaming) {
+                    WorkspaceDictateButton(action: onDictate)
+                }
                 if hasDraft {
                     WorkspaceComposerAction(
                         isStop: false,
@@ -164,6 +170,7 @@ private struct WorkspaceComposerEditor: View {
     let onSend: () -> Void
     let onAlternateSend: (() -> Void)?
     let onPasteImages: (() -> Void)?
+    let onCaretChange: ((Int) -> Void)?
     let skillCompletion: ComposerSkillCompletion?
 
     @Environment(\.colorScheme) private var colorScheme
@@ -186,6 +193,7 @@ private struct WorkspaceComposerEditor: View {
                         Constants.Conversation.Composer.maximumTextViewHeight
                     )
                 },
+                onCaretChange: onCaretChange,
                 accessibilityLabel: String(localized: "Message"),
                 textColor: UIColor(Design.Palette.foreground(for: colorScheme)),
                 skillCompletion: skillCompletion
@@ -244,6 +252,30 @@ struct WorkspaceAttachmentMenu: View {
         .buttonStyle(IntentContentButtonStyle())
         .accessibilityLabel("Add Attachment")
         .accessibilityIdentifier("composer.attachment")
+    }
+}
+
+private struct WorkspaceDictateButton: View {
+    let action: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    private typealias Design = Constants.Conversation.Design
+
+    var body: some View {
+        Button(action: action) {
+            Image(.audio)
+                .resizable()
+                .scaledToFit()
+                .frame(width: Design.iconSize, height: Design.iconSize)
+                .accessibilityHidden(true)
+                .foregroundStyle(Design.Palette.placeholderForeground(for: colorScheme, contrast: contrast))
+                .frame(minWidth: Design.minimumTapTarget, minHeight: Design.minimumTapTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(IntentContentButtonStyle())
+        .accessibilityLabel("Dictate")
+        .accessibilityIdentifier("composer.dictate")
     }
 }
 

@@ -68,6 +68,7 @@ $(SRCROOT)/Intent/Demo/DemoSettings.swift
 $(SRCROOT)/Intent/Demo/DemoSharingFixtures.swift
 $(SRCROOT)/Intent/Demo/DemoStartupConnection.swift
 $(SRCROOT)/Intent/Demo/DemoTerminalFixtures.swift
+$(SRCROOT)/Intent/Demo/DemoVoiceFixtures.swift
 $(SRCROOT)/Intent/Demo/DemoWorkspaceActionFixtures.swift
 $(SRCROOT)/Intent/Demo/UITestAnimations.swift
 $(SRCROOT)/Intent/DesignSystem/AgentAvatarDesign.swift
@@ -341,6 +342,10 @@ $(SRCROOT)/Intent/Services/SyncedBackendPublisher.swift
 $(SRCROOT)/Intent/Services/SyncedBackendRegistry.swift
 $(SRCROOT)/Intent/Services/TailcatTunnel.swift
 $(SRCROOT)/Intent/Services/TransportDiagnosticFailure.swift
+$(SRCROOT)/Intent/Services/VoiceDictationController.swift
+$(SRCROOT)/Intent/Services/VoiceModelStore.swift
+$(SRCROOT)/Intent/Services/VoiceRecorder.swift
+$(SRCROOT)/Intent/Services/VoiceTranscriber.swift
 $(SRCROOT)/Intent/Services/WebSocketAdmission.swift
 $(SRCROOT)/Intent/Services/WebSocketConnection.swift
 $(SRCROOT)/Intent/Services/WebSocketConnectionIO.swift
@@ -388,6 +393,7 @@ $(SRCROOT)/Intent/Services/WorkspaceVideo.swift
 $(SRCROOT)/Intent/Utils/AppLog.swift
 $(SRCROOT)/Intent/Utils/BackgroundTaskManager.swift
 $(SRCROOT)/Intent/Utils/ByteCount.swift
+$(SRCROOT)/Intent/Utils/ComposerInputMode.swift
 $(SRCROOT)/Intent/Utils/ConversationTrace.swift
 $(SRCROOT)/Intent/Utils/Date+Relative.swift
 $(SRCROOT)/Intent/Utils/DiagnosticCoverage.swift
@@ -499,6 +505,7 @@ $(SRCROOT)/Intent/Views/Conversation/Composer/ModelPickerView.swift
 $(SRCROOT)/Intent/Views/Conversation/Composer/QueuedMessagesView.swift
 $(SRCROOT)/Intent/Views/Conversation/Composer/SkillSuggestionsView.swift
 $(SRCROOT)/Intent/Views/Conversation/Composer/SubmittableTextView.swift
+$(SRCROOT)/Intent/Views/Conversation/Composer/VoiceDictationBar.swift
 $(SRCROOT)/Intent/Views/Conversation/Composer/WorkspaceComposerRow.swift
 $(SRCROOT)/Intent/Views/Conversation/Composer/WorkspaceQueuedMessagesView.swift
 $(SRCROOT)/Intent/Views/Conversation/Content/AttachmentReferenceImageView.swift
@@ -1311,6 +1318,7 @@ $(SRCROOT)/IntentUITests/SnapshotHelper.swift
 $(SRCROOT)/IntentUITests/StartupWebSocketFixture.swift
 $(SRCROOT)/IntentUITests/TranscriptVideoUITests.swift
 $(SRCROOT)/IntentUITests/UITestLaunch.swift
+$(SRCROOT)/IntentUITests/VoiceDictationUITests.swift
 $(SRCROOT)/IntentUITests/WatcherMessageUITests.swift
 $(SRCROOT)/IntentUITests/WorkspaceAgentGroupsUITests.swift
 $(SRCROOT)/IntentUITests/WorkspaceBackgroundUITests.swift

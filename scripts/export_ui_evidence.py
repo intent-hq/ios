@@ -148,6 +148,18 @@ CAPTURES = {
             "iPad tools collapsed dark", "iPad tools expanded dark", "iPad tools final state",
         ),
     },
+    "VoiceDictationUITests": {
+        "testRecordingBecomesAReviewableDraftInBothThemes": tuple(
+            f"voice-{state}-{appearance}"
+            for appearance in ("light", "dark")
+            for state in ("keyboard", "recording", "draft", "talk")
+        ),
+        "testDiscardingARecordingOrTranscriptionLeavesNoDraft": ("voice-transcribing-light",),
+        "testModelDownloadNeedsConsentAndCanBeCancelled": ("voice-consent-light", "voice-downloading-light"),
+        "testFailuresKeepTheRecordingAndExplainMissingAccess": (
+            "voice-retry-light", "voice-microphone-denied-light",
+        ),
+    },
     "WorkspaceComposerUITests": {
         "testTranscriptTapDismissesKeyboardAndPreservesDraft": ("Workspace composer resting placement",),
     },

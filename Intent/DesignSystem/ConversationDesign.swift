@@ -69,6 +69,19 @@ extension Constants.Conversation.Design {
         static let stopCornerRadius: CGFloat = 4
     }
 
+    enum Voice {
+        static let barPadding: CGFloat = 8
+        static let controlSize: CGFloat = 56
+        static let controlSpacing: CGFloat = 8
+        static let contentSpacing: CGFloat = 10
+        static let levelBarWidth: CGFloat = 3
+        static let levelBarSpacing: CGFloat = 2
+        static let levelBarMinimumHeight: CGFloat = 3
+        static let levelBarMaximumHeight: CGFloat = 26
+        static let levelAnimationDuration: Double = 0.1
+        static let progressOpacity: Double = 0.12
+    }
+
     enum Status {
         static let minimumHeight: CGFloat = 32
         static let leadingPadding: CGFloat = 16

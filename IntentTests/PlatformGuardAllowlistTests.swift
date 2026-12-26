@@ -26,6 +26,7 @@ struct PlatformGuardAllowlistTests {
         "Intent/Views/Onboarding/ManualTokenEntryView.swift",
         "Intent/Views/Onboarding/PairingView.swift",
         "Intent/Views/Onboarding/QRScannerView.swift",
+        "Intent/Views/Settings/SettingsChatSection.swift",
         "Intent/Views/Workspaces/CreateWorkspaceSelectionPage.swift",
         "Intent/Views/Workspaces/CreateWorkspaceSpecialistStepView.swift",
         "Intent/Views/Workspaces/WorkspaceActionMenuDepth.swift",
