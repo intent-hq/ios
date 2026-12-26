@@ -64,6 +64,74 @@ private final class SystemLocalNotificationCenter: LocalNotificationCenter {
     }
 }
 
+enum AgentNotificationKind: String, Equatable, Sendable {
+    case blocker
+    case completed
+    case discussion
+    case needsAttention = "needs_attention"
+    case question
+
+    var accessibilityActionDescription: String {
+        switch self {
+        case .blocker: "reported a blocker"
+        case .completed: "completed"
+        case .discussion: "requested a discussion"
+        case .needsAttention: "needs your input"
+        case .question: "asked a question"
+        }
+    }
+
+    func notificationBody(workspaceName: String, reason: String? = nil) -> String {
+        let trimmedReason = reason?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let nonEmptyReason = trimmedReason.flatMap { $0.isEmpty ? nil : $0 }
+        switch self {
+        case .blocker:
+            if let nonEmptyReason { return "Blocker in \(workspaceName): \(nonEmptyReason)" }
+            return "Reported a blocker in \(workspaceName)"
+        case .completed:
+            return "Finished in \(workspaceName)"
+        case .discussion:
+            if let nonEmptyReason { return "Discussion in \(workspaceName): \(nonEmptyReason)" }
+            return "Requested a discussion in \(workspaceName)"
+        case .needsAttention:
+            return "Needs your input in \(workspaceName)"
+        case .question:
+            return "Asked a question in \(workspaceName)"
+        }
+    }
+}
+
+struct AgentNotificationRequest: Equatable, Sendable {
+    let kind: AgentNotificationKind
+    let agentId: String
+    let workspaceId: String
+    let agentName: String
+    let workspaceName: String
+    let connectionId: UUID
+    let reason: String?
+    let foregroundPresentationHandled: Bool
+
+    init(
+        kind: AgentNotificationKind,
+        agentId: String,
+        workspaceId: String,
+        agentName: String,
+        workspaceName: String,
+        connectionId: UUID,
+        reason: String? = nil,
+        foregroundPresentationHandled: Bool = false
+    ) {
+        self.kind = kind
+        self.agentId = agentId
+        self.workspaceId = workspaceId
+        self.agentName = agentName
+        self.workspaceName = workspaceName
+        self.connectionId = connectionId
+        self.reason = reason
+        self.foregroundPresentationHandled = foregroundPresentationHandled
+    }
+}
+
 @MainActor
 final class LocalNotificationService: NSObject {
     struct Response: Equatable, Sendable {
@@ -73,6 +141,8 @@ final class LocalNotificationService: NSObject {
         let agentName: String?
         let connectionId: UUID?
         let foregroundPresentationHandled: Bool
+        let kind: AgentNotificationKind
+        let isUnsupportedRemoteKind: Bool
     }
 
     static let shared = LocalNotificationService()
@@ -124,28 +194,44 @@ final class LocalNotificationService: NSObject {
         connectionId: UUID,
         foregroundPresentationHandled: Bool = false
     ) {
+        postAgentNotification(AgentNotificationRequest(
+            kind: .completed,
+            agentId: agentId,
+            workspaceId: workspaceId,
+            agentName: agentName,
+            workspaceName: workspaceName,
+            connectionId: connectionId,
+            foregroundPresentationHandled: foregroundPresentationHandled
+        ))
+    }
+
+    func postAgentNotification(_ request: AgentNotificationRequest) {
         let content = UNMutableNotificationContent()
-        content.title = agentName
-        content.body = "Finished in \(workspaceName)"
+        content.title = request.agentName
+        content.body = request.kind.notificationBody(
+            workspaceName: request.workspaceName,
+            reason: request.reason
+        )
         content.sound = soundPolicy.scheduledNotificationPlaysSound() ? .default : nil
         content.interruptionLevel = .active
         content.userInfo = [
-            "agentId": agentId,
-            "workspaceId": workspaceId,
-            "agentName": agentName,
-            "connectionId": connectionId.uuidString,
-            "foregroundPresentationHandled": foregroundPresentationHandled
+            "agentId": request.agentId,
+            "workspaceId": request.workspaceId,
+            "agentName": request.agentName,
+            "connectionId": request.connectionId.uuidString,
+            "kind": request.kind.rawValue,
+            "foregroundPresentationHandled": request.foregroundPresentationHandled
         ]
 
-        let request = UNNotificationRequest(
+        let notificationRequest = UNNotificationRequest(
             identifier: Self.notificationIdentifier(
-                forAgentId: agentId,
-                connectionId: connectionId
+                forAgentId: request.agentId,
+                connectionId: request.connectionId
             ),
             content: content,
             trigger: nil
         )
-        center.add(request, withCompletionHandler: nil)
+        center.add(notificationRequest, withCompletionHandler: nil)
     }
 
     func removeDeliveredNotifications(forAgentId agentId: String, connectionId: UUID) {
@@ -170,13 +256,38 @@ final class LocalNotificationService: NSObject {
         actionIdentifier: String,
         userInfo: [AnyHashable: Any]
     ) -> Response {
-        Response(
+        let rawKind = userInfo["kind"] as? String
+        let kind: AgentNotificationKind
+        let isUnsupportedRemoteKind: Bool
+        switch rawKind {
+        case nil, "completed", "done":
+            kind = .completed
+            isUnsupportedRemoteKind = false
+        case "question":
+            kind = .question
+            isUnsupportedRemoteKind = false
+        case "blocker":
+            kind = .blocker
+            isUnsupportedRemoteKind = false
+        case "discussion":
+            kind = .discussion
+            isUnsupportedRemoteKind = false
+        case "needs_attention":
+            kind = .needsAttention
+            isUnsupportedRemoteKind = false
+        default:
+            kind = .completed
+            isUnsupportedRemoteKind = true
+        }
+        return Response(
             actionIdentifier: actionIdentifier,
             agentId: userInfo["agentId"] as? String,
             workspaceId: userInfo["workspaceId"] as? String,
             agentName: userInfo["agentName"] as? String,
             connectionId: (userInfo["connectionId"] as? String).flatMap(UUID.init(uuidString:)),
-            foregroundPresentationHandled: userInfo["foregroundPresentationHandled"] as? Bool ?? false
+            foregroundPresentationHandled: userInfo["foregroundPresentationHandled"] as? Bool ?? false,
+            kind: kind,
+            isUnsupportedRemoteKind: isUnsupportedRemoteKind
         )
     }
 

@@ -57,8 +57,8 @@ struct ToastView: View {
                     }
                 }
         )
-        .accessibilityLabel("\(toast.workspaceName): \(toast.agentName) completed")
-        .accessibilityHint("Opens the completed conversation")
+        .accessibilityLabel("\(toast.workspaceName): \(toast.agentName) \(toast.kind.accessibilityActionDescription)")
+        .accessibilityHint("Opens the agent conversation")
         .accessibilityAction(named: "Dismiss") {
             onDismiss()
         }
@@ -66,23 +66,44 @@ struct ToastView: View {
     }
 
     @ViewBuilder private var completionIcon: some View {
-        if colorScheme == .light {
-            Circle()
-                .fill(WorkspaceDetailStyle.accent)
-                .overlay {
-                    Image(.check)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: WorkspaceDetailStyle.checkmarkSize, height: WorkspaceDetailStyle.checkmarkSize)
-                        .foregroundStyle(WorkspaceDetailStyle.onAccent)
-                        .accessibilityHidden(true)
-                }
-        } else {
-            Image(.checkCircle)
+        switch toast.kind {
+        case .blocker:
+            Image(.attentionCircleFill)
                 .resizable()
                 .scaledToFit()
-                .foregroundStyle(Constants.Pairing.accent)
+                .foregroundStyle(AgentAttentionKind.blocker.color)
                 .accessibilityHidden(true)
+        case .discussion, .needsAttention:
+            Image(.message)
+                .resizable()
+                .scaledToFit()
+                .foregroundStyle(AgentAttentionKind.discussion.color)
+                .accessibilityHidden(true)
+        case .question:
+            Image(.questionCircle)
+                .resizable()
+                .scaledToFit()
+                .foregroundStyle(AgentAttentionKind.discussion.color)
+                .accessibilityHidden(true)
+        case .completed:
+            if colorScheme == .light {
+                Circle()
+                    .fill(WorkspaceDetailStyle.accent)
+                    .overlay {
+                        Image(.check)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: WorkspaceDetailStyle.checkmarkSize, height: WorkspaceDetailStyle.checkmarkSize)
+                            .foregroundStyle(WorkspaceDetailStyle.onAccent)
+                            .accessibilityHidden(true)
+                    }
+            } else {
+                Image(.checkCircle)
+                    .resizable()
+                    .scaledToFit()
+                    .foregroundStyle(Constants.Pairing.accent)
+                    .accessibilityHidden(true)
+            }
         }
     }
 }

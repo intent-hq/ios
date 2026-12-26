@@ -73,10 +73,14 @@ final class AgentSummaryStore {
             let rows: [[String: Any]] = workspace.agentSummaryAgents.map { agent in
                 var row: [String: Any] = [
                     "id": agent.id, "name": agent.name, "status": agent.status,
-                    "isStreaming": agent.isStreaming, "isResponding": agent.isResponding
+                    "isStreaming": agent.isStreaming, "isResponding": agent.isResponding,
+                    "notificationsMuted": agent.notificationsMuted
                 ]
                 row["lastActivity"] = agent.lastActivity
-                if let specialist = agent.specialist { row["metadata"] = ["specialist": specialist] }
+                if let parentAgentId = agent.parentAgentId { row["parentAgentId"] = parentAgentId }
+                var metadata: [String: Any] = ["isBackground": agent.isBackground]
+                if let specialist = agent.specialist { metadata["specialist"] = specialist }
+                row["metadata"] = metadata
                 return row
             }
             seed(rows, workspaceId: workspace.id, since: boundary)
@@ -119,6 +123,8 @@ final class AgentSummaryStore {
         case "agent:idle": fields["status"] = data["status"] ?? "idle"
         case "agent:completed": fields["status"] = "completed"
         case "agent:failed": fields["status"] = "error"
+        case "agent:retired": fields["retiredAt"] = data["retiredAt"] ?? "retired"
+        case "agent:restored": fields["retiredAt"] = NSNull()
         case "agent:stream:activity":
             if fields["lastAgentResponse"] is String { fields["lastMessageRole"] = "assistant" }
         default: break
@@ -173,6 +179,7 @@ final class AgentSummaryStore {
         "id", "workspaceId", "name", "status", "metadata", "isStreaming", "isProcessing", "isResponding",
         "isWaitingForOtherAgents", "waitingForAgentIds", "createdAt", "updatedAt", "lastActivity",
         "lastAgentResponse", "lastUserMessage", "lastMessageRole", "digest", "attentionRequestKind",
-        "attentionRequestReason", "attentionRequestTimestamp"
+        "attentionRequestReason", "attentionRequestTimestamp", "notificationsMuted", "parentAgentId",
+        "retiredAt", "isBackground"
     ]
 }

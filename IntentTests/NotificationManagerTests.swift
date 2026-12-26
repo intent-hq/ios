@@ -82,7 +82,11 @@ struct NotificationManagerTests {
         isResponding: Bool = false,
         isWaitingForOtherAgents: Bool = false,
         waitingForAgentIds: [String] = [],
-        notificationsMuted: Bool = false
+        createdByAgentId: String? = nil,
+        notificationsMuted: Bool = false,
+        parentAgentId: String? = nil,
+        retiredAt: String? = nil,
+        hasExternalWaits: Bool = false
     ) -> AgentSession {
         AgentSession(
             id: id,
@@ -102,11 +106,14 @@ struct NotificationManagerTests {
             lastMessageRole: nil,
             digest: nil,
             specialist: nil,
-            createdByAgentId: nil,
+            createdByAgentId: createdByAgentId,
             attentionRequestKind: nil,
             attentionRequestReason: nil,
             attentionRequestTimestamp: nil,
-            notificationsMuted: notificationsMuted
+            notificationsMuted: notificationsMuted,
+            parentAgentId: parentAgentId,
+            retiredAt: retiredAt,
+            hasExternalWaits: hasExternalWaits
         )
     }
 
@@ -158,6 +165,25 @@ struct NotificationManagerTests {
         #expect(NotificationManager.shouldSuppressIdleAlert(idleAgentId: "bg", agents: agents) == true)
     }
 
+    @Test func delegatedSubAgentSuppresses() {
+        let byParent = [makeAgent(id: "child", parentAgentId: "parent")]
+        let byCreator = [makeAgent(id: "child", createdByAgentId: "parent")]
+        #expect(NotificationManager.shouldSuppressIdleAlert(idleAgentId: "child", agents: byParent) == true)
+        #expect(NotificationManager.shouldSuppressIdleAlert(idleAgentId: "child", agents: byCreator) == true)
+    }
+
+    @Test func retiredOrDeletedAgentSuppresses() {
+        let retired = [makeAgent(id: "old", retiredAt: "2026-12-26T00:00:00Z")]
+        let deleted = [makeAgent(id: "gone", status: "deleted")]
+        #expect(NotificationManager.shouldSuppressIdleAlert(idleAgentId: "old", agents: retired) == true)
+        #expect(NotificationManager.shouldSuppressIdleAlert(idleAgentId: "gone", agents: deleted) == true)
+    }
+
+    @Test func externalMonitorWaitsSuppress() {
+        let agents = [makeAgent(id: "watcher", hasExternalWaits: true)]
+        #expect(NotificationManager.shouldSuppressIdleAlert(idleAgentId: "watcher", agents: agents) == true)
+    }
+
     @Test func mutedIdleAgentSuppresses() {
         let agents = [makeAgent(id: "muted", notificationsMuted: true), makeAgent(id: "other")]
         #expect(NotificationManager.shouldSuppressIdleAlert(idleAgentId: "muted", agents: agents) == true)
@@ -176,6 +202,15 @@ struct NotificationManagerTests {
         #expect(NotificationManager.shouldSuppressIdleAlert(idleAgentId: "idle", agents: agents) == false)
     }
 
+    @Test func activeSubAgentOrBackgroundAgentDoesNotSuppressTopLevelIdle() {
+        let agents = [
+            makeAgent(id: "idle"),
+            makeAgent(id: "child-active", isStreaming: true, parentAgentId: "other"),
+            makeAgent(id: "bg-active", isBackground: true, isStreaming: true)
+        ]
+        #expect(NotificationManager.shouldSuppressIdleAlert(idleAgentId: "idle", agents: agents) == false)
+    }
+
     @Test func unmutedActiveOtherAgentStillSuppressesIdleAgent() {
         let agents = [
             makeAgent(id: "idle"),
@@ -190,19 +225,28 @@ struct NotificationManagerTests {
         #expect(NotificationManager.shouldSuppressIdleAlert(idleAgentId: "idle", agents: agents) == false)
     }
 
-    @Test func agentListFailureFailsOpen() {
-        #expect(NotificationManager.shouldSuppressIdleAlert(idleAgentId: "idle", agentList: .unavailable) == false)
+    @Test func agentListFailureFailsClosed() {
+        #expect(NotificationManager.shouldSuppressIdleAlert(idleAgentId: "idle", agentList: .unavailable) == true)
     }
 
-    @Test func idleAgentMissingFromListAlertsWhenOthersQuiet() {
+    @Test func idleAgentMissingFromListSuppresses() {
         let agents = [makeAgent(id: "other")]
-        #expect(NotificationManager.shouldSuppressIdleAlert(idleAgentId: "gone", agents: agents) == false)
+        #expect(NotificationManager.shouldSuppressIdleAlert(idleAgentId: "gone", agents: agents) == true)
     }
 
     // MARK: - shouldSkipIdleEventFastPath
 
     @Test func backgroundEventFlagSkips() {
         #expect(NotificationManager.shouldSkipIdleEventFastPath(["isBackground": true]) == true)
+    }
+
+    @Test func workspaceArchivedEventFlagSkips() {
+        #expect(NotificationManager.shouldSkipIdleEventFastPath(["workspaceArchived": true]) == true)
+    }
+
+    @Test func parentAgentIdOnIdleEventSkips() {
+        #expect(NotificationManager.shouldSkipIdleEventFastPath(["parentAgentId": "parent-1"]) == true)
+        #expect(NotificationManager.shouldSkipIdleEventFastPath(["parentAgentId": ""]) == false)
     }
 
     @Test func mutedEventFlagSkips() {
@@ -219,6 +263,12 @@ struct NotificationManagerTests {
 
     @Test func nonEmptyWaitingIdsOnEventSkips() {
         #expect(NotificationManager.shouldSkipIdleEventFastPath(["waitingForAgentIds": ["child"]]) == true)
+    }
+
+    @Test(arguments: ["waitingOnHooks", "waitingOnPrMonitors", "waitingOnScriptMonitors"])
+    func nonEmptyExternalWaitsOnIdleEventSkips(key: String) {
+        #expect(NotificationManager.shouldSkipIdleEventFastPath([key: [["id": "w1"]]]) == true)
+        #expect(NotificationManager.shouldSkipIdleEventFastPath([key: [Any]()]) == false)
     }
 
     @Test func emptyWaitingIdsOnEventDoesNotSkip() {
