@@ -3,6 +3,7 @@ import FluidAudio
 
 nonisolated protocol VoiceTranscribing: Sendable {
     var isInstalled: Bool { get }
+
     func install(onProgress: @escaping @Sendable (Double) -> Void) async throws
     func prepare() async throws
     func transcribe(_ recording: VoiceRecording) async throws -> String

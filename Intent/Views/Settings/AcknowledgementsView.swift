@@ -13,6 +13,58 @@ struct AcknowledgementsView: View {
         var id: String { name }
     }
 
+    var body: some View {
+        ZStack {
+            WorkspaceDetailStyle.background(for: colorScheme).ignoresSafeArea()
+            ScrollView {
+                VStack(alignment: .leading, spacing: Constants.Settings.contentSpacing) {
+                    ForEach(Self.entries) { acknowledgementCard($0) }
+                }
+                .padding(Constants.Settings.contentPadding)
+            }
+        }
+        .navigationTitle("Acknowledgements")
+        .toolbarTitleDisplayMode(.inline)
+        .intentNavigationBackButton()
+    }
+
+    private func acknowledgementCard(_ entry: Entry) -> some View {
+        VStack(alignment: .leading, spacing: Layout.entrySpacing) {
+            Text(entry.name)
+                .interFont(Constants.Typography.eyebrow.withFace(.medium))
+                .foregroundStyle(Theme.mutedForeground(for: colorScheme))
+                .textCase(.uppercase)
+            VStack(alignment: .leading, spacing: Layout.licenseSpacing) {
+                Text(entry.licenseTitle)
+                    .interFont(Constants.Typography.bodySEmphasized)
+                    .foregroundStyle(Theme.foreground(for: colorScheme))
+                Text(entry.url)
+                    .interFont(Constants.Typography.subtextXXS)
+                    .foregroundStyle(Theme.mutedForeground(for: colorScheme))
+                Text(entry.licenseText)
+                    .interFont(Constants.Typography.subtextXXS)
+                    .foregroundStyle(Theme.mutedForeground(for: colorScheme))
+                    .textSelection(.enabled)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Constants.Settings.cardPadding)
+            .background(Theme.card(for: colorScheme))
+            .clipShape(.rect(cornerRadius: Constants.Settings.cardCornerRadius))
+            .overlay(
+                RoundedRectangle(cornerRadius: Constants.Settings.cardCornerRadius)
+                    .stroke(Theme.border(for: colorScheme), lineWidth: Constants.Settings.cardBorderWidth)
+            )
+        }
+    }
+}
+
+#Preview("Acknowledgements") {
+    NavigationStack {
+        AcknowledgementsView()
+    }
+}
+
+extension AcknowledgementsView {
     static let entries: [Entry] = [
         Entry(
             name: "tailcat",
@@ -264,54 +316,4 @@ struct AcknowledgementsView: View {
             """
         )
     ]
-
-    var body: some View {
-        ZStack {
-            WorkspaceDetailStyle.background(for: colorScheme).ignoresSafeArea()
-            ScrollView {
-                VStack(alignment: .leading, spacing: Constants.Settings.contentSpacing) {
-                    ForEach(Self.entries) { acknowledgementCard($0) }
-                }
-                .padding(Constants.Settings.contentPadding)
-            }
-        }
-        .navigationTitle("Acknowledgements")
-        .toolbarTitleDisplayMode(.inline)
-        .intentNavigationBackButton()
-    }
-
-    private func acknowledgementCard(_ entry: Entry) -> some View {
-        VStack(alignment: .leading, spacing: Layout.entrySpacing) {
-            Text(entry.name)
-                .interFont(Constants.Typography.eyebrow.withFace(.medium))
-                .foregroundStyle(Theme.mutedForeground(for: colorScheme))
-                .textCase(.uppercase)
-            VStack(alignment: .leading, spacing: Layout.licenseSpacing) {
-                Text(entry.licenseTitle)
-                    .interFont(Constants.Typography.bodySEmphasized)
-                    .foregroundStyle(Theme.foreground(for: colorScheme))
-                Text(entry.url)
-                    .interFont(Constants.Typography.subtextXXS)
-                    .foregroundStyle(Theme.mutedForeground(for: colorScheme))
-                Text(entry.licenseText)
-                    .interFont(Constants.Typography.subtextXXS)
-                    .foregroundStyle(Theme.mutedForeground(for: colorScheme))
-                    .textSelection(.enabled)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(Constants.Settings.cardPadding)
-            .background(Theme.card(for: colorScheme))
-            .clipShape(.rect(cornerRadius: Constants.Settings.cardCornerRadius))
-            .overlay(
-                RoundedRectangle(cornerRadius: Constants.Settings.cardCornerRadius)
-                    .stroke(Theme.border(for: colorScheme), lineWidth: Constants.Settings.cardBorderWidth)
-            )
-        }
-    }
-}
-
-#Preview("Acknowledgements") {
-    NavigationStack {
-        AcknowledgementsView()
-    }
 }

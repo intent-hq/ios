@@ -19,8 +19,9 @@ final class VoiceDictationController {
     }
 
     static let minimumDuration: TimeInterval = 0.3
-    static let maximumDuration: Duration = .seconds(120)
+    static let maximumDuration: Duration = .seconds(maximumSeconds)
     static let levelCount = 24
+    private static let maximumSeconds = 120
 
     private(set) var phase: Phase = .idle
     private(set) var notice: VoiceDictationNotice?

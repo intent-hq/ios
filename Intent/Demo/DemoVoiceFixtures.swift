@@ -29,7 +29,7 @@ actor DemoVoiceTranscriber: VoiceTranscribing {
         ![.downloading, .emptyModel].contains(DemoVoiceScenario.current)
     }
 
-    func install(onProgress: @escaping @Sendable (Double) -> Void) async throws {
+    func install(onProgress: @Sendable (Double) -> Void) async throws {
         onProgress(Self.heldProgress)
         if DemoVoiceScenario.current == .downloading { try await hold() }
     }
@@ -55,7 +55,7 @@ actor DemoVoiceTranscriber: VoiceTranscribing {
 }
 
 final class DemoVoiceCapture: VoiceCapturing {
-    private static let pattern: [Double] = [0.15, 0.4, 0.75, 0.55, 0.9, 0.35, 0.6, 0.2, 0.05, 0.5, 0.8, 0.3]
+    private static let levelStep = 7
     private static let sampleRate: Double = 16_000
 
     func requestPermission() async -> Bool {
@@ -63,10 +63,11 @@ final class DemoVoiceCapture: VoiceCapturing {
         return DemoVoiceScenario.current != .microphoneDenied
     }
 
-    func start(onLevel: @escaping (Double) -> Void, onInterruption _: @escaping () -> Void) async throws {
+    func start(onLevel: (Double) -> Void, onInterruption _: () -> Void) async {
         await Task.yield()
-        for index in 0..<VoiceDictationController.levelCount {
-            onLevel(Self.pattern[index % Self.pattern.count])
+        let count = VoiceDictationController.levelCount
+        for index in 0..<count {
+            onLevel(Double(index * Self.levelStep % count) / Double(count))
         }
     }
 

@@ -48,7 +48,7 @@ final class VoiceRecorder: VoiceCapturing {
         case noInput
     }
 
-    private static let tapBufferSize: AVAudioFrameCount = 2_400
+    private static let tapBufferSize: AVAudioFrameCount = 2400
 
     private let buffer = VoiceSampleBuffer()
     private var engine: AVAudioEngine?

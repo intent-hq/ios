@@ -89,26 +89,7 @@ struct WorkspaceComposerRow: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
                     if !isStacked { compactTextWidth = width - editorInset * 2 }
                 }
-            HStack(spacing: controlSpacing) {
-                WorkspaceAttachmentMenu(onPhotos: onPhotos, onFiles: onFiles, photosEnabled: photosEnabled)
-                if let onDictate, !(hasDraft && isStreaming) {
-                    WorkspaceDictateButton(action: onDictate)
-                }
-                if hasDraft {
-                    WorkspaceComposerAction(
-                        isStop: false,
-                        sendMode: sendMode,
-                        onAlternateSend: onAlternateSend,
-                        action: onSend
-                    )
-                        .disabled(!canSend)
-                        .requiresLiveConnection("Reconnect to send")
-                }
-                if isStreaming {
-                    WorkspaceComposerAction(isStop: true, action: onStop)
-                        .requiresLiveConnection()
-                }
-            }
+            controls
         }
         .padding(.leading, Layout.leadingPadding - editorInset)
         .padding(.trailing, trailingPadding)
@@ -116,6 +97,29 @@ struct WorkspaceComposerRow: View {
         .frame(minHeight: Layout.minimumHeight)
         .background(WorkspaceComposerSurface(text: text, hasAttachments: hasAttachments, isStreaming: isStreaming))
         .animation(.smooth(duration: WorkspaceComposerMetrics.layoutAnimationDuration), value: isStacked)
+    }
+
+    private var controls: some View {
+        HStack(spacing: controlSpacing) {
+            WorkspaceAttachmentMenu(onPhotos: onPhotos, onFiles: onFiles, photosEnabled: photosEnabled)
+            if let onDictate, !(hasDraft && isStreaming) {
+                WorkspaceDictateButton(action: onDictate)
+            }
+            if hasDraft {
+                WorkspaceComposerAction(
+                    isStop: false,
+                    sendMode: sendMode,
+                    onAlternateSend: onAlternateSend,
+                    action: onSend
+                )
+                    .disabled(!canSend)
+                    .requiresLiveConnection("Reconnect to send")
+            }
+            if isStreaming {
+                WorkspaceComposerAction(isStop: true, action: onStop)
+                    .requiresLiveConnection()
+            }
+        }
     }
 
     private var isStacked: Bool {
