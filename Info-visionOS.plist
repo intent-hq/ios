@@ -76,7 +76,7 @@
 	<string>$(AppIdentifierPrefix)</string>
 	<key>IntentApsEnvironment</key>
 	<string>$(APS_ENVIRONMENT)</string>
-	<!-- Composer dictation (SpeechDictationController, visionOS only). -->
+	<!-- Composer dictation. Speech recognition is visionOS only (SpeechDictationController). -->
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Intent uses the microphone to dictate messages into the composer.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

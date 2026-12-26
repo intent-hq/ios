@@ -1237,6 +1237,25 @@ for config in Profile release 'Release -sdk iphoneos'; do
     'BUILD_CONFIGURATION must be Debug or Release'
   assert_eq "invalid configuration never invokes xcodebuild" "$(argv_count badconfig)" 0
 done
+echo "# resolve points cached package artifacts at the current checkout"
+clones="$work/Source Packages"
+mkdir -p "$clones/artifacts"
+cat > "$clones/workspace-state.json" <<'EOF'
+{"object": {"artifacts": [
+  {"packageRef": {"identity": "speech"}, "path": "/other/runner/build/SourcePackages/artifacts/speech/Kit/Kit.xcframework"},
+  {"packageRef": {"identity": "local"}, "path": "/other/place/Local.xcframework"}
+]}, "version": 7}
+EOF
+status=$(run_filtered relocate "" resolve SPM_CLONE_DIR="$clones")
+assert_eq "resolve with a cache from another runner exits 0" "$status" 0
+state=$(cat "$clones/workspace-state.json")
+assert_contains "the cached artifact path moves to this clone directory" "$state" "\"$clones/artifacts/speech/Kit/Kit.xcframework\""
+assert_contains "a path outside the artifacts directory is kept" "$state" '"/other/place/Local.xcframework"'
+echo "not json" > "$clones/workspace-state.json"
+status=$(run_filtered badstate "" resolve SPM_CLONE_DIR="$clones")
+assert_eq "resolve discards an unreadable cached state" "$status" 0
+assert_eq "the unreadable state is gone" "$(ls "$clones")" artifacts
+
 echo "# derived data is shared within a job, including enumeration and retries"
 derived_data="$work/Derived Data"
 for sub in resolve build-ios build-visionos build-for-testing build-for-testing-ui test-ios test-ios-unit test-without-building test-without-building-unit test-without-building-ui; do

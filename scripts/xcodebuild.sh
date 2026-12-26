@@ -1126,7 +1126,40 @@ Exiting $EXIT_TEST_PROCESS_CRASHED (test-process crash), not $status." >&2
   return "$outcome"
 }
 
+# SwiftPM records binary artifacts by absolute path, so a CI cache saved on a
+# runner with another checkout path would send the build to a missing file.
+RELOCATE_ARTIFACTS_PY='
+import json, os, sys
+
+clones = os.path.abspath(sys.argv[1])
+state_path = os.path.join(clones, "workspace-state.json")
+try:
+    with open(state_path) as file:
+        state = json.load(file)
+    changed = False
+    for artifact in state["object"]["artifacts"]:
+        marker = "/artifacts/%s/" % artifact["packageRef"]["identity"]
+        _, found, tail = artifact["path"].partition(marker)
+        path = clones + marker + tail
+        if found and path != artifact["path"]:
+            artifact["path"] = path
+            changed = True
+except FileNotFoundError:
+    sys.exit(0)
+except (ValueError, KeyError, TypeError):
+    print("Discarding unreadable SwiftPM state: %s" % state_path, file=sys.stderr)
+    os.remove(state_path)
+    sys.exit(0)
+if changed:
+    with open(state_path, "w") as file:
+        json.dump(state, file, indent=2)
+    print("Relocated cached SwiftPM artifacts to %s" % clones)
+'
+
 cmd_resolve() {
+  if [ -n "${SPM_CLONE_DIR:-}" ]; then
+    python3 -c "$RELOCATE_ARTIFACTS_PY" "$SPM_CLONE_DIR"
+  fi
   run_xcodebuild -resolvePackageDependencies "${PROJECT_ARGS[@]}"
 }
 
