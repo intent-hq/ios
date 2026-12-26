@@ -117,7 +117,8 @@ extension NotificationManager {
             )
             guard sourceStillCurrent(sourceBackendID, connectionId: context.connectionId),
                   !isWorkspaceArchived(workspaceId: context.workspaceId, sourceBackendID: sourceBackendID),
-                  let agent, agent.isTopLevelNotifiable
+                  let agent, agent.isTopLevelNotifiable,
+                  matchesPendingAttention(agent, context: context)
             else { return }
             presentAlert(AlertPresentation(
                 kind: context.kind,
@@ -126,9 +127,21 @@ extension NotificationManager {
                 agentName: context.agentName.isEmpty ? agent.name : context.agentName,
                 connectionId: context.connectionId,
                 sourceBackendID: sourceBackendID,
-                reason: context.reason
+                reason: agent.attentionRequestReason ?? context.reason
             ))
         }
+    }
+
+    private func matchesPendingAttention(
+        _ agent: AgentSession,
+        context: AttentionEventContext
+    ) -> Bool {
+        let expectedKind = context.kind == .blocker ? "blocker" : "discussion"
+        guard agent.attentionRequestKind?.lowercased() == expectedKind else { return false }
+        if let eventReason = context.reason, !eventReason.isEmpty {
+            return agent.attentionRequestReason == eventReason
+        }
+        return true
     }
 
     private func handleQuestionNotification(
@@ -286,25 +299,22 @@ extension NotificationManager {
 
     func isKnownSuppressedAgent(agentId: String, workspaceId: String, connectionId: UUID) -> Bool {
         let backendID = BackendID(connectionId)
-        if let session = observedSessions[backendID]?.session {
-            if session.workspaceStore.workspaces.first(where: { $0.id == workspaceId })?.status?.lowercased() == "archived" {
-                return true
-            }
-            if let summaryAgent = session.workspaceStore.workspaces
-                .first(where: { $0.id == workspaceId })?
-                .agentSummaryAgents.first(where: { $0.id == agentId }),
-               summaryAgent.notificationsMuted || !summaryAgent.isTopLevel {
-                return true
-            }
-            if let cachedDetail = session.agentDetails.cached(agentId: agentId)?.values,
-               let parsed = AgentSession.parseAgent(cachedDetail),
-               !parsed.isTopLevelNotifiable {
-                return true
-            }
-            let cachedSummary = session.agentSummaries.cached(agentId: agentId)
-            if Self.isSummaryRowSuppressed(cachedSummary) {
-                return true
-            }
+        guard let session = observedSessions[backendID]?.session else { return false }
+        if session.workspaceStore.workspaces.first(where: { $0.id == workspaceId })?.status?.lowercased() == "archived" {
+            return true
+        }
+        let cachedSummary = session.agentSummaries.cached(agentId: agentId)
+        if !cachedSummary.isEmpty {
+            return Self.isSummaryRowSuppressed(cachedSummary)
+        }
+        if let cachedDetail = session.agentDetails.cached(agentId: agentId)?.values,
+           let parsed = AgentSession.parseAgent(cachedDetail) {
+            return !parsed.isTopLevelNotifiable
+        }
+        if let summaryAgent = session.workspaceStore.workspaces
+            .first(where: { $0.id == workspaceId })?
+            .agentSummaryAgents.first(where: { $0.id == agentId }) {
+            return summaryAgent.notificationsMuted || !summaryAgent.isTopLevel
         }
         return false
     }
@@ -317,7 +327,7 @@ extension NotificationManager {
         }
         if let parent = row["parentAgentId"] as? String, !parent.isEmpty { return true }
         if let creator = metadata?["createdByAgentId"] as? String, !creator.isEmpty { return true }
-        if metadata?["isBackground"] as? Bool == true { return true }
+        if row["isBackground"] as? Bool == true || metadata?["isBackground"] as? Bool == true { return true }
         if let retiredAt = row["retiredAt"] as? String, !retiredAt.isEmpty { return true }
         if (row["status"] as? String)?.lowercased() == "deleted" { return true }
         return false

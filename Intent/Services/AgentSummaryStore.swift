@@ -179,6 +179,7 @@ final class AgentSummaryStore {
         "id", "workspaceId", "name", "status", "metadata", "isStreaming", "isProcessing", "isResponding",
         "isWaitingForOtherAgents", "waitingForAgentIds", "createdAt", "updatedAt", "lastActivity",
         "lastAgentResponse", "lastUserMessage", "lastMessageRole", "digest", "attentionRequestKind",
-        "attentionRequestReason", "attentionRequestTimestamp", "notificationsMuted", "parentAgentId", "retiredAt"
+        "attentionRequestReason", "attentionRequestTimestamp", "notificationsMuted", "parentAgentId",
+        "retiredAt", "isBackground"
     ]
 }

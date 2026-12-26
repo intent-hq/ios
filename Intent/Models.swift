@@ -103,6 +103,10 @@ struct WorkspaceAgentInfo: Codable, Identifiable, Equatable {
     let isBackground: Bool
     let notificationsMuted: Bool
 
+    var isActive: Bool {
+        isStreaming || isResponding || AgentSession.activeStatuses.contains(status.lowercased())
+    }
+
     var isTopLevel: Bool {
         (parentAgentId?.isEmpty ?? true) && !isBackground
     }

@@ -44,7 +44,7 @@ struct AgentSession: Identifiable, Equatable {
     var steerable = false
     var hasExternalWaits = false
 
-    private static let activeStatuses: Set<String> = [
+    static let activeStatuses: Set<String> = [
         "active",
         "pending",
         "processing",

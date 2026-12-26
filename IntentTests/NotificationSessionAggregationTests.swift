@@ -358,12 +358,14 @@ extension NotificationSessionAggregationTests {
         isBackground: Bool = false,
         pendingQuestionsMessageId: String? = nil,
         dismissedQuestionsMessageId: String? = nil,
-        attentionRequestKind: String? = nil
+        attentionRequestKind: String? = nil,
+        attentionRequestReason: String? = nil
     ) -> [String: Any] {
         var metadata: [String: Any] = ["isBackground": isBackground]
         if let pendingQuestionsMessageId { metadata["pendingQuestionsMessageId"] = pendingQuestionsMessageId }
         if let dismissedQuestionsMessageId { metadata["dismissedQuestionsMessageId"] = dismissedQuestionsMessageId }
         if let attentionRequestKind { metadata["attentionRequestKind"] = attentionRequestKind }
+        if let attentionRequestReason { metadata["attentionRequestReason"] = attentionRequestReason }
         var row: [String: Any] = [
             "id": id,
             "name": name,
@@ -425,7 +427,7 @@ extension NotificationSessionAggregationTests {
         let (manager, center) = makeManager(defaultConnection: FakeConnectionManager(), state: .active)
         let backendID = BackendID(UUID())
         let connection = SessionFakeConnectionManager()
-        let row = topLevelAgentRow(attentionRequestKind: kind)
+        let row = topLevelAgentRow(attentionRequestKind: kind, attentionRequestReason: "Build broke")
         connection.responseMap["agent.get"] = ["agent": row]
         connection.responseMap["agent.list"] = ["agents": [row]]
         let session = makeSession(backendID: backendID, connection: connection)
@@ -467,6 +469,42 @@ extension NotificationSessionAggregationTests {
         connection.deliverEvent(
             method: "event",
             params: attentionEventParams(agentId: "agent-p", workspaceId: "ws-p", kind: "blocker")
+        )
+        await drainMainQueue()
+
+        #expect(manager.currentToast == nil)
+        #expect(center.requests.isEmpty)
+    }
+
+    @Test func clearedOrReplacedAttentionRequestDoesNotAlert() async {
+        let (manager, center) = makeManager(defaultConnection: FakeConnectionManager(), state: .active)
+        let backendID = BackendID(UUID())
+        let connection = SessionFakeConnectionManager()
+        let session = makeSession(backendID: backendID, connection: connection)
+        manager.attachSessionObserver(for: session)
+
+        connection.responseMap["agent.get"] = ["agent": topLevelAgentRow()]
+        connection.deliverEvent(
+            method: "event",
+            params: attentionEventParams(agentId: "agent-p", workspaceId: "ws-p", kind: "blocker", reason: "Build broke")
+        )
+        await drainMainQueue()
+
+        connection.responseMap["agent.get"] = [
+            "agent": topLevelAgentRow(attentionRequestKind: "discussion", attentionRequestReason: "Build broke")
+        ]
+        connection.deliverEvent(
+            method: "event",
+            params: attentionEventParams(agentId: "agent-p", workspaceId: "ws-p", kind: "blocker", reason: "Build broke")
+        )
+        await drainMainQueue()
+
+        connection.responseMap["agent.get"] = [
+            "agent": topLevelAgentRow(attentionRequestKind: "blocker", attentionRequestReason: "Different blocker")
+        ]
+        connection.deliverEvent(
+            method: "event",
+            params: attentionEventParams(agentId: "agent-p", workspaceId: "ws-p", kind: "blocker", reason: "Build broke")
         )
         await drainMainQueue()
 
@@ -574,5 +612,66 @@ extension NotificationSessionAggregationTests {
             #expect(options.isEmpty)
         }
         #expect(manager.currentToast == nil)
+    }
+
+    @Test func foregroundRemoteNotificationRespectsLiveUnmuteAndBackgroundUpdates() async throws {
+        let (manager, _) = makeManager(defaultConnection: FakeConnectionManager(), state: .active)
+        let backendID = BackendID(UUID())
+        let connection = SessionFakeConnectionManager()
+        let session = makeSession(backendID: backendID, connection: connection)
+        let staleWorkspace: [String: Any] = [
+            "id": "ws-p",
+            "title": "Workspace",
+            "agentSummary": [
+                "agents": [
+                    [
+                        "id": "agent-toggle", "name": "Agent", "status": "idle",
+                        "isStreaming": false, "isResponding": false, "notificationsMuted": true
+                    ]
+                ]
+            ]
+        ]
+        let workspace = try #require(WorkspaceStore.parseWorkspace(staleWorkspace))
+        session.workspaceStore.workspaces = [workspace]
+        let boundary = session.agentSummaries.beginRead()
+        session.agentSummaries.seedWorkspaces([workspace], since: boundary)
+        manager.attachSessionObserver(for: session)
+
+        session.agentSummaries.handleEvent([
+            "event": [
+                "type": "agent:updated",
+                "workspaceId": "ws-p",
+                "data": ["agentId": "agent-toggle", "notificationsMuted": false]
+            ] as [String: Any]
+        ])
+
+        let userInfo: [AnyHashable: Any] = [
+            "agentId": "agent-toggle", "workspaceId": "ws-p", "agentName": "Agent",
+            "connectionId": backendID.connectionID.uuidString, "kind": "done"
+        ]
+        let response = LocalNotificationService.response(
+            actionIdentifier: UNNotificationDefaultActionIdentifier,
+            userInfo: userInfo
+        )
+        let afterUnmute = await withCheckedContinuation { continuation in
+            manager.localNotificationService.deliverForegroundNotification(response) { options in
+                continuation.resume(returning: options)
+            }
+        }
+        #expect(!afterUnmute.isEmpty)
+
+        session.agentSummaries.handleEvent([
+            "event": [
+                "type": "agent:updated",
+                "workspaceId": "ws-p",
+                "data": ["agentId": "agent-toggle", "isBackground": true]
+            ] as [String: Any]
+        ])
+        let afterBackground = await withCheckedContinuation { continuation in
+            manager.localNotificationService.deliverForegroundNotification(response) { options in
+                continuation.resume(returning: options)
+            }
+        }
+        #expect(afterBackground.isEmpty)
     }
 }

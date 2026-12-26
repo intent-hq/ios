@@ -18,7 +18,7 @@ enum AgentActivityContent {
         let rows: [AgentActivityRow] = entries.compactMap { entry in
             let workspace = entry.workspace
             guard hasRunningAgents(workspace) else { return nil }
-            let activeAgents = workspace.agentSummaryAgents.filter { $0.isStreaming || $0.isResponding }
+            let activeAgents = workspace.agentSummaryAgents.filter(\.isActive)
             let unmutedActive = activeAgents.filter { !$0.notificationsMuted }
             if !activeAgents.isEmpty, unmutedActive.isEmpty { return nil }
             let agent = unmutedActive.first { $0.isTopLevel } ?? unmutedActive.first

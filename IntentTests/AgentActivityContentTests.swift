@@ -64,8 +64,12 @@ struct AgentActivityContentTests {
             "agentSummary": [
                 "agents": [
                     [
+                        "id": "a-idle", "name": "Idle", "status": "idle",
+                        "isStreaming": false, "isResponding": false
+                    ],
+                    [
                         "id": "a-muted", "name": "Muted", "status": "active",
-                        "isStreaming": true, "isResponding": false, "notificationsMuted": true
+                        "isStreaming": false, "isResponding": false, "notificationsMuted": true
                     ]
                 ]
             ]
@@ -78,15 +82,15 @@ struct AgentActivityContentTests {
                 "agents": [
                     [
                         "id": "a-muted", "name": "Muted", "status": "active",
-                        "isStreaming": true, "isResponding": false, "notificationsMuted": true
+                        "isStreaming": false, "isResponding": false, "notificationsMuted": true
                     ],
                     [
                         "id": "a-child", "name": "Child", "status": "active",
-                        "isStreaming": true, "isResponding": false, "parentAgentId": "a-top"
+                        "isStreaming": false, "isResponding": false, "parentAgentId": "a-top"
                     ],
                     [
                         "id": "a-top", "name": "Top", "status": "active",
-                        "isStreaming": true, "isResponding": false
+                        "isStreaming": false, "isResponding": false
                     ]
                 ]
             ]
