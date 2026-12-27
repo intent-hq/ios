@@ -113,6 +113,7 @@ private struct SettingsContent: View {
         SettingsSection(title: "Appearance") { SettingsAppearancePicker() }
         SettingsSection(title: "Chat") { SettingsChatSection() }
         #if os(iOS)
+        SettingsSection(title: "Voice") { SettingsVoiceSection() }
         SettingsSection(title: "Notifications") {
             SettingsLiveActivityRow()
                 .background(SettingsStyle.card(for: colorScheme), in: .rect(cornerRadius: SettingsStyle.cardRadius))

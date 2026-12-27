@@ -79,7 +79,7 @@ scripts/                       Build/test/lint wrappers, CI helpers, and
 ci_scripts/                    Xcode Cloud dependency preparation
 ```
 
-The app uses **Network.framework** `NWConnection` for TCP/TLS (certificate pinning and path observation) and performs the RFC 6455 WebSocket upgrade and framing itself, negotiating **permessage-deflate** compression (`NWProtocolWebSocket` cannot accept server extensions). It uses **Textual** for Markdown, **SwiftTerm** for terminal emulation, and **Lottie** for bundled animations. Mermaid diagrams render through bundled **Pele** JavaScript in a `WKWebView`, without a CDN or runtime Node dependency.
+The app uses **Network.framework** `NWConnection` for TCP/TLS (certificate pinning and path observation) and performs the RFC 6455 WebSocket upgrade and framing itself, negotiating **permessage-deflate** compression (`NWProtocolWebSocket` cannot accept server extensions). It uses **Textual** for Markdown, **SwiftTerm** for terminal emulation, **Lottie** for bundled animations, and **FluidAudio** for on-device voice dictation. Mermaid diagrams render through bundled **Pele** JavaScript in a `WKWebView`, without a CDN or runtime Node dependency.
 
 ## Pairing
 
@@ -175,6 +175,7 @@ Direct dependencies managed via Swift Package Manager (integrated in Xcode):
 | [Textual](https://github.com/intent-hq/textual) | `0.5.0-intent.4` (exact) | Markdown rendering for notes and messages |
 | [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) | `1.18.0` (exact) | Workspace terminal emulation |
 | [Lottie](https://github.com/airbnb/lottie-ios) | `4.6.1..<5.0.0` (currently resolved to `4.6.1`) | Bundled animations |
+| [FluidAudio](https://github.com/FluidInference/FluidAudio) | `0.18.8` (exact) | On-device voice dictation with NVIDIA Nemotron Speech Streaming ([ADR 0224](docs/adr/0224-on-device-voice-dictation.md)) |
 
 `Intent.xcodeproj/project.pbxproj` declares these requirements;
 `Intent.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved` records

@@ -234,7 +234,8 @@ extension DemoFixtures {
 
     static func response(for method: String, params: [String: Any], snapshotAnchor: Date = Date()) -> Any {
         if let response = assistantModelResponse(for: method, params: params) { return response }
-        if let response = transcriptVideoResponse(for: method, params: params) { return response }
+        if let response = DemoVoiceServer.response(for: method, params: params)
+            ?? transcriptVideoResponse(for: method, params: params) { return response }
         if let response = inlinePDFResponse(for: method, params: params) { return response }
         if let response = inlineTextResponse(for: method, params: params) { return response }
         if let response = inlineDocumentResponse(for: method, params: params) { return response }

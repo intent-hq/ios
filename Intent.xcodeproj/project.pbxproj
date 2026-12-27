@@ -17,6 +17,7 @@
 		AD000003AAAA000000000003 /* SwiftTerm in Frameworks */ = {isa = PBXBuildFile; productRef = AD000001AAAA000000000001 /* SwiftTerm */; };
 		AE00000BAAAA00000000000B /* IntentWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AE000001AAAA000000000001 /* IntentWidgets.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		EBA9EC852F6A8A8D00B8AB08 /* Textual in Frameworks */ = {isa = PBXBuildFile; productRef = AA000001AAAA000000000001 /* Textual */; };
+		AF000003AAAA000000000003 /* FluidAudio in Frameworks */ = {isa = PBXBuildFile; productRef = AF000001AAAA000000000001 /* FluidAudio */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -144,6 +145,7 @@
 				AD000003AAAA000000000003 /* SwiftTerm in Frameworks */,
 				AB000004AAAA000000000004 /* TailcatKit/build/TailcatKit.xcframework in Frameworks */,
 				0B047438940A36D62A002FE6 /* Lottie in Frameworks */,
+				AF000003AAAA000000000003 /* FluidAudio in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -232,6 +234,7 @@
 				AA000001AAAA000000000001 /* Textual */,
 				AD000001AAAA000000000001 /* SwiftTerm */,
 				20E5CDC07E6C8F2AF917AE01 /* Lottie */,
+				AF000001AAAA000000000001 /* FluidAudio */,
 			);
 			productName = Intent;
 			productReference = EB655EC92F669E6B00176730 /* Intent.app */;
@@ -337,6 +340,7 @@
 				AA000002AAAA000000000002 /* XCRemoteSwiftPackageReference "textual" */,
 				AD000002AAAA000000000002 /* XCRemoteSwiftPackageReference "SwiftTerm" */,
 				37F58DE8F9ED3C34D35D3F0F /* XCRemoteSwiftPackageReference "lottie-ios" */,
+				AF000002AAAA000000000002 /* XCRemoteSwiftPackageReference "FluidAudio" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = EB655ECA2F669E6B00176730 /* Products */;
@@ -957,6 +961,14 @@
 				version = 1.18.0;
 			};
 		};
+		AF000002AAAA000000000002 /* XCRemoteSwiftPackageReference "FluidAudio" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/FluidInference/FluidAudio";
+			requirement = {
+				kind = exactVersion;
+				version = 0.18.8;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -974,6 +986,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = AD000002AAAA000000000002 /* XCRemoteSwiftPackageReference "SwiftTerm" */;
 			productName = SwiftTerm;
+		};
+		AF000001AAAA000000000001 /* FluidAudio */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AF000002AAAA000000000002 /* XCRemoteSwiftPackageReference "FluidAudio" */;
+			productName = FluidAudio;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
