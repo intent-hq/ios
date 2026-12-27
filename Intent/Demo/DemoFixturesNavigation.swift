@@ -22,13 +22,24 @@ extension DemoFixtures {
 struct DemoToastOverlay: ViewModifier {
     @Environment(AppCoordinator.self) private var coordinator
     @State private var isDismissed = false
+
     private let toast = ToastInfo(
         agentId: "demo-agent-implementor",
         workspaceId: "demo-ws-dashboard",
         agentName: "Dashboard Implementor",
         workspaceName: "Add usage analytics dashboard",
-        sourceBackendID: BackendID(UUID())
+        sourceBackendID: BackendID(UUID()),
+        kind: Self.configuredKind()
     )
+
+    private static func configuredKind() -> AgentNotificationKind {
+        let prefix = "--demo-toast-kind="
+        guard let arg = LaunchOptions.current.arguments.first(where: { $0.hasPrefix(prefix) }) else {
+            return .completed
+        }
+        let raw = String(arg.dropFirst(prefix.count))
+        return AgentNotificationKind(rawValue: raw) ?? .completed
+    }
 
     func body(content: Content) -> some View {
         content.overlay(alignment: .top) {

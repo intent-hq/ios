@@ -198,6 +198,80 @@ struct LocalNotificationServiceTests {
         #expect(response.agentName == "Build Agent")
         #expect(response.connectionId == connectionId)
         #expect(!response.foregroundPresentationHandled)
+        #expect(response.kind == .completed)
+        #expect(!response.isUnsupportedRemoteKind)
+    }
+
+    @Test func decodesQuestionBlockerDiscussionAndRejectsUnsupportedRemoteKind() throws {
+        let connectionId = try #require(UUID(uuidString: "11111111-1111-1111-1111-111111111111"))
+        let base: [AnyHashable: Any] = [
+            "agentId": "agent-1",
+            "workspaceId": "workspace-1",
+            "agentName": "Build Agent",
+            "connectionId": connectionId.uuidString
+        ]
+        for (raw, expected) in [
+            ("done", AgentNotificationKind.completed),
+            ("completed", .completed),
+            ("question", .question),
+            ("blocker", .blocker),
+            ("discussion", .discussion),
+            ("needs_attention", .needsAttention)
+        ] {
+            var userInfo = base
+            userInfo["kind"] = raw
+            let response = LocalNotificationService.response(
+                actionIdentifier: UNNotificationDefaultActionIdentifier,
+                userInfo: userInfo
+            )
+            #expect(response.kind == expected)
+            #expect(!response.isUnsupportedRemoteKind)
+        }
+        var reviewInfo = base
+        reviewInfo["kind"] = "review_required"
+        let reviewResponse = LocalNotificationService.response(
+            actionIdentifier: UNNotificationDefaultActionIdentifier,
+            userInfo: reviewInfo
+        )
+        #expect(reviewResponse.isUnsupportedRemoteKind)
+    }
+
+    @Test func postsQuestionBlockerAndDiscussionRequests() throws {
+        let center = FakeLocalNotificationCenter()
+        let service = LocalNotificationService(center: center, playForegroundSound: {}, outputVolume: { 1 })
+        let connectionId = try #require(UUID(uuidString: "11111111-1111-1111-1111-111111111111"))
+
+        service.postAgentNotification(AgentNotificationRequest(
+            kind: .question,
+            agentId: "agent-1",
+            workspaceId: "workspace-1",
+            agentName: "Coder",
+            workspaceName: "iOS App",
+            connectionId: connectionId
+        ))
+        service.postAgentNotification(AgentNotificationRequest(
+            kind: .blocker,
+            agentId: "agent-1",
+            workspaceId: "workspace-1",
+            agentName: "Coder",
+            workspaceName: "iOS App",
+            connectionId: connectionId,
+            reason: "Missing token"
+        ))
+        service.postAgentNotification(AgentNotificationRequest(
+            kind: .discussion,
+            agentId: "agent-1",
+            workspaceId: "workspace-1",
+            agentName: "Coder",
+            workspaceName: "iOS App",
+            connectionId: connectionId
+        ))
+
+        #expect(center.requests.count == 3)
+        #expect(center.requests[0].content.body == "Asked a question in iOS App")
+        #expect(center.requests[1].content.body == "Blocker in iOS App: Missing token")
+        #expect(center.requests[2].content.body == "Requested a discussion in iOS App")
+        #expect(center.requests.allSatisfy { $0.identifier == "agent-idle-\(connectionId.uuidString)-agent-1" })
     }
 
     @Test func notificationResponseCompletesAfterRoutingCallback() async {

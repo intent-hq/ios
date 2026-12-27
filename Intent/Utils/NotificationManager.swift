@@ -9,13 +9,15 @@ struct ToastInfo: Equatable {
     let agentName: String
     let workspaceName: String
     let sourceBackendID: BackendID
+    let kind: AgentNotificationKind
 
     init(
         agentId: String,
         workspaceId: String,
         agentName: String,
         workspaceName: String,
-        sourceBackendID: BackendID
+        sourceBackendID: BackendID,
+        kind: AgentNotificationKind = .completed
     ) {
         self.id = UUID()
         self.agentId = agentId
@@ -23,6 +25,7 @@ struct ToastInfo: Equatable {
         self.agentName = agentName
         self.workspaceName = workspaceName
         self.sourceBackendID = sourceBackendID
+        self.kind = kind
     }
 }
 
@@ -37,6 +40,7 @@ struct ToastInfo: Equatable {
     }
 
     static let shared = NotificationManager()
+    static let attentionIdleDedupInterval: TimeInterval = 5
 
     var currentToast: ToastInfo?
 
@@ -80,6 +84,10 @@ struct ToastInfo: Equatable {
     @ObservationIgnored var observedSessions:
         [BackendID: (session: BackendSession, handlerId: UUID)] = [:]
 
+    @ObservationIgnored var recentAttentionAlerts: [String: Date] = [:]
+
+    @ObservationIgnored let now: () -> Date
+
     static func platformRelayDeliversAlerts(_ connectionId: UUID) -> Bool {
         #if os(iOS)
         PushRelayController.shared.deliversAlerts(for: connectionId)
@@ -103,6 +111,7 @@ struct ToastInfo: Equatable {
         relayDeliversAlerts: @escaping @MainActor (UUID) -> Bool = NotificationManager.platformRelayDeliversAlerts,
         connection: ConnectionManagerRouting = ConnectionManager.shared,
         workspaceStore: WorkspaceStore = WorkspaceStore.shared,
+        now: @escaping () -> Date = Date.init,
         registerEvents: Bool = true
     ) {
         self.localNotificationService = localNotificationService
@@ -113,6 +122,7 @@ struct ToastInfo: Equatable {
         self.relayDeliversAlerts = relayDeliversAlerts
         self.connection = connection
         self.workspaceStore = workspaceStore
+        self.now = now
         localNotificationService.onWillPresentNotification = { [weak self] response in
             self?.handleForegroundNotification(response) ?? []
         }
@@ -128,20 +138,23 @@ private extension NotificationManager {
     func handleForegroundNotification(
         _ response: LocalNotificationService.Response
     ) -> UNNotificationPresentationOptions {
-        guard let agentId = response.agentId,
+        guard !response.isUnsupportedRemoteKind,
+              let agentId = response.agentId,
               let workspaceId = response.workspaceId,
               let agentName = response.agentName,
               let connectionId = response.connectionId
         else { return [] }
-        guard canPresentForegroundAlert(connectionId: connectionId) else { return [] }
+        guard canPresentForegroundAlert(connectionId: connectionId),
+              !isKnownSuppressedAgent(agentId: agentId, workspaceId: workspaceId, connectionId: connectionId)
+        else { return [] }
         if !response.foregroundPresentationHandled {
-            presentForegroundAlert(
+            presentForegroundAlert(AlertPresentation(
+                kind: response.kind,
                 agentId: agentId,
                 workspaceId: workspaceId,
                 agentName: agentName,
-                workspaceName: nil,
                 connectionId: connectionId
-            )
+            ))
         }
         return windowEmitsFeedbackSound ? [] : [.sound]
     }

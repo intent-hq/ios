@@ -15,9 +15,13 @@ enum AgentActivityContent {
     static let maxRows = 3
 
     static func make(from entries: [Entry], now: Date) -> Result {
-        let rows = entries.filter { hasRunningAgents($0.workspace) }.map { entry in
+        let rows: [AgentActivityRow] = entries.compactMap { entry in
             let workspace = entry.workspace
-            let agent = workspace.agentSummaryAgents.first { $0.isStreaming || $0.isResponding }
+            guard hasRunningAgents(workspace) else { return nil }
+            let activeAgents = workspace.agentSummaryAgents.filter(\.isActive)
+            let unmutedActive = activeAgents.filter { !$0.notificationsMuted }
+            if !activeAgents.isEmpty, unmutedActive.isEmpty { return nil }
+            let agent = unmutedActive.first { $0.isTopLevel } ?? unmutedActive.first
             return AgentActivityRow(
                 connectionId: entry.connectionId,
                 workspaceId: workspace.id,
