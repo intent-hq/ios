@@ -38,11 +38,8 @@ struct InfoPlistSyncTests {
 
         let extraKeys = Set(visionOS.keys).subtracting(ios.keys)
         #expect(
-            extraKeys == [
-                "NSMicrophoneUsageDescription",
-                "NSSpeechRecognitionUsageDescription"
-            ],
-            "Info-visionOS.plist extras must be exactly the dictation usage keys"
+            extraKeys == ["NSSpeechRecognitionUsageDescription"],
+            "Info-visionOS.plist extras must be exactly the Speech framework usage key"
         )
     }
 

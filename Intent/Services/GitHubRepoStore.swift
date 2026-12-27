@@ -191,7 +191,7 @@ enum GitHubRepoSearchOutcome {
             let result = try await connectionManager.request("repo.list")
             guard generation == loadGeneration,
                   let items = (result as? [String: Any])?["repos"] as? [[String: Any]] else { return }
-            recentRepos = items.compactMap { GitHubRepo.parseRepo($0) }
+            recentRepos = items.compactMap { GitHubRepo.parseRecentRepo($0) }
         } catch {
             AppLog.github.error("[GitHubRepoStore] repo.list failed: \(error)")
         }

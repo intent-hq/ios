@@ -27,9 +27,18 @@ struct GitHubRepoPickerView: View {
         )
     }
 
+    private var hasAvailableRepos: Bool {
+        selectedRepo != nil || !store.recentRepos.isEmpty || !store.ownRepos.isEmpty
+    }
+
     private var isInitiallyLoading: Bool {
+        if hasAvailableRepos { return false }
         if !store.hasCheckedAuth { return store.lastError == nil }
-        return !store.hasLoaded && store.isConfigured && store.isLoading && store.recentRepos.isEmpty && store.ownRepos.isEmpty
+        return !store.hasLoaded && store.isLoading
+    }
+
+    private var isSearchEnabled: Bool {
+        !isInitiallyLoading && (hasAvailableRepos || (store.hasCheckedAuth && store.isConfigured))
     }
 
     var body: some View {
@@ -40,7 +49,7 @@ struct GitHubRepoPickerView: View {
             searchPlaceholder: "Search repositories",
             searchIdentifier: "creation.repositorySearch",
             searchButtonShowsBackground: false,
-            isSearchEnabled: store.hasCheckedAuth && store.isConfigured && !isInitiallyLoading,
+            isSearchEnabled: isSearchEnabled,
             isLoading: isInitiallyLoading,
             headingAction: { newRepositoryButton },
             leadingAction: {
@@ -76,7 +85,9 @@ struct GitHubRepoPickerView: View {
 
     @ViewBuilder
     private var content: some View {
-        if !store.hasCheckedAuth {
+        if hasAvailableRepos {
+            repoList
+        } else if !store.hasCheckedAuth {
             emptyState
         } else if !store.isConfigured {
             notConnectedPlaceholder
@@ -160,7 +171,7 @@ struct GitHubRepoPickerView: View {
     private func scheduleSearch(for text: String) {
         searchTask?.cancel()
         let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard query.count >= GitHubRepoSuggestions.minSearchQueryLength else {
+        guard store.isConfigured, query.count >= GitHubRepoSuggestions.minSearchQueryLength else {
             pendingSearchQuery = nil
             completedSearchQuery = nil
             searchResults = []
@@ -229,7 +240,7 @@ private struct GitHubRepoRow: View {
     var body: some View {
         Button(action: onSelect) {
             HStack(alignment: .top, spacing: CreateWorkspaceRepoStyle.rowSpacing) {
-                RepoOwnerAvatarView(owner: repo.owner, size: iconSize, cornerRadius: CreateWorkspaceRepoStyle.avatarRadius)
+                RepoOwnerAvatarView(owner: repo.avatarOwner, size: iconSize, cornerRadius: CreateWorkspaceRepoStyle.avatarRadius)
                 GitHubRepoLabel(repo: repo)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if isSelected {

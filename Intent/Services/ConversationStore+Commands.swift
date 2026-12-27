@@ -10,16 +10,24 @@ extension ConversationStore {
         workspaceId: String,
         imagePayload: OutgoingImagePayload = .none,
         filePayload: OutgoingFilePayload = .none,
-        messageMetadata: MessageSendMetadata = .none
+        messageMetadata: MessageSendMetadata = .none,
+        priority: MessageSendPriority = .normal
     ) async throws {
         let messageId = beginSendAttempt(
             agentId: agentId,
             content: content,
             workspaceId: workspaceId,
-            messageMetadata: messageMetadata
+            messageMetadata: messageMetadata,
+            priority: priority
         )
         prepareSendAttempt(messageId, imagePayload: imagePayload, filePayload: filePayload)
         try await sendPreparedAttempt(messageId)
+    }
+
+    func applySteerSupport(_ value: AgentSteerSupport, for agentId: String) {
+        guard self.agentId == nil || self.agentId == agentId else { return }
+        steerSupportRevision &+= 1
+        if steerSupport != value { steerSupport = value }
     }
 
     func rollbackFailedSend() {
@@ -107,12 +115,29 @@ extension ConversationStore {
         )
     }
 
-    func sendQueuedMessageNow(agentId: String, messageId: String, workspaceId: String) async throws {
-        try await commands.sendQueuedMessageNow(
-            agentId: agentId,
-            messageId: messageId,
-            workspaceId: workspaceId
-        )
+    func sendQueuedMessageNow(
+        agentId: String,
+        messageId: String,
+        workspaceId: String,
+        mode: QueuedMessageSendMode = .interrupt
+    ) async throws {
+        do {
+            try await commands.sendQueuedMessageNow(
+                agentId: agentId,
+                messageId: messageId,
+                workspaceId: workspaceId,
+                mode: mode
+            )
+        } catch let error as NSError where mode == .steer && error.isSteerUnsupported {
+            applySteerSupport(.unsupported, for: agentId)
+            commands.agentDetails.updateFields(agentId: agentId, fields: ["steerable": false])
+            try await commands.sendQueuedMessageNow(
+                agentId: agentId,
+                messageId: messageId,
+                workspaceId: workspaceId,
+                mode: .interrupt
+            )
+        }
     }
 
     func removeQueuedMessage(agentId: String, messageId: String) async throws {
@@ -185,6 +210,7 @@ extension ConversationStore {
         sendAttempts.removeAll()
         sendThinkingMessageIds.removeAll()
         agentNotFound = false
+        steerSupport = .unsupported
         clearPendingQuestionRecovery()
     }
 }

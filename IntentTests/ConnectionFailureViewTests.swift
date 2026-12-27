@@ -46,6 +46,27 @@ struct ConnectionFailureViewTests {
 
     @Test(.enabled("The host must publish accessible controls") {
         await SyntheticBadgeHost.publishesAccessibilityTree()
+    })
+    @MainActor func coldLaunchConnectingViewRevealsBackButtonAfterDelay() async throws {
+        let fixtures = try BackendSessionRegistryTests()
+        let session = fixtures.makeRegistry().makePairingSession()
+        let coordinator = session.makeCoordinator()
+        coordinator.connectionScreen = .connecting(startedByLaunch: true)
+        coordinator.lifecycleState.hasReturnedToSavedMachines = true
+        let view = ConnectingView(launchBackButtonDelay: .milliseconds(50))
+            .environment(session)
+            .environment(coordinator)
+        try await SyntheticBadgeHost.render(view, width: 390, height: 844) { host, _ in
+            try await waitUntil("the stalled cold-launch connecting screen reveals Back to Home") {
+                SyntheticBadgeHost.accessibilityElements(in: host).contains { element in
+                    SyntheticBadgeHost.accessibilityIdentifier(of: element) == "connecting.home"
+                }
+            }
+        }
+    }
+
+    @Test(.enabled("The host must publish accessible controls") {
+        await SyntheticBadgeHost.publishesAccessibilityTree()
     }, arguments: [CGFloat(0), CGFloat(10), CGFloat(24), CGFloat(59)])
     @MainActor func failureBackButtonKeepsMinimumTopClearance(topSafeArea: CGFloat) async throws {
         let fixtures = try BackendSessionRegistryTests()

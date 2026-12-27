@@ -14,16 +14,24 @@ extension ConversationViewModel {
         let imageRecovery: ComposerImageRecovery
     }
 
-    func sendMessage(_ content: String) async {
-        await sendMessage(content, imageSelection: .pending)
+    func sendMessage(_ content: String, priority: MessageSendPriority? = nil) async {
+        await sendMessage(content, imageSelection: .pending, priority: priority)
     }
 
-    func sendMessage(_ content: String, images: [UIImage]) async {
-        await sendMessage(content, imageSelection: .explicit(images))
+    func sendMessage(_ content: String, images: [UIImage], priority: MessageSendPriority? = nil) async {
+        await sendMessage(content, imageSelection: .explicit(images), priority: priority)
     }
 
-    private func sendMessage(_ content: String, imageSelection: ComposerImageSelection) async {
+    private func sendMessage(
+        _ content: String,
+        imageSelection: ComposerImageSelection,
+        priority: MessageSendPriority?
+    ) async {
         let sendingStore = store
+        let resolvedPriority = priority ?? AgentSteerPolicy.defaultPriority(
+            canSteer: canSteerAgent,
+            steerByDefault: SteerByDefaultPreference.isEnabled(in: steerDefaults)
+        )
         let sourceFiles = pendingFiles
         let textRevision = composerTextRevision
         let imageRevision = attachmentPipeline.imageSelectionRevision
@@ -48,7 +56,8 @@ extension ConversationViewModel {
             workspaceId: workspaceId,
             images: sourceImages,
             files: sourceFiles,
-            fileAccess: attachmentPipeline.retainFileAccess(for: sourceFiles)
+            fileAccess: attachmentPipeline.retainFileAccess(for: sourceFiles),
+            priority: resolvedPriority
         )
         guard let attempt = sendingStore.sendAttempts.first(where: { $0.id == attemptId }),
               await prepareSendAttempt(attempt, in: sendingStore, composer: composer) else { return }

@@ -56,6 +56,7 @@ On visionOS, pair with a deep link or manual entry.
 | [Textual](https://github.com/intent-hq/textual) | Markdown rendering |
 | [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) | Terminal emulation |
 | [Lottie](https://github.com/airbnb/lottie-ios) | Animations |
+| [FluidAudio](https://github.com/FluidInference/FluidAudio) | On-device voice dictation |
 
 Versions are set in [`project.pbxproj`](Intent.xcodeproj/project.pbxproj) and locked in [`Package.resolved`](Intent.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved). TailcatKit pins its Go modules in `go.mod` and `go.sum`.
 

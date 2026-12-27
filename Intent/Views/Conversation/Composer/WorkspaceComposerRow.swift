@@ -22,6 +22,26 @@ enum WorkspaceComposerLayoutPolicy {
     }
 }
 
+enum WorkspaceComposerSendMode: Equatable {
+    case queue
+    case send
+    case steer
+
+    var accessibilityLabel: LocalizedStringKey {
+        switch self {
+        case .queue, .send: "Send Message"
+        case .steer: "Steer"
+        }
+    }
+
+    var alternateActionTitle: LocalizedStringKey {
+        switch self {
+        case .steer: "Queue message"
+        case .queue, .send: "Steer"
+        }
+    }
+}
+
 struct WorkspaceComposerRow: View {
     @Binding var text: String
     @Binding var isFocused: Bool
@@ -32,8 +52,12 @@ struct WorkspaceComposerRow: View {
     let onStop: () -> Void
     let onPhotos: () -> Void
     let onFiles: () -> Void
+    var sendMode: WorkspaceComposerSendMode = .send
+    var onAlternateSend: (() -> Void)?
     var photosEnabled = true
     var onPasteImages: (() -> Void)?
+    var onCaretChange: ((Int) -> Void)?
+    var onDictate: (() -> Void)?
     var skillCompletion: ComposerSkillCompletion?
 
     @State private var compactTextWidth: CGFloat = 0
@@ -52,23 +76,20 @@ struct WorkspaceComposerRow: View {
             ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 0))
             : AnyLayout(HStackLayout(spacing: controlSpacing))
         layout {
-            WorkspaceComposerEditor(text: $text, isFocused: $isFocused, onSend: onSend, onPasteImages: onPasteImages, skillCompletion: skillCompletion)
+            WorkspaceComposerEditor(
+                text: $text,
+                isFocused: $isFocused,
+                onSend: onSend,
+                onAlternateSend: onAlternateSend,
+                onPasteImages: onPasteImages,
+                onCaretChange: onCaretChange,
+                skillCompletion: skillCompletion
+            )
                 .padding(.trailing, isStacked ? stackedEditorTrailingPadding : 0)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
                     if !isStacked { compactTextWidth = width - editorInset * 2 }
                 }
-            HStack(spacing: controlSpacing) {
-                WorkspaceAttachmentMenu(onPhotos: onPhotos, onFiles: onFiles, photosEnabled: photosEnabled)
-                if hasDraft {
-                    WorkspaceComposerAction(isStop: false, action: onSend)
-                        .disabled(!canSend)
-                        .requiresLiveConnection("Reconnect to send")
-                }
-                if isStreaming {
-                    WorkspaceComposerAction(isStop: true, action: onStop)
-                        .requiresLiveConnection()
-                }
-            }
+            controls
         }
         .padding(.leading, Layout.leadingPadding - editorInset)
         .padding(.trailing, trailingPadding)
@@ -76,6 +97,29 @@ struct WorkspaceComposerRow: View {
         .frame(minHeight: Layout.minimumHeight)
         .background(WorkspaceComposerSurface(text: text, hasAttachments: hasAttachments, isStreaming: isStreaming))
         .animation(.smooth(duration: WorkspaceComposerMetrics.layoutAnimationDuration), value: isStacked)
+    }
+
+    private var controls: some View {
+        HStack(spacing: controlSpacing) {
+            WorkspaceAttachmentMenu(onPhotos: onPhotos, onFiles: onFiles, photosEnabled: photosEnabled)
+            if let onDictate, !(hasDraft && isStreaming) {
+                WorkspaceDictateButton(action: onDictate)
+            }
+            if hasDraft {
+                WorkspaceComposerAction(
+                    isStop: false,
+                    sendMode: sendMode,
+                    onAlternateSend: onAlternateSend,
+                    action: onSend
+                )
+                    .disabled(!canSend)
+                    .requiresLiveConnection("Reconnect to send")
+            }
+            if isStreaming {
+                WorkspaceComposerAction(isStop: true, action: onStop)
+                    .requiresLiveConnection()
+            }
+        }
     }
 
     private var isStacked: Bool {
@@ -128,7 +172,9 @@ private struct WorkspaceComposerEditor: View {
     @Binding var text: String
     @Binding var isFocused: Bool
     let onSend: () -> Void
+    let onAlternateSend: (() -> Void)?
     let onPasteImages: (() -> Void)?
+    let onCaretChange: ((Int) -> Void)?
     let skillCompletion: ComposerSkillCompletion?
 
     @Environment(\.colorScheme) private var colorScheme
@@ -143,6 +189,7 @@ private struct WorkspaceComposerEditor: View {
                 text: $text,
                 isFocused: $isFocused,
                 onSubmit: onSend,
+                onAlternateSubmit: onAlternateSend,
                 onPasteImages: onPasteImages,
                 onHeightChange: { naturalHeight in
                     height = min(
@@ -150,6 +197,7 @@ private struct WorkspaceComposerEditor: View {
                         Constants.Conversation.Composer.maximumTextViewHeight
                     )
                 },
+                onCaretChange: onCaretChange,
                 accessibilityLabel: String(localized: "Message"),
                 textColor: UIColor(Design.Palette.foreground(for: colorScheme)),
                 skillCompletion: skillCompletion
@@ -211,8 +259,34 @@ struct WorkspaceAttachmentMenu: View {
     }
 }
 
+private struct WorkspaceDictateButton: View {
+    let action: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    private typealias Design = Constants.Conversation.Design
+
+    var body: some View {
+        Button(action: action) {
+            Image(.audio)
+                .resizable()
+                .scaledToFit()
+                .frame(width: Design.iconSize, height: Design.iconSize)
+                .accessibilityHidden(true)
+                .foregroundStyle(Design.Palette.placeholderForeground(for: colorScheme, contrast: contrast))
+                .frame(minWidth: Design.minimumTapTarget, minHeight: Design.minimumTapTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(IntentContentButtonStyle())
+        .accessibilityLabel("Dictate")
+        .accessibilityIdentifier("composer.dictate")
+    }
+}
+
 private struct WorkspaceComposerAction: View {
     let isStop: Bool
+    var sendMode: WorkspaceComposerSendMode = .send
+    var onAlternateSend: (() -> Void)?
     let action: () -> Void
     @Environment(\.isEnabled) private var isEnabled
 
@@ -241,7 +315,12 @@ private struct WorkspaceComposerAction: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(IntentContentButtonStyle())
-        .accessibilityLabel(isStop ? "Stop response" : "Send Message")
+        .contextMenu {
+            if !isStop, let onAlternateSend {
+                Button(sendMode.alternateActionTitle, action: onAlternateSend)
+            }
+        }
+        .accessibilityLabel(isStop ? "Stop response" : sendMode.accessibilityLabel)
         .accessibilityIdentifier(isStop ? "composer.stop" : "composer.send")
     }
 }

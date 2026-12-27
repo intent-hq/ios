@@ -121,7 +121,6 @@ struct RootView: View {
                 isSearching: isSearchingWorkspaces,
                 alignment: .trailing,
                 avoidsConversationInput: !conversationIsPopping,
-                hostsVerticalBarButton: false,
                 onCreateWorkspace: createWorkspace
             ) {
                 workspacePresentation.setPresenting(.connections, true)
@@ -354,9 +353,11 @@ private extension RootView {
         }
         .onPreferenceChange(ConnectionSwitcherOpenPreference.self) { connectionSwitcherOpen = $0 }
         .sheet(isPresented: assistantPresented) {
-            AssistantView(session: session)
+            AssistantView(session: session) {
+                coordinator.selectedSection = .workspaces
+            }
                 .presentationDetents([.large])
-                .presentationDragIndicator(.hidden)
+                .presentationDragIndicator(.visible)
                 .coversConversationComposers()
         }
         .sheet(isPresented: settingsPresented) {
@@ -390,7 +391,7 @@ private extension RootView {
                 .toolbar(removing: .sidebarToggle)
             } detail: {
                 detailContent
-                    .modifier(WorkspaceActionLauncherToolbar(isEnabled: !isSearchingWorkspaces))
+                    .environment(\.workspaceVerticalBarLauncherEnabled, !isSearchingWorkspaces)
                     .toolbar(removing: .sidebarToggle)
             }
             .navigationSplitViewStyle(.balanced)

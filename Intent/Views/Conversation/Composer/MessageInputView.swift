@@ -19,17 +19,21 @@ struct MessageInputView: View {
     @ScaledMetric(relativeTo: .callout) private var suggestedPromptIconSide: CGFloat = 16
     private let sendArrowScale: CGFloat = 0.75
 
+    @AppStorage(SteerByDefaultPreference.key) private var steerByDefault = SteerByDefaultPreference.defaultValue
     @State private var localFocus = false
     @State private var textViewHeight: CGFloat = Constants.Conversation.Composer.minimumTextViewHeight
     @State private var isPhotoPickerPresented: Bool = false
     @State private var isFilePickerPresented: Bool = false
     @State private var skillCompletion = ComposerSkillCompletion()
+    @State private var caretOffset: Int?
+    @Environment(\.scenePhase) private var scenePhase
 
     #if os(visionOS)
-    @Environment(\.scenePhase) private var scenePhase
     @State private var dictation = SpeechDictationController()
     @State private var dictationSession: DictationSession?
-    @State private var caretOffset: Int?
+    #else
+    @AppStorage(ComposerInputMode.key, store: PersistenceManager.shared.defaults) private var inputMode = ComposerInputMode.keyboard
+    @State private var voice = VoiceDictationController()
     #endif
 
     init(
@@ -68,7 +72,16 @@ struct MessageInputView: View {
             viewModel.loadSelectedPhotos()
         }
         #if !os(visionOS)
-        .onDisappear { viewModel.cancelPhotoImport() }
+        .onDisappear {
+            viewModel.cancelPhotoImport()
+            voice.finish()
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .background { voice.finish() }
+        }
+        .onChange(of: viewModel.messageText.isEmpty) { _, isEmpty in
+            if isEmpty { caretOffset = nil }
+        }
         #endif
         .fileImporter(
             isPresented: $isFilePickerPresented,
@@ -104,23 +117,7 @@ private extension MessageInputView {
         VStack(spacing: 0) {
             supplementalRows
             if usesWorkspaceDesign {
-                WorkspaceComposerRow(
-                    text: $viewModel.messageText,
-                    isFocused: focusBinding,
-                    isStreaming: store.isStreaming,
-                    hasAttachments: viewModel.hasPendingAttachments,
-                    canSend: hasSendableContent,
-                    onSend: sendCurrentMessage,
-                    onStop: {
-                        HapticManager.impact(.light)
-                        Task { await viewModel.stopStreaming() }
-                    },
-                    onPhotos: { isPhotoPickerPresented = true },
-                    onFiles: { isFilePickerPresented = true },
-                    photosEnabled: viewModel.isPhotosPickerEnabled,
-                    onPasteImages: viewModel.pasteImages,
-                    skillCompletion: skillCompletion
-                )
+                workspaceComposer
             } else {
                 inputRow
             }
@@ -135,6 +132,66 @@ private extension MessageInputView {
                 Theme.card(for: colorScheme).opacity(viewModel.showsLoadingState ? 0 : 1)
                 #endif
             }
+        }
+    }
+
+    @ViewBuilder private var workspaceComposer: some View {
+        #if os(visionOS)
+        workspaceRow()
+        #else
+        if !showsVoiceBar || hasDraft {
+            workspaceRow(onDictate: dictateAction)
+        }
+        if showsVoiceBar {
+            VoiceDictationBar(
+                voice: voice,
+                onTalk: { startDictation() },
+                onKeyboard: { showKeyboard() },
+                onStopResponse: voiceBarStopAction
+            )
+        }
+        #endif
+    }
+
+    private func workspaceRow(onDictate: (() -> Void)? = nil) -> some View {
+        WorkspaceComposerRow(
+            text: $viewModel.messageText,
+            isFocused: focusBinding,
+            isStreaming: store.isStreaming,
+            hasAttachments: viewModel.hasPendingAttachments,
+            canSend: hasSendableContent,
+            onSend: { sendCurrentMessage() },
+            onStop: { stopResponse() },
+            onPhotos: { isPhotoPickerPresented = true },
+            onFiles: { isFilePickerPresented = true },
+            sendMode: composerSendMode,
+            onAlternateSend: alternateSendAction,
+            photosEnabled: viewModel.isPhotosPickerEnabled,
+            onPasteImages: viewModel.pasteImages,
+            onCaretChange: updateCaretOffset,
+            onDictate: onDictate,
+            skillCompletion: skillCompletion
+        )
+    }
+
+    private func stopResponse() {
+        HapticManager.impact(.light)
+        Task { await viewModel.stopStreaming() }
+    }
+
+    private var composerSendMode: WorkspaceComposerSendMode {
+        guard viewModel.canSteerAgent else { return .send }
+        return steerByDefault ? .steer : .queue
+    }
+
+    private var alternateSendAction: (() -> Void)? {
+        guard viewModel.canSteerAgent else { return nil }
+        return {
+            let priority = AgentSteerPolicy.alternatePriority(
+                canSteer: viewModel.canSteerAgent,
+                steerByDefault: steerByDefault
+            )
+            sendCurrentMessage(priorityOverride: priority)
         }
     }
 
@@ -238,6 +295,7 @@ private extension MessageInputView {
                 text: $viewModel.messageText,
                 isFocused: focusBinding,
                 onSubmit: { sendCurrentMessage() },
+                onAlternateSubmit: alternateSendAction,
                 onPasteImages: viewModel.pasteImages,
                 onHeightChange: updateTextViewHeight,
                 onCaretChange: updateCaretOffset,
@@ -267,6 +325,15 @@ private extension MessageInputView {
             && viewModel.pendingGoalCommand == nil
             && isConnectionReadyForSending
             && allowsSending
+            && !isDictating
+    }
+
+    private var isDictating: Bool {
+        #if os(visionOS)
+        false
+        #else
+        voice.isBusy
+        #endif
     }
 
     private func updateTextViewHeight(_ naturalHeight: CGFloat) {
@@ -280,44 +347,49 @@ private extension MessageInputView {
     }
 
     private func updateCaretOffset(_ offset: Int) {
-        #if os(visionOS)
         caretOffset = offset
-        #else
-        _ = offset
-        #endif
     }
 
     var sendButtonStack: some View {
         VStack(spacing: Constants.Conversation.Composer.sendButtonStackSpacing) {
             if !store.isStreaming || hasSendableContent {
-                Button {
-                    sendCurrentMessage()
-                } label: {
-                    Image(.arrowUp)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: controlIconSide * sendArrowScale, height: controlIconSide * sendArrowScale)
-                        .foregroundStyle(hasSendableContent ? Theme.onAccent : Theme.card(for: colorScheme))
-                        .frame(width: controlIconSide, height: controlIconSide)
-                        .background {
-                            Circle().fill(
-                                hasSendableContent
-                                    ? Theme.accent
-                                    : Theme.mutedForeground(for: colorScheme)
-                            )
-                        }
-                        .frame(
-                            minWidth: Constants.Conversation.Composer.controlTarget,
-                            minHeight: Constants.Conversation.Composer.controlTarget
-                        )
-                        .visionHoverShape(Circle())
-                }
-                .buttonStyle(IntentContentButtonStyle())
-                .disabled(!hasSendableContent)
-                .requiresLiveConnection("Reconnect to send")
-                .accessibilityLabel("Send Message")
+                sendButton
             }
         }
+    }
+
+    private var sendButton: some View {
+        Button {
+            sendCurrentMessage()
+        } label: {
+            Image(.arrowUp)
+                .resizable()
+                .scaledToFit()
+                .frame(width: controlIconSide * sendArrowScale, height: controlIconSide * sendArrowScale)
+                .foregroundStyle(hasSendableContent ? Theme.onAccent : Theme.card(for: colorScheme))
+                .frame(width: controlIconSide, height: controlIconSide)
+                .background {
+                    Circle().fill(
+                        hasSendableContent
+                            ? Theme.accent
+                            : Theme.mutedForeground(for: colorScheme)
+                    )
+                }
+                .frame(
+                    minWidth: Constants.Conversation.Composer.controlTarget,
+                    minHeight: Constants.Conversation.Composer.controlTarget
+                )
+                .visionHoverShape(Circle())
+        }
+        .buttonStyle(IntentContentButtonStyle())
+        .disabled(!hasSendableContent)
+        .contextMenu {
+            if let alternateSendAction {
+                Button(composerSendMode.alternateActionTitle, action: alternateSendAction)
+            }
+        }
+        .requiresLiveConnection("Reconnect to send")
+        .accessibilityLabel(composerSendMode.accessibilityLabel)
     }
 }
 
@@ -443,18 +515,67 @@ private extension MessageInputView {
     #endif
 }
 
+#if !os(visionOS)
+private extension MessageInputView {
+    // MARK: - Voice dictation
+
+    var showsVoiceBar: Bool {
+        voice.phase != .idle || (inputMode == .voice && !isFocused)
+    }
+
+    var hasDraft: Bool {
+        !viewModel.messageText.isEmpty || viewModel.hasPendingAttachments
+    }
+
+    var dictateAction: (() -> Void)? {
+        guard !showsVoiceBar else { return nil }
+        return { beginDictation() }
+    }
+
+    var voiceBarStopAction: (() -> Void)? {
+        guard store.isStreaming, !hasDraft else { return nil }
+        return { stopResponse() }
+    }
+
+    func showKeyboard() {
+        inputMode = .keyboard
+        isFocused = true
+    }
+
+    func beginDictation() {
+        inputMode = .voice
+        isFocused = false
+        startDictation()
+    }
+
+    func startDictation() {
+        HapticManager.impact(.light)
+        voice.start(on: viewModel.connection, workspaceId: viewModel.workspaceId) { insertTranscript($0) }
+    }
+
+    func insertTranscript(_ transcript: String) {
+        let draft = DictationTranscript(baseText: viewModel.messageText, insertionOffset: caretOffset ?? .max)
+        let (text, caret) = draft.merging(transcript)
+        viewModel.messageText = text
+        caretOffset = caret
+    }
+}
+#endif
+
 private extension MessageInputView {
     // MARK: - Actions
 
-    private func sendCurrentMessage() {
+    private func sendCurrentMessage(priorityOverride: MessageSendPriority? = nil) {
         guard isConnectionReadyForSending, allowsSending else { return }
         #if os(visionOS)
         dictation.stop(reason: .send)
+        #else
+        guard !isDictating else { return }
         #endif
 
-        let isDictating = UITextInputMode.activeInputModes.contains { $0.primaryLanguage == "dictation" }
+        let usesSystemDictation = UITextInputMode.activeInputModes.contains { $0.primaryLanguage == "dictation" }
 
-        if isDictating {
+        if usesSystemDictation {
             isFocused = false
         }
 
@@ -475,7 +596,7 @@ private extension MessageInputView {
             viewModel.messageText = ""
             viewModel.pendingImages.removeAll()
             isFocused = false
-            Task { await viewModel.sendMessage(text, images: imagesToSend) }
+            Task { await viewModel.sendMessage(text, images: imagesToSend, priority: priorityOverride) }
         }
     }
 }

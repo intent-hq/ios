@@ -14,6 +14,7 @@ enum ComposerSubmitPolicy {
 
 class KeyCommandTextView: UITextView {
     var onSubmit: (() -> Void)?
+    var onAlternateSubmit: (() -> Void)?
     var onLayoutChange: (() -> Void)?
     var onPasteImages: (() -> Void)?
     weak var skillCompletion: ComposerSkillCompletion?
@@ -124,12 +125,25 @@ class KeyCommandTextView: UITextView {
             modifierFlags: [],
             action: #selector(handleReturn)
         )
-        return commands + [returnCommand]
+        commands.append(returnCommand)
+        if onAlternateSubmit != nil {
+            commands.append(UIKeyCommand(
+                input: "\r",
+                modifierFlags: .command,
+                action: #selector(handleAlternateReturn)
+            ))
+        }
+        return commands
     }
 
     @objc private func handleReturn() {
         if skillCompletion?.acceptSelection() == true { return }
         onSubmit?()
+    }
+
+    @objc private func handleAlternateReturn() {
+        if skillCompletion?.acceptSelection() == true { return }
+        onAlternateSubmit?()
     }
 
     @objc private func handleSkillCommand(_ command: UIKeyCommand) {
@@ -187,6 +201,7 @@ struct SubmittableTextView: UIViewRepresentable {
     @Binding var text: String
     @Binding var isFocused: Bool
     var onSubmit: () -> Void
+    var onAlternateSubmit: (() -> Void)?
     var onPasteImages: (() -> Void)?
     var onHeightChange: ((CGFloat) -> Void)?
     var onCaretChange: ((Int) -> Void)?
@@ -200,6 +215,7 @@ struct SubmittableTextView: UIViewRepresentable {
         let textView = KeyCommandTextView()
         textView.delegate = context.coordinator
         textView.onSubmit = onSubmit
+        textView.onAlternateSubmit = onAlternateSubmit
         textView.onPasteImages = onPasteImages
         textView.skillCompletion = skillCompletion
         textView.allowsImagePaste = isEnabled
@@ -239,6 +255,7 @@ struct SubmittableTextView: UIViewRepresentable {
         context.coordinator.parent = self
 
         textView.onSubmit = onSubmit
+        textView.onAlternateSubmit = onAlternateSubmit
         textView.onPasteImages = onPasteImages
         textView.skillCompletion = skillCompletion
         textView.allowsImagePaste = isEnabled

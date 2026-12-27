@@ -18,6 +18,7 @@ struct ConversationNoteSheet: View {
                     )
                 }
         }
+        .environment(\.workspaceVerticalBarLauncherEnabled, false)
     }
 
     private func noteDetail(noteId: String, workspaceId: String, noteTitle: String) -> some View {
@@ -42,6 +43,7 @@ struct ConversationNoteSheet: View {
         if workspaceId == Workspace.chiefWorkspaceId {
             path.append(NoteDestination(noteId: noteId, workspaceId: workspaceId, noteTitle: noteTitle))
         } else {
+            onDone()
             coordinator.onSelectNote(noteId, workspaceId: workspaceId, noteTitle: noteTitle)
         }
     }

@@ -13,6 +13,7 @@ $(SRCROOT)/Intent/App/BackendSessionRegistry.swift
 $(SRCROOT)/Intent/App/BackendWindowSession.swift
 $(SRCROOT)/Intent/App/ConnectionLossPresentation.swift
 $(SRCROOT)/Intent/App/ConversationDestinationView.swift
+$(SRCROOT)/Intent/App/DuoVerticalToolbarHost.swift
 $(SRCROOT)/Intent/App/IPadNavigationRail.swift
 $(SRCROOT)/Intent/App/IPadNavigationState.swift
 $(SRCROOT)/Intent/App/IPadShellView.swift
@@ -48,6 +49,7 @@ $(SRCROOT)/Intent/Demo/DemoFixturesInlineDocument.swift
 $(SRCROOT)/Intent/Demo/DemoFixturesInlineImages.swift
 $(SRCROOT)/Intent/Demo/DemoFixturesInlinePDF.swift
 $(SRCROOT)/Intent/Demo/DemoFixturesInlineText.swift
+$(SRCROOT)/Intent/Demo/DemoFixturesLiveAppend.swift
 $(SRCROOT)/Intent/Demo/DemoFixturesLongConversation.swift
 $(SRCROOT)/Intent/Demo/DemoFixturesLongConversationHydration.swift
 $(SRCROOT)/Intent/Demo/DemoFixturesLongConversationRound.swift
@@ -66,6 +68,7 @@ $(SRCROOT)/Intent/Demo/DemoSettings.swift
 $(SRCROOT)/Intent/Demo/DemoSharingFixtures.swift
 $(SRCROOT)/Intent/Demo/DemoStartupConnection.swift
 $(SRCROOT)/Intent/Demo/DemoTerminalFixtures.swift
+$(SRCROOT)/Intent/Demo/DemoVoiceFixtures.swift
 $(SRCROOT)/Intent/Demo/DemoWorkspaceActionFixtures.swift
 $(SRCROOT)/Intent/Demo/UITestAnimations.swift
 $(SRCROOT)/Intent/DesignSystem/AgentAvatarDesign.swift
@@ -115,6 +118,7 @@ $(SRCROOT)/Intent/Models/AgentHistoryEntry.swift
 $(SRCROOT)/Intent/Models/AgentListState.swift
 $(SRCROOT)/Intent/Models/AgentMessageAttribution.swift
 $(SRCROOT)/Intent/Models/AgentSession.swift
+$(SRCROOT)/Intent/Models/AgentSteer.swift
 $(SRCROOT)/Intent/Models/AnyCodable.swift
 $(SRCROOT)/Intent/Models/AttentionNotice.swift
 $(SRCROOT)/Intent/Models/BackgroundHook.swift
@@ -338,6 +342,13 @@ $(SRCROOT)/Intent/Services/SyncedBackendPublisher.swift
 $(SRCROOT)/Intent/Services/SyncedBackendRegistry.swift
 $(SRCROOT)/Intent/Services/TailcatTunnel.swift
 $(SRCROOT)/Intent/Services/TransportDiagnosticFailure.swift
+$(SRCROOT)/Intent/Services/VoiceDictationController.swift
+$(SRCROOT)/Intent/Services/VoiceEngine.swift
+$(SRCROOT)/Intent/Services/VoiceModelStore.swift
+$(SRCROOT)/Intent/Services/VoiceRecorder.swift
+$(SRCROOT)/Intent/Services/VoiceServer.swift
+$(SRCROOT)/Intent/Services/VoiceTranscriber.swift
+$(SRCROOT)/Intent/Services/VoiceWaveFile.swift
 $(SRCROOT)/Intent/Services/WebSocketAdmission.swift
 $(SRCROOT)/Intent/Services/WebSocketConnection.swift
 $(SRCROOT)/Intent/Services/WebSocketConnectionIO.swift
@@ -385,6 +396,7 @@ $(SRCROOT)/Intent/Services/WorkspaceVideo.swift
 $(SRCROOT)/Intent/Utils/AppLog.swift
 $(SRCROOT)/Intent/Utils/BackgroundTaskManager.swift
 $(SRCROOT)/Intent/Utils/ByteCount.swift
+$(SRCROOT)/Intent/Utils/ComposerInputMode.swift
 $(SRCROOT)/Intent/Utils/ConversationTrace.swift
 $(SRCROOT)/Intent/Utils/Date+Relative.swift
 $(SRCROOT)/Intent/Utils/DiagnosticCoverage.swift
@@ -428,6 +440,7 @@ $(SRCROOT)/Intent/ViewModels/ConversationViewModel+Lifecycle.swift
 $(SRCROOT)/Intent/ViewModels/ConversationViewModel+Questions.swift
 $(SRCROOT)/Intent/ViewModels/ConversationViewModel+ScriptMonitors.swift
 $(SRCROOT)/Intent/ViewModels/ConversationViewModel+Sending.swift
+$(SRCROOT)/Intent/ViewModels/ConversationViewModel+Steer.swift
 $(SRCROOT)/Intent/ViewModels/ConversationViewModel.swift
 $(SRCROOT)/Intent/ViewModels/DiagnosticExportModel.swift
 $(SRCROOT)/Intent/ViewModels/WorkspaceListViewModel.swift
@@ -495,6 +508,8 @@ $(SRCROOT)/Intent/Views/Conversation/Composer/ModelPickerView.swift
 $(SRCROOT)/Intent/Views/Conversation/Composer/QueuedMessagesView.swift
 $(SRCROOT)/Intent/Views/Conversation/Composer/SkillSuggestionsView.swift
 $(SRCROOT)/Intent/Views/Conversation/Composer/SubmittableTextView.swift
+$(SRCROOT)/Intent/Views/Conversation/Composer/VoiceDictationBar.swift
+$(SRCROOT)/Intent/Views/Conversation/Composer/VoiceEngineSheet.swift
 $(SRCROOT)/Intent/Views/Conversation/Composer/WorkspaceComposerRow.swift
 $(SRCROOT)/Intent/Views/Conversation/Composer/WorkspaceQueuedMessagesView.swift
 $(SRCROOT)/Intent/Views/Conversation/Content/AttachmentReferenceImageView.swift
@@ -629,6 +644,7 @@ $(SRCROOT)/Intent/Views/Settings/DiagnosticShareSheet.swift
 $(SRCROOT)/Intent/Views/Settings/LogOffConfirmationSheet.swift
 $(SRCROOT)/Intent/Views/Settings/SettingsActionLabel.swift
 $(SRCROOT)/Intent/Views/Settings/SettingsAppearancePicker.swift
+$(SRCROOT)/Intent/Views/Settings/SettingsChatSection.swift
 $(SRCROOT)/Intent/Views/Settings/SettingsConnectionSection.swift
 $(SRCROOT)/Intent/Views/Settings/SettingsHeader.swift
 $(SRCROOT)/Intent/Views/Settings/SettingsLiveActivityRow.swift
@@ -637,6 +653,8 @@ $(SRCROOT)/Intent/Views/Settings/SettingsSection.swift
 $(SRCROOT)/Intent/Views/Settings/SettingsStyle.swift
 $(SRCROOT)/Intent/Views/Settings/SettingsSupportSection.swift
 $(SRCROOT)/Intent/Views/Settings/SettingsView.swift
+$(SRCROOT)/Intent/Views/Settings/SettingsVoiceSection.swift
+$(SRCROOT)/Intent/Views/Settings/VoiceEngineRow.swift
 $(SRCROOT)/Intent/Views/Workspaces/AgentModelFields.swift
 $(SRCROOT)/Intent/Views/Workspaces/CollapsibleSectionHeader.swift
 $(SRCROOT)/Intent/Views/Workspaces/CreateWorkspaceBranchStepView.swift
@@ -741,6 +759,7 @@ $(SRCROOT)/IntentTests/AgentListViewModelTests.swift
 $(SRCROOT)/IntentTests/AgentMessageAttributionTests.swift
 $(SRCROOT)/IntentTests/AgentSessionDisplayTests.swift
 $(SRCROOT)/IntentTests/AgentSessionTests.swift
+$(SRCROOT)/IntentTests/AgentSteerTests.swift
 $(SRCROOT)/IntentTests/AgentStoreScopedLifecycleTests.swift
 $(SRCROOT)/IntentTests/AgentStoreScopedTests.swift
 $(SRCROOT)/IntentTests/AgentStoreTests.swift
@@ -943,6 +962,7 @@ $(SRCROOT)/IntentTests/DiagnosticTestSupport.swift
 $(SRCROOT)/IntentTests/DiagnosticZIPTestReader.swift
 $(SRCROOT)/IntentTests/DiagnosticZIPTests.swift
 $(SRCROOT)/IntentTests/DictationTranscriptTests.swift
+$(SRCROOT)/IntentTests/DuoVerticalToolbarHostTests.swift
 $(SRCROOT)/IntentTests/EdgeDrawerDragTests.swift
 $(SRCROOT)/IntentTests/EventCatalogCoverageTests.swift
 $(SRCROOT)/IntentTests/EventWakeAttributionTests.swift
@@ -1271,6 +1291,7 @@ $(SRCROOT)/IntentUITests/ConnectionSwitcherUITests.swift
 $(SRCROOT)/IntentUITests/ConversationInlineVisualUITests.swift
 $(SRCROOT)/IntentUITests/ConversationToolActivityUITests.swift
 $(SRCROOT)/IntentUITests/ConversationTranscriptHistoryUITests.swift
+$(SRCROOT)/IntentUITests/ConversationTranscriptLiveAppendUITests.swift
 $(SRCROOT)/IntentUITests/ConversationTranscriptScrollTestSupport.swift
 $(SRCROOT)/IntentUITests/ConversationTranscriptScrollUITests.swift
 $(SRCROOT)/IntentUITests/CreateNewRepositoryUITests.swift
@@ -1293,6 +1314,7 @@ $(SRCROOT)/IntentUITests/InlineResponseImageUITests.swift
 $(SRCROOT)/IntentUITests/InviteJoinUITests.swift
 $(SRCROOT)/IntentUITests/ListLoadFailureUITests.swift
 $(SRCROOT)/IntentUITests/MobileTerminalUITests.swift
+$(SRCROOT)/IntentUITests/NotificationToastUITests.swift
 $(SRCROOT)/IntentUITests/PairingDesignUITests.swift
 $(SRCROOT)/IntentUITests/QuestionWizardUITests.swift
 $(SRCROOT)/IntentUITests/ScriptMonitorsUITests.swift
@@ -1303,6 +1325,7 @@ $(SRCROOT)/IntentUITests/SnapshotHelper.swift
 $(SRCROOT)/IntentUITests/StartupWebSocketFixture.swift
 $(SRCROOT)/IntentUITests/TranscriptVideoUITests.swift
 $(SRCROOT)/IntentUITests/UITestLaunch.swift
+$(SRCROOT)/IntentUITests/VoiceDictationUITests.swift
 $(SRCROOT)/IntentUITests/WatcherMessageUITests.swift
 $(SRCROOT)/IntentUITests/WorkspaceAgentGroupsUITests.swift
 $(SRCROOT)/IntentUITests/WorkspaceBackgroundUITests.swift

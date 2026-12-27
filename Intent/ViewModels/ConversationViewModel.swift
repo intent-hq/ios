@@ -26,6 +26,7 @@ import SwiftUI
     @ObservationIgnored let connection: any ConnectionManagerRouting
     @ObservationIgnored let backendID: BackendID?
     @ObservationIgnored let persistence: PersistenceManager
+    @ObservationIgnored var steerDefaults: UserDefaults = .standard
 
     let agentId: String
     let workspaceId: String

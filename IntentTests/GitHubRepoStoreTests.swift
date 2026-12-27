@@ -127,7 +127,7 @@ struct GitHubRepoStoreTests {
 
     // MARK: - fetchRecentRepos
 
-    @Test func fetchRecentReposMapsOwnedEntriesInMRUOrder() async {
+    @Test func fetchRecentReposIncludesLocalOnlyAndOwnedEntriesInMRUOrder() async {
         let fake = FakeConnectionManager()
         let store = GitHubRepoStore(connectionManager: fake)
         fake.responseMap["repo.list"] = [
@@ -141,13 +141,34 @@ struct GitHubRepoStoreTests {
                     "addedAt": "2026-08-01T10:00:00Z", "lastUsedAt": "2026-08-09T10:00:00Z"
                 ],
                 [
-                    "path": "/repos/intentd", "name": "intentd", "owner": "intent-hq",
+                    "path": "/Users/sam/intent/workspaces/.repo-cache/intent-hq/cached", "name": "cached", "owner": "intent-hq",
+                    "addedAt": "2026-08-01T10:00:00Z", "lastUsedAt": "2026-08-08T12:00:00Z"
+                ],
+                [
+                    "path": "C:\\Users\\sam\\.clones\\win-clone", "name": "win-clone",
+                    "addedAt": "2026-08-01T10:00:00Z", "lastUsedAt": "2026-08-08T11:00:00Z"
+                ],
+                [
+                    "path": "/repos/unnamed-folder",
+                    "addedAt": "2026-08-01T10:00:00Z", "lastUsedAt": "2026-08-08T10:30:00Z"
+                ],
+                [
+                    "name": "intentd", "owner": "intent-hq",
                     "addedAt": "2026-08-01T10:00:00Z", "lastUsedAt": "2026-08-08T10:00:00Z"
                 ]
             ]
         ]
         await store.fetchRecentRepos()
-        #expect(store.recentRepos.map(\.fullName) == ["intent-hq/monorepo", "intent-hq/intentd"])
+        #expect(store.recentRepos.map(\.fullName) == [
+            "/repos/monorepo",
+            "/repos/local-only",
+            "/repos/unnamed-folder",
+            "intent-hq/intentd"
+        ])
+        #expect(store.recentRepos.map(\.name) == ["monorepo", "local-only", "unnamed-folder", "intentd"])
+        #expect(store.recentRepos.map(\.isLocal) == [true, true, true, false])
+        #expect(store.recentRepos.map(\.githubFullName) == ["intent-hq/monorepo", nil, nil, "intent-hq/intentd"])
+        #expect(store.recentRepos.map(\.avatarOwner) == [nil, nil, nil, "intent-hq"])
     }
 
     @Test func fetchRecentReposErrorLeavesRecentsUnchanged() async throws {

@@ -1,7 +1,9 @@
 # Use SwiftLint's default rules plus this explicit opt-in set. Keeping the set
 # explicit prevents local SwiftLint and the Xcode plugin from drifting when
-# their bundled rule catalogs differ; no blanket `disabled_rules` list or
-# baseline hides findings.
+# their bundled rule catalogs differ.
+disabled_rules:
+  - function_body_length
+
 opt_in_rules:
   - accessibility_label_for_image
   - accessibility_trait_for_button

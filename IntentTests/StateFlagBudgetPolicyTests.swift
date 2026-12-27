@@ -8,7 +8,7 @@ struct StateFlagBudgetPolicyTests {
         "Intent/Demo/DemoFixturesDesign.swift#DemoDesignFixtures": 5,
         "Intent/Demo/DemoScriptMonitorFixtures.swift#DemoScriptMonitorFixtures": 5,
         "Intent/Presentation/ConversationModelSelection.swift#ConversationModelSelection": 5,
-        "Intent/Presentation/ConversationTranscriptScrollState.swift#ConversationTranscriptScrollState": 7,
+        "Intent/Presentation/ConversationTranscriptScrollState.swift#ConversationTranscriptScrollState": 6,
         "Intent/Services/ConnectionManager.swift#ConnectionManager": 7,
         "Intent/Services/ConversationLiveTranscript.swift#ConversationLiveTranscript": 11,
         "Intent/Services/ConversationStore.swift#ConversationStore": 7,

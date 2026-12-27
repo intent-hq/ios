@@ -7,11 +7,28 @@ extension GitHubRepoStore {
         branchCache[Self.branchKey(owner: owner, repo: repo)]?.state ?? GitHubBranchLoadState()
     }
 
+    func branchState(for repo: GitHubRepo) -> GitHubBranchLoadState {
+        branchCache[repo.branchCacheKey]?.state ?? GitHubBranchLoadState()
+    }
+
     func cachedBranchListing(owner: String, repo: String) -> GitHubBranchListing? {
         branchState(owner: owner, repo: repo).listing
     }
 
+    func cachedBranchListing(for repo: GitHubRepo) -> GitHubBranchListing? {
+        branchState(for: repo).listing
+    }
+
     func loadPickerBranches(for repo: GitHubRepo, now: Date = Date()) async {
+        if let path = repo.localPath {
+            if let entry = branchCache[repo.branchCacheKey],
+               let listing = entry.state.listing, !listing.branches.isEmpty,
+               Self.isFreshForPicker(entry.updatedAt, now: now) {
+                return
+            }
+            _ = try? await loadLocalBranchListing(path: path)
+            return
+        }
         warmRepoCache(owner: repo.owner, repo: repo.name)
         if let entry = branchCache[Self.branchKey(owner: repo.owner, repo: repo.name)],
            let listing = entry.state.listing, !listing.branches.isEmpty,
@@ -19,6 +36,58 @@ extension GitHubRepoStore {
             return
         }
         _ = try? await loadBranchListing(owner: repo.owner, repo: repo.name, defaultBranch: repo.defaultBranch)
+    }
+
+    @discardableResult
+    func loadLocalBranchListing(path: String) async throws -> GitHubBranchListing {
+        let key = Self.localBranchKey(path: path)
+        if let inFlight = branchLoadTasks[key] {
+            return try await inFlight.value
+        }
+        let generation = loadGeneration
+        if branchCache[key]?.state.listing == nil {
+            branchCache[key] = BranchCacheEntry(state: GitHubBranchLoadState())
+        }
+        let task = Task<GitHubBranchListing, Error> { [self] in
+            try await fetchLocalBranchListing(path: path)
+        }
+        branchLoadTasks[key] = task
+        defer {
+            if generation == loadGeneration, branchLoadTasks[key] == task {
+                branchLoadTasks[key] = nil
+            }
+        }
+        do {
+            let listing = try await task.value
+            if generation == loadGeneration {
+                branchCache[key] = BranchCacheEntry(state: GitHubBranchLoadState(listing: listing))
+            }
+            return listing
+        } catch {
+            if generation == loadGeneration, branchCache[key]?.state.listing == nil {
+                branchCache[key] = BranchCacheEntry(state: GitHubBranchLoadState(error: error.localizedDescription))
+            }
+            throw error
+        }
+    }
+
+    func fetchLocalBranchListing(path: String) async throws -> GitHubBranchListing {
+        let result = try await connectionManager.request("git.getBranches", params: [
+            "repoPath": path,
+            "includeRemote": false
+        ])
+        let dict = result as? [String: Any]
+        let branches = dict?["branches"] as? [String] ?? []
+        let rawDefault = (dict?["defaultBranch"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        let rawCurrent = (dict?["currentBranch"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        let defaultBranch: String? = if let rawDefault, branches.contains(rawDefault) {
+            rawDefault
+        } else if let rawCurrent, branches.contains(rawCurrent) {
+            rawCurrent
+        } else {
+            rawDefault ?? rawCurrent
+        }
+        return GitHubBranchListing(branches: branches, defaultBranch: defaultBranch)
     }
 
     @discardableResult
@@ -107,6 +176,10 @@ extension GitHubRepoStore {
 
     private static func branchKey(owner: String, repo: String) -> String {
         "\(owner)/\(repo)".lowercased()
+    }
+
+    private static func localBranchKey(path: String) -> String {
+        "local:\(path)"
     }
 
     func fetchRemoteBranches(owner: String, repo: String, prefix: String? = nil) async throws -> [String] {

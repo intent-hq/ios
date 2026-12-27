@@ -41,6 +41,34 @@ extension NotificationManager {
         (openWorkspaceIds[connectionId]?[workspaceId] ?? 0) > 0
     }
 
+    struct AlertPresentation {
+        let kind: AgentNotificationKind
+        let agentId: String
+        let workspaceId: String
+        let agentName: String
+        let connectionId: UUID
+        let sourceBackendID: BackendID?
+        let reason: String?
+
+        init(
+            kind: AgentNotificationKind,
+            agentId: String,
+            workspaceId: String,
+            agentName: String,
+            connectionId: UUID,
+            sourceBackendID: BackendID? = nil,
+            reason: String? = nil
+        ) {
+            self.kind = kind
+            self.agentId = agentId
+            self.workspaceId = workspaceId
+            self.agentName = agentName
+            self.connectionId = connectionId
+            self.sourceBackendID = sourceBackendID
+            self.reason = reason
+        }
+    }
+
     // MARK: - Alert presentation
 
     func presentIdleAlert(
@@ -50,58 +78,66 @@ extension NotificationManager {
         connectionId: UUID,
         sourceBackendID: BackendID?
     ) {
-        guard sourceStillCurrent(sourceBackendID, connectionId: connectionId) else { return }
-        guard !relayDeliversAlerts(connectionId) else { return }
-        let workspaceName = workspaceStore(for: sourceBackendID).workspaces
-            .first { $0.id == workspaceId }?.title ?? "Workspace"
+        presentAlert(AlertPresentation(
+            kind: .completed,
+            agentId: agentId,
+            workspaceId: workspaceId,
+            agentName: agentName,
+            connectionId: connectionId,
+            sourceBackendID: sourceBackendID
+        ))
+    }
+
+    func presentAlert(_ alert: AlertPresentation) {
+        guard sourceStillCurrent(alert.sourceBackendID, connectionId: alert.connectionId) else { return }
+        guard !relayDeliversAlerts(alert.connectionId) else { return }
+        let workspaceName = workspaceStore(for: alert.sourceBackendID).workspaces
+            .first { $0.id == alert.workspaceId }?.title ?? "Workspace"
 
         let isForeground = applicationState() == .active
         if isForeground {
             guard presentForegroundAlert(
-                agentId: agentId,
-                workspaceId: workspaceId,
-                agentName: agentName,
-                workspaceName: workspaceName,
-                connectionId: connectionId
+                alert,
+                workspaceName: workspaceName
             ) else { return }
             guard !windowEmitsFeedbackSound else { return }
         }
 
-        localNotificationService.postAgentIdleNotification(
-            agentId: agentId,
-            workspaceId: workspaceId,
-            agentName: agentName,
+        localNotificationService.postAgentNotification(AgentNotificationRequest(
+            kind: alert.kind,
+            agentId: alert.agentId,
+            workspaceId: alert.workspaceId,
+            agentName: alert.agentName,
             workspaceName: workspaceName,
-            connectionId: connectionId,
+            connectionId: alert.connectionId,
+            reason: alert.reason,
             foregroundPresentationHandled: isForeground
-        )
+        ))
     }
 
     @discardableResult
     func presentForegroundAlert(
-        agentId: String,
-        workspaceId: String,
-        agentName: String,
-        workspaceName: String?,
-        connectionId: UUID
+        _ alert: AlertPresentation,
+        workspaceName: String? = nil
     ) -> Bool {
-        let sourceBackendID = BackendID(connectionId)
-        guard canPresentForegroundAlert(connectionId: connectionId) else { return false }
+        let sourceBackendID = BackendID(alert.connectionId)
+        guard canPresentForegroundAlert(connectionId: alert.connectionId) else { return false }
         let workspaceName = workspaceName ?? workspaceStore(for: sourceBackendID).workspaces
-            .first { $0.id == workspaceId }?.title ?? "Workspace"
-        if isAgentOpen(agentId, connectionId: connectionId) {
-            playFeedback(source: sourceBackendID, workspaceId: workspaceId)
-        } else if isWorkspaceOpen(workspaceId, connectionId: connectionId) {
-            playFeedback(source: sourceBackendID, workspaceId: workspaceId)
+            .first { $0.id == alert.workspaceId }?.title ?? "Workspace"
+        if isAgentOpen(alert.agentId, connectionId: alert.connectionId) {
+            playFeedback(source: sourceBackendID, workspaceId: alert.workspaceId)
+        } else if isWorkspaceOpen(alert.workspaceId, connectionId: alert.connectionId) {
+            playFeedback(source: sourceBackendID, workspaceId: alert.workspaceId)
         } else {
-            playFeedback(source: sourceBackendID, workspaceId: workspaceId)
-            showToast(
-                agentId: agentId,
-                workspaceId: workspaceId,
-                agentName: agentName,
+            playFeedback(source: sourceBackendID, workspaceId: alert.workspaceId)
+            showToast(ToastInfo(
+                agentId: alert.agentId,
+                workspaceId: alert.workspaceId,
+                agentName: alert.agentName,
                 workspaceName: workspaceName,
-                sourceBackendID: sourceBackendID
-            )
+                sourceBackendID: sourceBackendID,
+                kind: alert.kind
+            ))
         }
         return true
     }
@@ -126,26 +162,14 @@ extension NotificationManager {
         }
     }
 
-    private func showToast(
-        agentId: String,
-        workspaceId: String,
-        agentName: String,
-        workspaceName: String,
-        sourceBackendID: BackendID
-    ) {
+    private func showToast(_ toast: ToastInfo) {
         dismissTask?.cancel()
 
         withAnimation(.spring(
             response: Constants.Notification.presentationSpringResponse,
             dampingFraction: Constants.Notification.presentationSpringDamping
         )) {
-            currentToast = ToastInfo(
-                agentId: agentId,
-                workspaceId: workspaceId,
-                agentName: agentName,
-                workspaceName: workspaceName,
-                sourceBackendID: sourceBackendID
-            )
+            currentToast = toast
         }
 
         dismissTask = Task { @MainActor in

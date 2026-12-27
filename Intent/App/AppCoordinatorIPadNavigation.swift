@@ -26,7 +26,12 @@ extension AppCoordinator {
 
     func updateShellPresentation(_ enabled: Bool) {
         usesIPadShell = enabled
-        guard enabled else { return }
+        guard enabled else {
+            iPadNavigation.setFocusPresentation(.normal)
+            iPadNavigation.cancelPairing()
+            iPadNavigation.closeTool()
+            return
+        }
         if selectedSection == .assistant {
             iPadNavigation.showAssistantDetail()
         } else if iPadNavigation.section == .assistant {

@@ -86,9 +86,11 @@ nonisolated extension NSError {
         userInfo[NSDebugDescriptionErrorKey] as? String ?? localizedDescription
     }
 
-    var isEntityNotFound: Bool {
-        domain == Self.webSocketErrorDomain
-            && code == Self.jsonRPCInvalidParametersErrorCode
-            && intentErrorDataCode == "not-found"
+    var isInvalidParameters: Bool {
+        domain == Self.webSocketErrorDomain && code == Self.jsonRPCInvalidParametersErrorCode
     }
+
+    var isEntityNotFound: Bool { isInvalidParameters && intentErrorDataCode == "not-found" }
+
+    var isSteerUnsupported: Bool { isInvalidParameters && intentErrorDataCode == "steer-unsupported" }
 }

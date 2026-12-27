@@ -5,8 +5,14 @@ struct ConnectingView: View {
     @Environment(BackendSession.self) var session
     @Environment(\.colorScheme) private var colorScheme
     var networkStatus: NetworkAvailability.Status = .unknown
+    var launchBackButtonDelay: Duration = Constants.Connecting.launchBackButtonDelay
+    @State private var revealsLaunchBackButton = false
 
     private typealias Layout = Constants.Connecting
+
+    private var showsBackButton: Bool {
+        !coordinator.connectingStartedByLaunch || session.connection.startupState != nil || revealsLaunchBackButton
+    }
 
     private var statusColorScheme: ColorScheme {
         coordinator.connectingStartedByLaunch ? .light : colorScheme
@@ -46,10 +52,20 @@ struct ConnectingView: View {
         .padding(.bottom, Layout.contentBottomPadding)
         .frame(maxWidth: .infinity)
         .connectionBackButtonInset(
-            isVisible: !coordinator.connectingStartedByLaunch || session.connection.startupState != nil,
+            isVisible: showsBackButton,
             accessibilityIdentifier: "connecting.home",
             action: coordinator.onReturnToSavedMachines
         )
+        .task(id: coordinator.connectingStartedByLaunch) {
+            revealsLaunchBackButton = false
+            guard coordinator.connectingStartedByLaunch else { return }
+            do {
+                try await LaunchPhaseTimeline.delay(for: launchBackButtonDelay)
+            } catch {
+                return
+            }
+            revealsLaunchBackButton = true
+        }
         .task(id: coordinator.connectionAttemptId) {
             await attemptConnection()
         }

@@ -305,6 +305,46 @@ extension AppCoordinatorTests {
         #expect(!coordinator.placeIPadTool(tool))
     }
 
+    @Test @MainActor func iPadSectionSwitchClearsPairingAndClosePRRevealsHiddenSidebar() {
+        let coordinator = iPadCoordinator(connection: FakeConnectionManager())
+        coordinator.iPadNavigation.updateLayout(usesOverlay: true)
+        coordinator.onSelectIPadSection(.settings)
+        coordinator.iPadNavigation.presentPairing(.manual)
+        #expect(coordinator.iPadNavigation.pairing == .manual)
+
+        coordinator.onSelectIPadSection(.pullRequests)
+        #expect(coordinator.iPadNavigation.pairing == nil)
+        #expect(coordinator.iPadNavigation.section == .pullRequests)
+
+        let item = PullRequestListItem(owner: "intent-hq", repo: "ios", number: 1, title: "Fix dead ends")
+        coordinator.onSelectIPadPullRequest(item)
+        #expect(!coordinator.iPadNavigation.isSidebarVisible)
+
+        coordinator.onCloseIPadPullRequest()
+        #expect(coordinator.iPadNavigation.detail == .workspace)
+        #expect(coordinator.iPadNavigation.isSidebarVisible)
+    }
+
+    @Test @MainActor func leavingIPadShellClearsTransientFocusPairingAndTool() {
+        let coordinator = iPadCoordinator(connection: FakeConnectionManager())
+        coordinator.iPadNavigation.updateLayout(usesOverlay: false)
+        coordinator.onSelectWorkspace("workspace")
+        coordinator.iPadNavigation.setFocusPresentation(.workspaceSearch)
+        #expect(coordinator.iPadNavigation.focusPresentation == .workspaceSearch)
+        coordinator.updateShellPresentation(false)
+        #expect(coordinator.iPadNavigation.focusPresentation == .normal)
+
+        coordinator.updateShellPresentation(true)
+        let tool = IPadWorkspaceTool.terminal(MobileTerminal(
+            id: "terminal", workspaceId: "workspace", daemonBootId: "boot", name: "Terminal"
+        ))
+        #expect(coordinator.placeIPadTool(tool))
+        coordinator.iPadNavigation.presentPairing(.qrCode)
+        coordinator.updateShellPresentation(false)
+        #expect(coordinator.iPadNavigation.pairing == nil)
+        #expect(coordinator.iPadNavigation.mainTool == nil)
+    }
+
     @MainActor private func iPadCoordinator(connection: FakeConnectionManager) -> AppCoordinator {
         connection.connectionState = .connected
         connection.currentPrincipal = InvitedSessionFixtures.principal("owner", role: .owner)

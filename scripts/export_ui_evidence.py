@@ -148,6 +148,23 @@ CAPTURES = {
             "iPad tools collapsed dark", "iPad tools expanded dark", "iPad tools final state",
         ),
     },
+    "VoiceDictationUITests": {
+        "testRecordingBecomesAReviewableDraftInBothThemes": tuple(
+            f"voice-{state}-{appearance}"
+            for appearance in ("light", "dark")
+            for state in ("keyboard", "recording", "draft", "talk")
+        ),
+        "testDiscardingARecordingOrTranscriptionLeavesNoDraft": ("voice-transcribing-light",),
+        "testModelDownloadNeedsConsentAndCanBeCancelled": ("voice-consent-light", "voice-downloading-light"),
+        "testFailuresKeepTheRecordingAndExplainMissingAccess": (
+            "voice-retry-light", "voice-microphone-denied-light",
+        ),
+        "testServerProviderIsOfferedBeforeAnyDownload": ("voice-choose-light", "voice-choose-dark"),
+        "testSettingsChangeTheEngineAndManageTheLocalModel": tuple(
+            f"voice-settings-{engine}-{appearance}"
+            for appearance in ("light", "dark") for engine in ("server", "device")
+        ),
+    },
     "WorkspaceComposerUITests": {
         "testTranscriptTapDismissesKeyboardAndPreservesDraft": ("Workspace composer resting placement",),
     },
@@ -155,6 +172,11 @@ CAPTURES = {
         "testDismissRequiresConfirmationAndCancelPreservesQuestions": ("questions-dismissed-transcript",),
         "testCustomAnswersSubmitBesideTheKeyboardWithoutScrolling": (
             "questions-custom-answer-next", "questions-custom-answer-send", "questions-submitted-transcript",
+        ),
+    },
+    "ConversationTranscriptLiveAppendUITests": {
+        "testRowsAppendedWhileScrolledUpLeaveTheReadingPositionInPlace": (
+            "Transcript-Live-Append-Before", "Transcript-Live-Append-After",
         ),
     },
     "TranscriptVideoUITests": {
@@ -239,6 +261,11 @@ CAPTURES = {
             "repository-picker", "repository-search-opened", "repository-search-results",
             "repository-branches", "repository-selected", "repository-remote-selected",
         ),
+        "testLocalOnlyProjectsAppearAndCreateWorkspaceWithoutGitHubInBothThemes": tuple(
+            f"{capture}-{appearance}"
+            for appearance in ("light", "dark")
+            for capture in ("local-projects-no-github", "local-project-branches", "local-projects-with-github")
+        ),
     },
     "WorkspaceChangesUITests": {
         "testCommitFilenamesStayPinnedWhileScrollingInBothThemes": (
@@ -271,6 +298,13 @@ CAPTURES = {
         "testLoadingFailureCanRetryOnlyTheExpandedSection": (
             "agent-group-evidence-Background group loading",
             "agent-group-evidence-Background group failure with retry",
+        ),
+    },
+    "NotificationToastUITests": {
+        "testNotificationToastKindsRenderInBothThemes": tuple(
+            f"notification-toast-{kind}-{appearance}"
+            for appearance in ("light", "dark")
+            for kind in ("completed", "blocker", "discussion", "question")
         ),
     },
 }

@@ -170,4 +170,24 @@ struct GitHubRepoSuggestionsTests {
         #expect(!GitHubRepoSuggestions.Sections(recents: [repo("a", "b")], others: []).isEmpty)
         #expect(!GitHubRepoSuggestions.Sections(recents: [], others: [repo("a", "b")]).isEmpty)
     }
+
+    @Test func localReposFilterByNamePathAndOwnerAndStayDistinctFromGitHubRepos() {
+        let localOnly = GitHubRepo(owner: "", name: "local-notes", localPath: "/Users/sam/Developer/local-notes")
+        let localOwned = GitHubRepo(owner: "intent-hq", name: "ios", localPath: "/Users/sam/Developer/ios")
+        let remoteOwned = repo("intent-hq", "ios")
+
+        #expect(GitHubRepoSuggestions.prefixFiltered([localOnly, localOwned], query: "local") == [localOnly])
+        #expect(GitHubRepoSuggestions.prefixFiltered([localOnly, localOwned], query: "/users/sam") == [localOnly, localOwned])
+        #expect(GitHubRepoSuggestions.prefixFiltered([localOnly, localOwned], query: "intent-hq/") == [localOwned])
+
+        let sections = GitHubRepoSuggestions.merged(
+            recentRepos: [localOnly, localOwned, localOnly],
+            ownRepos: [remoteOwned],
+            searchResults: [],
+            searchQuery: nil,
+            currentQuery: ""
+        )
+        #expect(sections.recents == [localOnly, localOwned])
+        #expect(sections.others == [remoteOwned])
+    }
 }

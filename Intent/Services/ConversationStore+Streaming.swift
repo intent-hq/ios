@@ -233,6 +233,9 @@ extension ConversationStore {
         if data.keys.contains("goal"), let eventAgentId = data["agentId"] as? String, eventAgentId == agentId {
             applyGoal(ConversationGoal.parse(data["goal"]), for: eventAgentId)
         }
+        if let steerable = data["steerable"] as? Bool, let eventAgentId = data["agentId"] as? String, eventAgentId == agentId {
+            applySteerSupport(steerable ? .supported : .unsupported, for: eventAgentId)
+        }
         if !ignoringMarkers.contains("lastSeenMessageId"), let seenId = data["lastSeenMessageId"] as? String {
             lastSeenMessageId = seenId
             metadataReadyForEntry = connectionManager.globalSubscriptionState == .subscribed

@@ -11,6 +11,7 @@ extension WorkspaceDetailView {
         .navigationBarBackButtonHidden()
         .nativeNavigationBackGesture()
         .toolbarBackground(WorkspaceDetailStyle.background(for: colorScheme), for: .navigationBar)
+        .toolbarBackground(usesVerticalBar ? .hidden : .automatic, for: .bottomBar)
         #endif
         .toolbar {
             if usesVerticalBar, !coordinator.usesIPadShell {

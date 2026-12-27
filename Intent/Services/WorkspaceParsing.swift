@@ -57,7 +57,10 @@ extension WorkspaceStore {
                 specialist: dictionary["specialist"] as? String,
                 lastActivity: dictionary["lastActivity"] as? String,
                 isStreaming: dictionary["isStreaming"] as? Bool ?? false,
-                isResponding: dictionary["isResponding"] as? Bool ?? false
+                isResponding: dictionary["isResponding"] as? Bool ?? false,
+                parentAgentId: dictionary["parentAgentId"] as? String,
+                isBackground: dictionary["isBackground"] as? Bool ?? false,
+                notificationsMuted: dictionary["notificationsMuted"] as? Bool ?? false
             )
         }
     }

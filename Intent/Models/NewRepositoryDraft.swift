@@ -45,12 +45,15 @@ struct NewRepositoryDraft: Equatable {
 
 enum WorkspaceRepositorySource: Hashable {
     case github(url: String, baseRef: String)
+    case local(path: String, baseRef: String)
     case newRepository(path: String)
 
     var parameters: [String: Any] {
         switch self {
         case let .github(url, baseRef):
             ["githubUrl": url, "baseRef": baseRef]
+        case let .local(path, baseRef):
+            ["repositoryPath": path, "baseRef": baseRef]
         case let .newRepository(path):
             ["repositoryPath": path, "isNewRepo": true]
         }

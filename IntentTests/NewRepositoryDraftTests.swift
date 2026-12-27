@@ -64,6 +64,7 @@ struct NewRepositoryDraftTests {
             .github(url: "https://github.com/owner/repo", baseRef: "main"),
             .github(url: "https://github.com/owner/other", baseRef: "main"),
             .github(url: "https://github.com/owner/repo", baseRef: "feature"),
+            .local(path: "/Users/sam/Developer/project", baseRef: "main"),
             .newRepository(path: "~/Developer/project")
         ]
         var keys: [String] = []
@@ -117,6 +118,20 @@ struct NewRepositoryDraftTests {
         #expect(params["baseRef"] as? String == "feature/docs")
         #expect(params["repositoryPath"] == nil)
         #expect(params["isNewRepo"] == nil)
+        #expect(params["initialAgent"] == nil)
+    }
+
+    @Test func existingLocalRepositoryRequestSendsPathAndBaseRefWithoutGitHubOrNewFlag() {
+        let params = CreateWorkspaceView.buildCreateWorkspaceParams(
+            source: .local(path: "/Users/sam/Developer/local-notes", baseRef: "experiment/offline"),
+            idempotencyKey: "local-key",
+            initialAgent: .init(specialist: nil, provider: nil, model: nil, message: "")
+        )
+        #expect(params["repositoryPath"] as? String == "/Users/sam/Developer/local-notes")
+        #expect(params["baseRef"] as? String == "experiment/offline")
+        #expect(params["githubUrl"] == nil)
+        #expect(params["isNewRepo"] == nil)
+        #expect(params["idempotencyKey"] as? String == "local-key")
         #expect(params["initialAgent"] == nil)
     }
 }

@@ -93,4 +93,58 @@ struct AssistantLauncherLayoutTests {
             }
         }
     }
+
+    @Test func duoMenuAlignsCopyAndOrderWithIPhoneWhileKeepingNewWorkspace() {
+        let assistant = WorkspaceActionLauncher.assistantTile(canUseAssistant: true, isHosted: false, usesVerticalBar: true)
+        let hidden = WorkspaceActionLauncher.resolvedHiddenActions([], usesVerticalBar: true)
+        let actions = HomeActionTiles.visibleActions(
+            allowsWorkspaceCreation: true,
+            assistant: assistant,
+            showsWorkspaceList: true,
+            showsPullRequests: true,
+            hiddenActions: hidden
+        )
+        #expect(actions == [.workspace, .assistant, .workspaces, .pullRequests, .connections, .settings])
+        #expect(actions.map { HomeActionTiles.title(for: $0, assistant: assistant) } == [
+            "New Workspace",
+            "Assistant",
+            "Workspaces",
+            "Pull Requests",
+            "Connections",
+            "Settings"
+        ])
+    }
+
+    @Test func hostedIPhoneAndNonDuoMenusKeepTheirDistinctTileSets() {
+        let hostedAssistant = WorkspaceActionLauncher.assistantTile(canUseAssistant: true, isHosted: true, usesVerticalBar: false)
+        let hostedHidden = WorkspaceActionLauncher.resolvedHiddenActions([.workspace, .appearance], usesVerticalBar: false)
+        let hostedActions = HomeActionTiles.visibleActions(
+            allowsWorkspaceCreation: true,
+            assistant: hostedAssistant,
+            showsWorkspaceList: true,
+            showsPullRequests: true,
+            hiddenActions: hostedHidden
+        )
+        #expect(hostedActions == [.assistant, .workspaces, .pullRequests, .connections, .settings])
+        #expect(hostedActions.map { HomeActionTiles.title(for: $0, assistant: hostedAssistant) } == [
+            "Assistant",
+            "Workspaces",
+            "Pull Requests",
+            "Connections",
+            "Settings"
+        ])
+
+        let nonDuoAssistant = WorkspaceActionLauncher.assistantTile(canUseAssistant: true, isHosted: false, usesVerticalBar: false)
+        let nonDuoHidden = WorkspaceActionLauncher.resolvedHiddenActions([], usesVerticalBar: false)
+        let nonDuoActions = HomeActionTiles.visibleActions(
+            allowsWorkspaceCreation: true,
+            assistant: nonDuoAssistant,
+            showsWorkspaceList: true,
+            showsPullRequests: true,
+            hiddenActions: nonDuoHidden
+        )
+        #expect(nonDuoActions == [.workspace, .assistant, .workspaces, .pullRequests, .connections, .appearance, .settings])
+        #expect(HomeActionTiles.title(for: .assistant, assistant: nonDuoAssistant) == "Chat With\nAssistant")
+        #expect(WorkspaceActionLauncher.assistantTile(canUseAssistant: false, isHosted: false, usesVerticalBar: true) == .hidden)
+    }
 }

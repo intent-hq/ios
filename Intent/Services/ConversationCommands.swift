@@ -45,6 +45,7 @@ final class ConversationCommands {
         let dismissedQuestionsMessageId: String?
         let lastSeenMessageId: String?
         var goal: String?
+        var steerSupport: AgentSteerSupport = .unsupported
     }
 
     struct SubscriptionSnapshot {
@@ -113,7 +114,8 @@ extension ConversationCommands {
             pendingQuestionsMessageId: metadata["pendingQuestionsMessageId"] as? String,
             dismissedQuestionsMessageId: metadata["dismissedQuestionsMessageId"] as? String,
             lastSeenMessageId: metadata["lastSeenMessageId"] as? String,
-            goal: ConversationGoal.parse(agent["goal"])
+            goal: ConversationGoal.parse(agent["goal"]),
+            steerSupport: (agent["steerable"] as? Bool == true) ? .supported : .unsupported
         )
     }
 
@@ -187,6 +189,7 @@ extension ConversationCommands {
         request.imagePayload.apply(to: &params)
         request.filePayload.apply(to: &params)
         request.messageMetadata.apply(to: &params)
+        request.priority.apply(to: &params)
         try request.imagePayload.validateRequest(method: "agent.sendMessage", params: params)
         let result = try await connectionManager.request("agent.sendMessage", params: params)
         guard generation == resetGeneration else { throw CancellationError() }
@@ -331,18 +334,21 @@ extension ConversationCommands {
     func sendQueuedMessageNow(
         agentId: String,
         messageId: String,
-        workspaceId: String
+        workspaceId: String,
+        mode: QueuedMessageSendMode = .interrupt
     ) async throws {
         let generation = queueMutations.generation
+        var params: [String: Any] = [
+            "agentId": agentId,
+            "workspaceId": workspaceId,
+            "messageId": messageId
+        ]
+        mode.apply(to: &params)
         let result: Any
         do {
             result = try await connectionManager.request(
                 "agent.sendQueuedMessageNow",
-                params: [
-                    "agentId": agentId,
-                    "workspaceId": workspaceId,
-                    "messageId": messageId
-                ]
+                params: params
             )
         } catch let error as NSError where error.isEntityNotFound {
             guard generation == queueMutations.generation else { throw error }

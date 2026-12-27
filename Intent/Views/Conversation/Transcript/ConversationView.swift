@@ -248,6 +248,7 @@ private extension ConversationViewContent {
             .conversationReadableColumn()
             .navigationBarBackButtonHidden(assistantStore == nil)
             .toolbarBackground(usesVerticalNavigation || viewModel.showsLoadingState ? .hidden : .automatic, for: .navigationBar)
+            .verticalBarBackgroundHidden(usesVerticalNavigation)
             .nativeNavigationBackGesture(isEnabled: !usesPhoneQuestionPresentation || !answeringWorkspaceQuestions)
             #if os(iOS)
             .toolbar(usesWorkspaceDesign && (!usesVerticalNavigation || presentation == .iPad) ? .hidden : .automatic, for: .navigationBar)

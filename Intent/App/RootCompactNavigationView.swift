@@ -9,7 +9,6 @@ extension RootView {
                     if let workspaceId = coordinator.selectedWorkspaceId {
                         WorkspaceDetailView(workspaceId: workspaceId, session: session, storesCache: coordinator.workspaceDetailStores)
                             .pullRequestLinkRouting()
-                            .modifier(WorkspaceActionLauncherToolbar())
                             #if os(iOS)
                             .toolbar(sizeClass == .compact && !usesVerticalBar ? .hidden : .visible, for: .navigationBar)
                             #else
@@ -18,7 +17,6 @@ extension RootView {
                             .navigationDestination(isPresented: $navigation.isShowingConversation) {
                                 conversationDestination
                                     .pullRequestLinkRouting()
-                                    .modifier(WorkspaceActionLauncherToolbar())
                             }
                             .navigationDestination(isPresented: $navigation.isShowingCompactNoteDetail) {
                                 compactNoteDetail
@@ -89,7 +87,6 @@ extension RootView {
         }
         .id(target.noteId)
         .pullRequestLinkRouting()
-        .modifier(WorkspaceActionLauncherToolbar())
     }
 
     func syncNavigationState() {

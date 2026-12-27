@@ -147,8 +147,10 @@ enum Constants {
 
     enum Connecting {
         private static let workspaceLoadTimeoutSeconds = 5
+        private static let launchBackButtonDelaySeconds = 3
         static let workspaceLoadTimeout: Duration = .seconds(workspaceLoadTimeoutSeconds)
         static let workspacePollInterval: Duration = .milliseconds(100)
+        static let launchBackButtonDelay: Duration = .seconds(launchBackButtonDelaySeconds)
     }
 
     enum Disconnected {}

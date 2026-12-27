@@ -43,6 +43,16 @@ enum ConversationTranscriptScrollPolicy {
         newIDs.count > oldIDs.count && oldIDs.last != newIDs.last && last?.isFromPerson == true
     }
 
+    static func eagerTailCount<IDs: BidirectionalCollection<String>>(
+        messageIDs: IDs, pinnedFirstID: String?, limit: Int, maximum: Int
+    ) -> Int {
+        let standard = min(limit, messageIDs.count)
+        guard let pinnedFirstID,
+              let index = messageIDs.suffix(maximum).lastIndex(of: pinnedFirstID) else { return standard }
+        let pinned = messageIDs.distance(from: index, to: messageIDs.endIndex)
+        return pinned >= limit ? pinned : standard
+    }
+
     private static let historyPrefetchScreenCount: CGFloat = 3
 
     static func isNearHistoryTop(contentOffsetY: CGFloat, topInset: CGFloat, viewportHeight: CGFloat) -> Bool {

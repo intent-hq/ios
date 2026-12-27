@@ -61,6 +61,8 @@
 		<key>UIColorName</key>
 		<string>ThemeBackground</string>
 	</dict>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Intent uses the microphone to dictate messages into the composer.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Intent saves images from your conversations to your photo library when you choose Save Image.</string>
 </dict>

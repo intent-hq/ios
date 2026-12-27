@@ -153,6 +153,11 @@ nonisolated final class HomeActionMenuUITests: XCTestCase {
 
     @MainActor
     func testConnectionsTileOpensScreenAndAppearanceTileCyclesTheme() throws {
+        let environment = ProcessInfo.processInfo.environment
+        try XCTSkipIf(
+            environment["INTENT_UITEST_FOLDED_DUO"] == "1" || environment["INTENT_UITEST_UNFOLDED_DUO"] == "1",
+            "Duo menus have no Appearance tile"
+        )
         let app = launchHome(themePreference: "dark")
         try XCTSkipIf(app.buttons["workspaces.create"].exists, "Index menus have no Appearance tile")
         openMenu(app)
@@ -283,16 +288,15 @@ extension HomeActionMenuUITests {
         XCTAssertTrue(waitUntilHittable(launcher))
         XCTAssertEqual(app.buttons.matching(identifier: "intent.menu.open").count, 1)
         XCTAssertEqual(launcher.frame.midX, rootActions.frame.midX, accuracy: Self.scrollTolerance)
-        XCTAssertLessThan(rootActions.frame.maxY, app.frame.midY)
+        XCTAssertGreaterThan(rootActions.frame.minY, app.frame.midY)
         XCTAssertGreaterThan(launcher.frame.minY, app.frame.midY)
+        XCTAssertLessThanOrEqual(rootActions.frame.maxY, launcher.frame.minY)
         app.buttons["Changes"].firstMatch.tap()
         let file = app.buttons["changes.file.unstaged.Sources/Analytics.swift"].firstMatch
         XCTAssertTrue(waitUntilHittable(file))
         XCTAssertGreaterThan(launcher.frame.minX, file.frame.maxX)
         attachScreenshot(app.screenshot(), named: "Folded Duo Changes launcher rail")
-        openMenu(app)
-        app.buttons["intent.menu.close"].tap()
-        XCTAssertTrue(app.buttons["intent.menu.close"].disappears(timeout: Self.timeout))
+        verifyDuoIntentMenu(in: app, screenshotNamed: "Folded Duo Intent menu")
         app.buttons["Agents"].firstMatch.tap()
         let agent = app.buttons["workspace.agent.demo-agent-implementor"]
         XCTAssertTrue(waitUntilHittable(agent))
@@ -329,10 +333,12 @@ extension HomeActionMenuUITests {
         XCTAssertLessThanOrEqual(sidebar.frame.maxX, agent.frame.minX)
         XCTAssertTrue(workspace.isHittable)
         let rootActions = app.buttons["Workspace actions"]
+        let launcher = app.buttons["intent.menu.open"]
         XCTAssertTrue(waitUntilHittable(rootActions))
-        XCTAssertLessThan(rootActions.frame.maxY, window.frame.midY)
+        XCTAssertTrue(launcher.isHittable)
+        XCTAssertGreaterThan(rootActions.frame.minY, window.frame.midY)
+        XCTAssertLessThanOrEqual(rootActions.frame.maxY, launcher.frame.minY)
         XCTAssertFalse(app.buttons["ipad.rail.workspaces"].exists, "The unfolded Duo replaces the global rail with its launcher")
-        XCTAssertTrue(app.buttons["intent.menu.open"].isHittable)
         attachScreenshot(app.screenshot(), named: "Unfolded Duo workspace split")
 
         let sidebarFrame = sidebar.frame
@@ -345,10 +351,12 @@ extension HomeActionMenuUITests {
         XCTAssertTrue(actions.isHittable)
         XCTAssertTrue(agent.wait(for: \.isSelected, toEqual: true, timeout: Self.timeout))
         XCTAssertLessThanOrEqual(agent.frame.maxX, composer.frame.minX)
-        XCTAssertEqual(back.frame.midY, actions.frame.midY, accuracy: Self.scrollTolerance)
-        XCTAssertLessThan(actions.frame.maxY, window.frame.midY)
+        XCTAssertEqual(back.frame.midX, actions.frame.midX, accuracy: Self.scrollTolerance)
+        XCTAssertLessThanOrEqual(back.frame.maxY, actions.frame.minY)
+        XCTAssertGreaterThan(actions.frame.minY, window.frame.midY)
+        XCTAssertLessThanOrEqual(actions.frame.maxY, launcher.frame.minY)
         XCTAssertFalse(app.buttons["ipad.rail.workspaces"].exists)
-        XCTAssertTrue(app.buttons["intent.menu.open"].isHittable)
+        XCTAssertTrue(launcher.isHittable)
         attachScreenshot(app.screenshot(), named: "Unfolded Duo conversation split")
         back.tap()
         XCTAssertTrue(waitUntilHittable(agent))
@@ -357,5 +365,33 @@ extension HomeActionMenuUITests {
         XCTAssertEqual(sidebar.frame, sidebarFrame)
         XCTAssertFalse(app.buttons["workspaceDetail.back"].exists)
         attachScreenshot(app.screenshot(), named: "Unfolded Duo after back")
+        verifyDuoIntentMenu(in: app, screenshotNamed: "Unfolded Duo Intent menu")
+    }
+
+    @MainActor
+    private func verifyDuoIntentMenu(in app: XCUIApplication, screenshotNamed name: String) {
+        openMenu(app)
+        XCTAssertFalse(app.buttons["intent.menu.appearance"].exists)
+        let expected: [(action: String, label: String)] = [
+            ("workspace", "New Workspace"),
+            ("assistant", "Assistant"),
+            ("workspaces", "Workspaces"),
+            ("pullRequests", "Pull Requests"),
+            ("connections", "Connections"),
+            ("settings", "Settings")
+        ]
+        var previousMinX: CGFloat?
+        for item in expected {
+            let tile = app.buttons["intent.menu.\(item.action)"]
+            XCTAssertTrue(tile.appears(timeout: Self.timeout))
+            XCTAssertEqual(tile.label, item.label)
+            if let previousMinX {
+                XCTAssertGreaterThan(tile.frame.minX, previousMinX)
+            }
+            previousMinX = tile.frame.minX
+        }
+        attachScreenshot(app.screenshot(), named: name)
+        app.buttons["intent.menu.close"].tap()
+        XCTAssertTrue(app.buttons["intent.menu.close"].disappears(timeout: Self.timeout))
     }
 }
