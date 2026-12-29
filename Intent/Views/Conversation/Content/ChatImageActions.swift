@@ -272,23 +272,13 @@ struct VideoAttachmentActionMenuItems: View {
     let name: String
 
     var body: some View {
-        if video.isStreamed {
-            Button {
-                Task { [video] in
-                    let copied: Bool
-                    if let data = try? await video.exportData() {
-                        UIPasteboard.general.setData(data, forPasteboardType: video.uniformTypeIdentifier)
-                        copied = true
-                    } else {
-                        copied = false
-                    }
-                    HapticManager.notification(copied ? .success : .error)
-                }
-            } label: {
-                Label("Copy Video", image: "Copy")
+        AttachmentCopyButton(title: "Copy Video") {
+            if video.isStreamed {
+                guard let data = try? await video.exportData() else { return false }
+                UIPasteboard.general.setData(data, forPasteboardType: video.uniformTypeIdentifier)
+                return true
             }
-        } else {
-            AttachmentCopyButton(url: video.url, title: "Copy Video")
+            return await ChatAttachmentPasteboard.copyFile(at: video.url)
         }
         VideoShareLink(video: video, name: name) {
             Label("Share Video", image: "Upload")
@@ -308,13 +298,23 @@ struct PDFAttachmentActionMenuItems: View {
 }
 
 private struct AttachmentCopyButton: View {
-    let url: URL
     let title: LocalizedStringKey
+    let copy: @MainActor () async -> Bool
+
+    init(title: LocalizedStringKey, copy: @escaping @MainActor () async -> Bool) {
+        self.title = title
+        self.copy = copy
+    }
+
+    init(url: URL, title: LocalizedStringKey) {
+        self.title = title
+        copy = { await ChatAttachmentPasteboard.copyFile(at: url) }
+    }
 
     var body: some View {
         Button {
-            Task { [url] in
-                let copied = await ChatAttachmentPasteboard.copyFile(at: url)
+            Task {
+                let copied = await copy()
                 HapticManager.notification(copied ? .success : .error)
             }
         } label: {
