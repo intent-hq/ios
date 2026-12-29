@@ -53,6 +53,9 @@ struct IntentApp: App {
             )
                 .buttonStyle(IntentContentButtonStyle())
                 .uiTestAnimations()
+                #if os(iOS)
+                .requestRequiredAgeRange()
+                #endif
                 #if os(visionOS)
                 .frame(
                     minWidth: Constants.Root.visionMinimumWindowWidth,
