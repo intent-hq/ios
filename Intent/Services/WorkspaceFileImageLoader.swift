@@ -188,7 +188,9 @@ final class WorkspaceFileImageLoader {
         if error is CancellationError || DiagnosticErrorOwnership.isConnectionLoss(error) {
             return false
         }
-        if let urlError = error as? URLError, urlError.isTransientConnectivityError {
+        if let urlError = error as? URLError,
+           urlError.isTransientConnectivityError,
+           urlError.code != .timedOut {
             return false
         }
         if case MediaStreamError.httpStatus(Self.serviceUnavailableStatus) = error {

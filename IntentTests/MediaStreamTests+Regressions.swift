@@ -302,7 +302,7 @@ extension MediaStreamTests {
                 return MediaStreamHTTPResponse(statusCode: Self.serviceUnavailableStatus)
             }
             if current == 2 {
-                throw URLError(.timedOut)
+                throw URLError(.networkConnectionLost)
             }
             return MediaStreamHTTPResponse(
                 statusCode: Self.okStatus,
@@ -327,6 +327,7 @@ extension MediaStreamTests {
 
         let image = try await loader.image(workspaceId: "ws-1", path: "busy.png")
         #expect(image.size.width > 0)
+        #expect(WorkspaceFileImageLoader.shouldNegativelyCache(URLError(.timedOut)))
     }
 
     @Test func cloudStreamedVideoHidesTicketFromURLWhileDirectPlaybackUsesHTTPS() async throws {
