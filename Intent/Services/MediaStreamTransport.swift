@@ -419,13 +419,13 @@ nonisolated final class MediaStreamSessionDelegate: NSObject, URLSessionDataDele
     }
 }
 
-nonisolated actor URLSessionMediaStreamTransport: MediaStreamHTTPTransport {
-    private struct PoolKey: Hashable, Sendable {
+actor URLSessionMediaStreamTransport: MediaStreamHTTPTransport {
+    nonisolated private struct PoolKey: Hashable, Sendable {
         let backendKey: String
         let tls: MediaStreamEndpoint.TLSMode
     }
 
-    private struct PooledSession {
+    nonisolated private struct PooledSession {
         let session: URLSession
         let delegate: MediaStreamSessionDelegate
     }

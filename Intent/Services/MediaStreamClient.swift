@@ -1,7 +1,7 @@
 import Foundation
 
-nonisolated actor MediaTicketCache {
-    struct CacheKey: Hashable, Sendable {
+actor MediaTicketCache {
+    nonisolated struct CacheKey: Hashable, Sendable {
         let backendKey: String
         let workspaceId: String
         let source: MediaTicketSource
@@ -86,11 +86,36 @@ nonisolated final class MediaStreamClient: Sendable {
     private static let okStatus = 200
     private static let partialContentStatus = 206
 
+    @MainActor
+    private final class ConnectionBridge {
+        private let connection: any ConnectionManagerRouting
+
+        init(connection: any ConnectionManagerRouting) {
+            self.connection = connection
+        }
+
+        func currentEndpoint() -> MediaStreamEndpoint? {
+            guard connection.capabilities.supportsMediaStream else { return nil }
+            return connection.mediaStreamEndpoint
+        }
+
+        func mintTicket(workspaceId: String, source: MediaTicketSource) async throws -> MediaTicket {
+            let result = try await connection.request("media.mintTicket", params: [
+                "workspaceId": workspaceId,
+                "source": source.rpcParameters
+            ])
+            guard let ticket = MediaTicket(rpcResult: result) else {
+                throw MediaStreamError.malformedTicket
+            }
+            return ticket
+        }
+    }
+
     let cache: MediaTicketCache
     let transport: any MediaStreamHTTPTransport
-    private let readEndpoint: @Sendable () async -> MediaStreamEndpoint?
-    private let mintTicketRPC: @Sendable (String, MediaTicketSource) async throws -> MediaTicket
+    private let bridge: ConnectionBridge
 
+    @MainActor
     init(
         connection: any ConnectionManagerRouting,
         cache: MediaTicketCache = MediaTicketCache(),
@@ -98,38 +123,11 @@ nonisolated final class MediaStreamClient: Sendable {
     ) {
         self.cache = cache
         self.transport = transport
-        readEndpoint = {
-            await Self.currentEndpoint(on: connection)
-        }
-        mintTicketRPC = { workspaceId, source in
-            try await Self.mintTicket(on: connection, workspaceId: workspaceId, source: source)
-        }
-    }
-
-    @MainActor
-    private static func currentEndpoint(on connection: any ConnectionManagerRouting) -> MediaStreamEndpoint? {
-        guard connection.capabilities.supportsMediaStream else { return nil }
-        return connection.mediaStreamEndpoint
-    }
-
-    @MainActor
-    private static func mintTicket(
-        on connection: any ConnectionManagerRouting,
-        workspaceId: String,
-        source: MediaTicketSource
-    ) async throws -> MediaTicket {
-        let result = try await connection.request("media.mintTicket", params: [
-            "workspaceId": workspaceId,
-            "source": source.rpcParameters
-        ])
-        guard let ticket = MediaTicket(rpcResult: result) else {
-            throw MediaStreamError.malformedTicket
-        }
-        return ticket
+        bridge = ConnectionBridge(connection: connection)
     }
 
     func currentEndpointIfSupported() async -> MediaStreamEndpoint? {
-        await readEndpoint()
+        await bridge.currentEndpoint()
     }
 
     func resolveTicket(
@@ -137,7 +135,7 @@ nonisolated final class MediaStreamClient: Sendable {
         source: MediaTicketSource,
         forceRefresh: Bool = false
     ) async throws -> (ticket: MediaTicket, endpoint: MediaStreamEndpoint) {
-        guard let endpoint = await readEndpoint() else {
+        guard let endpoint = await bridge.currentEndpoint() else {
             throw MediaStreamError.unsupported
         }
         let key = MediaTicketCache.CacheKey(
@@ -149,7 +147,7 @@ nonisolated final class MediaStreamClient: Sendable {
             return (cached, endpoint)
         }
         await cache.invalidate(key)
-        let minted = try await mintTicketRPC(workspaceId, source)
+        let minted = try await bridge.mintTicket(workspaceId: workspaceId, source: source)
         await cache.store(minted, for: key)
         return (minted, endpoint)
     }
@@ -226,7 +224,7 @@ nonisolated final class MediaStreamClient: Sendable {
     }
 
     func invalidateTicket(workspaceId: String, source: MediaTicketSource) async {
-        guard let endpoint = await readEndpoint() else { return }
+        guard let endpoint = await bridge.currentEndpoint() else { return }
         let key = MediaTicketCache.CacheKey(
             backendKey: endpoint.backendKey,
             workspaceId: workspaceId,
