@@ -11,25 +11,25 @@ extension MediaStreamTests {
     @Test func byteChannelSerializesSuspendAndResumeUnderConcurrentDrain() async throws {
         let channel = MediaStreamByteChannel()
         let events = OSAllocatedUnfairLock(initialState: [String]())
-        let suspendEntered = DispatchSemaphore(value: 0)
+        let suspendEntered = TestGate()
         let allowSuspendExit = DispatchSemaphore(value: 0)
         channel.attachControls(
             cancel: { events.withLock { $0.append("cancel") } },
             suspend: {
                 events.withLock { $0.append("suspend") }
-                suspendEntered.signal()
+                suspendEntered.open()
                 allowSuspendExit.wait()
             },
             resume: { events.withLock { $0.append("resume") } }
         )
 
         let chunk = Data(repeating: 7, count: MediaStreamByteChannel.highWaterBytes)
-        let producerDone = DispatchSemaphore(value: 0)
+        let producerDone = TestGate()
         DispatchQueue.global(qos: .userInitiated).async {
             channel.push(chunk)
-            producerDone.signal()
+            producerDone.open()
         }
-        suspendEntered.wait()
+        await suspendEntered.wait()
 
         let consumer = Task.detached {
             try await channel.next()
@@ -38,7 +38,7 @@ extension MediaStreamTests {
         allowSuspendExit.signal()
 
         let received = try await consumer.value
-        producerDone.wait()
+        await producerDone.wait()
         #expect(received == chunk)
         #expect(events.withLock { $0 } == ["suspend", "resume"])
 
