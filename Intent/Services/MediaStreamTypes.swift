@@ -93,9 +93,24 @@ nonisolated struct MediaStreamEndpoint: Equatable, Hashable, Sendable {
     private static let defaultHTTPSPort = 443
 
     let backendKey: String
+    let sessionScope: String
     let host: String
     let port: Int
     let tls: TLSMode
+
+    init(
+        backendKey: String,
+        host: String,
+        port: Int,
+        tls: TLSMode,
+        sessionScope: String? = nil
+    ) {
+        self.backendKey = backendKey
+        self.sessionScope = sessionScope ?? backendKey
+        self.host = host
+        self.port = port
+        self.tls = tls
+    }
 
     var supportsDirectAVURLAsset: Bool {
         tls == .caVerified
@@ -140,6 +155,25 @@ nonisolated struct MediaStreamEndpoint: Equatable, Hashable, Sendable {
         let tunnelLocalPort: Int?
         let tcAddress: String?
         let generation: Int
+        let sessionScope: String
+
+        init(
+            host: String?,
+            port: Int?,
+            certFingerprint: String?,
+            tunnelLocalPort: Int?,
+            tcAddress: String?,
+            generation: Int,
+            sessionScope: String = "default"
+        ) {
+            self.host = host
+            self.port = port
+            self.certFingerprint = certFingerprint
+            self.tunnelLocalPort = tunnelLocalPort
+            self.tcAddress = tcAddress
+            self.generation = generation
+            self.sessionScope = sessionScope
+        }
     }
 
     static func resolve(_ context: ResolutionContext) -> Self? {
@@ -148,11 +182,23 @@ nonisolated struct MediaStreamEndpoint: Equatable, Hashable, Sendable {
         if let tunnelLocalPort = context.tunnelLocalPort, (1...Int(UInt16.max)).contains(tunnelLocalPort) {
             let key = "gen:\(context.generation)|tunnel:\(context.tcAddress ?? context.host ?? ""):\(port)|fp:\(pinned ?? "")"
             if let pinned {
-                return Self(backendKey: key, host: "127.0.0.1", port: tunnelLocalPort, tls: .pinned(fingerprint: pinned))
+                return Self(
+                    backendKey: key,
+                    host: "127.0.0.1",
+                    port: tunnelLocalPort,
+                    tls: .pinned(fingerprint: pinned),
+                    sessionScope: context.sessionScope
+                )
             }
             #if DEBUG
             if WebSocketConnection.plaintextLoopbackOverrideActive {
-                return Self(backendKey: key, host: "127.0.0.1", port: tunnelLocalPort, tls: .insecureLoopback)
+                return Self(
+                    backendKey: key,
+                    host: "127.0.0.1",
+                    port: tunnelLocalPort,
+                    tls: .insecureLoopback,
+                    sessionScope: context.sessionScope
+                )
             }
             #endif
             return nil
@@ -160,14 +206,32 @@ nonisolated struct MediaStreamEndpoint: Equatable, Hashable, Sendable {
         guard let host = context.host, !host.isEmpty else { return nil }
         let key = "gen:\(context.generation)|direct:\(host):\(port)|fp:\(pinned ?? "")"
         if let pinned {
-            return Self(backendKey: key, host: host, port: port, tls: .pinned(fingerprint: pinned))
+            return Self(
+                backendKey: key,
+                host: host,
+                port: port,
+                tls: .pinned(fingerprint: pinned),
+                sessionScope: context.sessionScope
+            )
         }
         if isCloudHost(host) {
-            return Self(backendKey: key, host: host, port: port, tls: .caVerified)
+            return Self(
+                backendKey: key,
+                host: host,
+                port: port,
+                tls: .caVerified,
+                sessionScope: context.sessionScope
+            )
         }
         #if DEBUG
         if WebSocketConnection.plaintextLoopbackOverrideActive, WebSocketConnection.isLoopbackHost(host) {
-            return Self(backendKey: key, host: host, port: port, tls: .insecureLoopback)
+            return Self(
+                backendKey: key,
+                host: host,
+                port: port,
+                tls: .insecureLoopback,
+                sessionScope: context.sessionScope
+            )
         }
         #endif
         return nil

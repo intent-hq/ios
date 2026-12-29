@@ -1030,6 +1030,7 @@ $(SRCROOT)/IntentTests/MarkdownContentCacheTests.swift
 $(SRCROOT)/IntentTests/MarkdownTableLayoutTests.swift
 $(SRCROOT)/IntentTests/MarkdownTextViewTests.swift
 $(SRCROOT)/IntentTests/MediaAudioSessionTests.swift
+$(SRCROOT)/IntentTests/MediaStreamTests+Regressions.swift
 $(SRCROOT)/IntentTests/MediaStreamTests.swift
 $(SRCROOT)/IntentTests/MermaidInlineHeightTests.swift
 $(SRCROOT)/IntentTests/MermaidMarkdownContentTests.swift

@@ -8,9 +8,9 @@ import UIKit
 
 @MainActor
 struct MediaStreamTests {
-    nonisolated private static let samplePin =
+    nonisolated static let samplePin =
         "fb:3b:01:08:d8:20:77:6e:34:31:21:25:24:64:3e:95:91:bf:b4:4a:3d:80:cf:77:e5:a8:46:a0:48:90:eb:aa"
-    nonisolated private static let wrongPin =
+    nonisolated static let wrongPin =
         "aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99:aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99"
     nonisolated private static let fixtureCertDERBase64 = """
     MIIBrTCCAVOgAwIBAgIUR7S/oedy6Qg4laIDRfAbIuYBqn8wCgYIKoZIzj0EAwIw\
@@ -24,32 +24,33 @@ struct MediaStreamTests {
     slELtPaJNU4NbTHFHa2nAiAdM9J2cpWId3aYi3to72sTXOinhpR8SsRaqppIuuWw\
     0A==
     """
-    private static let mediaCapabilities = ConnectionCapabilities(hello: [
+    static let mediaCapabilities = ConnectionCapabilities(hello: [
         "server": ["protocolVersion": ProtocolFixtures.currentProtocolVersion, "capabilities": ["mediaStream": 1]]
     ])
-    nonisolated private static let pinnedEndpoint = MediaStreamEndpoint(
+    nonisolated static let pinnedEndpoint = MediaStreamEndpoint(
         backendKey: "backend-lan",
         host: "192.168.1.42",
         port: 5181,
         tls: .pinned(fingerprint: samplePin)
     )
-    nonisolated private static let cloudEndpoint = MediaStreamEndpoint(
+    nonisolated static let cloudEndpoint = MediaStreamEndpoint(
         backendKey: "backend-cloud",
         host: "demo.cloud.intentapp.dev",
         port: 443,
         tls: .caVerified
     )
-    nonisolated private static let okStatus = 200
-    nonisolated private static let partialStatus = 206
-    nonisolated private static let unauthorizedStatus = 401
-    nonisolated private static let forbiddenStatus = 403
-    nonisolated private static let notFoundStatus = 404
-    nonisolated private static let unsupportedMediaStatus = 415
-    nonisolated private static let notImplementedStatus = 501
-    nonisolated private static let defaultPort = 5181
+    nonisolated static let okStatus = 200
+    nonisolated static let partialStatus = 206
+    nonisolated static let unauthorizedStatus = 401
+    nonisolated static let forbiddenStatus = 403
+    nonisolated static let notFoundStatus = 404
+    nonisolated static let unsupportedMediaStatus = 415
+    nonisolated static let notImplementedStatus = 501
+    nonisolated static let serviceUnavailableStatus = 503
+    nonisolated static let defaultPort = 5181
     nonisolated private static let httpsPort = 443
     nonisolated private static let tunnelPort = 41_234
-    nonisolated private static let ticketTTLSeconds: TimeInterval = 900
+    nonisolated static let ticketTTLSeconds: TimeInterval = 900
     nonisolated private static let methodNotFoundCode = -32_601
     nonisolated private static let invalidParamsCode = -32_602
 
@@ -194,7 +195,7 @@ struct MediaStreamTests {
         #expect(recorded[0].url.path == "/media/stale")
         #expect(recorded[0].ifRange == "\"e1\"")
         #expect(recorded[1].url.path == "/media/fresh")
-        #expect(recorded[1].ifRange == "\"e2\"")
+        #expect(recorded[1].ifRange == "\"e1\"")
         #expect(recorded[1].makeURLRequest().value(forHTTPHeaderField: "Authorization") == nil)
     }
 
@@ -448,7 +449,7 @@ extension MediaStreamTests {
             if request.url.path == "/media/expired-tok" {
                 return MediaStreamHTTPResponse(statusCode: Self.unauthorizedStatus)
             }
-            return Self.serveRangedBytes(fullPayload, mimeType: "video/mp4", etag: "\"e2\"", request: request)
+            return Self.serveRangedBytes(fullPayload, mimeType: "video/mp4", etag: "\"e1\"", request: request)
         }
         let client = MediaStreamClient(connection: fake, transport: transport)
         let delegate = MediaStreamResourceLoaderDelegate(
@@ -466,7 +467,7 @@ extension MediaStreamTests {
         #expect(adapter.error == nil)
         #expect(adapter.receivedData == Data(fullPayload[6..<16]))
         #expect(transport.recordedRequests.last?.range == "bytes=6-")
-        #expect(transport.recordedRequests.last?.ifRange == "\"e2\"")
+        #expect(transport.recordedRequests.last?.ifRange == "\"e1\"")
         #expect(fake.paramsForMethod("media.mintTicket").count == 2)
     }
 
@@ -693,7 +694,7 @@ extension MediaStreamTests {
 
     // MARK: - Helpers
 
-    private static func makeStreamingConnection(
+    static func makeStreamingConnection(
         endpoint: MediaStreamEndpoint = Self.pinnedEndpoint
     ) -> FakeConnectionManager {
         let fake = FakeConnectionManager()
@@ -702,7 +703,7 @@ extension MediaStreamTests {
         return fake
     }
 
-    private static func ticketDict(
+    static func ticketDict(
         _ ticket: String,
         expiresAt: Date,
         mimeType: String,
@@ -721,7 +722,7 @@ extension MediaStreamTests {
 
     private static let samplePNGSide: CGFloat = 4
 
-    private static func pngBytes() -> Data {
+    static func pngBytes() -> Data {
         let size = CGSize(width: Self.samplePNGSide, height: Self.samplePNGSide)
         let renderer = UIGraphicsImageRenderer(size: size)
         return renderer.pngData { ctx in
@@ -730,7 +731,7 @@ extension MediaStreamTests {
         }
     }
 
-    nonisolated private static func serveRangedBytes(
+    nonisolated static func serveRangedBytes(
         _ payload: Data,
         mimeType: String,
         etag: String,
@@ -789,7 +790,7 @@ nonisolated private final class MutableClock: Sendable {
     }
 }
 
-nonisolated private final class MockMediaStreamTransport: MediaStreamHTTPTransport {
+nonisolated final class MockMediaStreamTransport: MediaStreamHTTPTransport {
     private let handler: @Sendable (MediaStreamHTTPRequest, MediaStreamEndpoint) async throws -> MediaStreamHTTPResponse
     private let requests = OSAllocatedUnfairLock(initialState: [MediaStreamHTTPRequest]())
 
@@ -812,7 +813,7 @@ nonisolated private final class MockMediaStreamTransport: MediaStreamHTTPTranspo
     func invalidate(backendKey _: String?) {}
 }
 
-nonisolated private final class FakeLoadingRequestAdapter: MediaLoadingRequestAdapting {
+nonisolated final class FakeLoadingRequestAdapter: MediaLoadingRequestAdapting {
     enum ByteRangeSupport: Equatable {
         case supported
         case unset

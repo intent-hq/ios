@@ -172,7 +172,8 @@ extension ConnectionManager {
             certFingerprint: certFingerprint,
             tunnelLocalPort: activeTunnel?.localPort,
             tcAddress: tcAddress,
-            generation: connectionGeneration
+            generation: connectionGeneration,
+            sessionScope: "\(ObjectIdentifier(self))"
         ))
     }
 

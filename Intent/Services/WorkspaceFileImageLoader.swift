@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import ImageIO
 import UIKit
@@ -70,6 +71,7 @@ final class WorkspaceFileImageLoader {
     nonisolated static let maxPixelSize = 2048
     static let cacheTotalCostLimit = cacheTotalCostMebibytes * ByteCount.mebibyte
     private static let cacheFileCountLimit = 8
+    private static let serviceUnavailableStatus = 503
 
     // swiftlint:disable:next legacy_objc_type
     private let cache = NSCache<NSString, WorkspaceFileMediaBox>()
@@ -77,6 +79,7 @@ final class WorkspaceFileImageLoader {
     private(set) var failedKeys: Set<String> = []
     private var failedVideoKeys: Set<String> = []
     private var inFlight: [String: Task<WorkspaceFileMedia, Error>] = [:]
+    private var connectionObserver: AnyCancellable?
     let chunkRequester: ChunkRequester
     let mediaStreamClient: MediaStreamClient
     let diagnostics: DiagnosticStore
@@ -90,6 +93,13 @@ final class WorkspaceFileImageLoader {
         mediaStreamClient = MediaStreamClient(connection: connection, transport: mediaStreamTransport)
         self.diagnostics = diagnostics
         cache.totalCostLimit = Self.cacheTotalCostLimit
+        connectionObserver = connection.connectionStatePublisher
+            .dropFirst()
+            .sink { [weak self] state in
+                if state == .disconnected {
+                    self?.invalidateMediaStream()
+                }
+            }
     }
 
     func image(workspaceId: String, path: String) async throws -> UIImage {
@@ -175,7 +185,16 @@ final class WorkspaceFileImageLoader {
     }
 
     static func shouldNegativelyCache(_ error: any Error) -> Bool {
-        !(error is CancellationError) && !DiagnosticErrorOwnership.isConnectionLoss(error)
+        if error is CancellationError || DiagnosticErrorOwnership.isConnectionLoss(error) {
+            return false
+        }
+        if let urlError = error as? URLError, urlError.isTransientConnectivityError {
+            return false
+        }
+        if case MediaStreamError.httpStatus(Self.serviceUnavailableStatus) = error {
+            return false
+        }
+        return true
     }
 
     private func store(_ media: WorkspaceFileMedia, forKey key: String) {
@@ -294,8 +313,16 @@ extension WorkspaceFileImageLoader {
                     client: mediaStreamClient,
                     mimeType: resolved.ticket.mimeType
                 ))
+            } catch let loadError as LoadError {
+                throw loadError
+            } catch let mediaError as MediaStreamError {
+                throw mediaError
+            } catch let urlError as URLError {
+                throw urlError
+            } catch is CancellationError {
+                throw CancellationError()
             } catch {
-                if error is CancellationError || MediaStreamClient.shouldFallbackToRPC(error) { throw error }
+                if MediaStreamClient.shouldFallbackToRPC(error) { throw error }
                 throw LoadError.notAVideo
             }
         }

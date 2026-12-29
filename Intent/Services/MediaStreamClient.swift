@@ -64,6 +64,7 @@ actor MediaTicketCache {
     }
 
     var count: Int { entries.count }
+    var isEmpty: Bool { entries.isEmpty }
 
     private func remove(_ key: CacheKey) {
         entries.removeValue(forKey: key)
@@ -180,12 +181,11 @@ nonisolated final class MediaStreamClient: Sendable {
         guard let retryURL = refreshed.endpoint.url(forPath: refreshed.ticket.path) else {
             throw MediaStreamError.invalidEndpoint
         }
-        let effectiveIfRange = ifRange == initial.ticket.etag ? refreshed.ticket.etag : ifRange
         let retryRequest = MediaStreamHTTPRequest(
             method: method,
             url: retryURL,
             range: range,
-            ifRange: effectiveIfRange,
+            ifRange: ifRange,
             ifNoneMatch: ifNoneMatch
         )
         let retryResponse = try await transport.open(retryRequest, endpoint: refreshed.endpoint)

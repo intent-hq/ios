@@ -49,13 +49,26 @@ nonisolated struct MediaStreamHTTPRequest: Equatable, Sendable {
 nonisolated final class MediaStreamByteChannel: Sendable {
     private static let highWaterKibibytes = 512
     private static let lowWaterKibibytes = 128
-    private static let highWaterBytes = highWaterKibibytes * ByteCount.kibibyte
-    private static let lowWaterBytes = lowWaterKibibytes * ByteCount.kibibyte
+    static let highWaterBytes = highWaterKibibytes * ByteCount.kibibyte
+    static let lowWaterBytes = lowWaterKibibytes * ByteCount.kibibyte
 
     private enum Phase {
+        case cancelled
         case finished((any Error)?)
         case flowing
         case paused
+    }
+
+    private enum AppliedControl {
+        case cancelled
+        case flowing
+        case paused
+    }
+
+    private enum ControlAction {
+        case cancel(@Sendable () -> Void)
+        case resume(@Sendable () -> Void)
+        case suspend(@Sendable () -> Void)
     }
 
     private struct State: @unchecked Sendable {
@@ -68,46 +81,72 @@ nonisolated final class MediaStreamByteChannel: Sendable {
         var resumeAction: (@Sendable () -> Void)?
     }
 
+    private enum NextDecision {
+        case chunk(Data, Bool)
+        case eof
+        case failure(any Error)
+        case parked
+    }
+
     private let state = OSAllocatedUnfairLock(initialState: State())
+    private let controlLock = OSAllocatedUnfairLock(initialState: AppliedControl.flowing)
 
     func attachControls(
         cancel: @escaping @Sendable () -> Void,
         suspend: @escaping @Sendable () -> Void,
         resume: @escaping @Sendable () -> Void
     ) {
-        let alreadyFinished = state.withLock { current -> Bool in
-            if case .finished = current.phase { return true }
-            current.cancelAction = cancel
-            current.suspendAction = suspend
-            current.resumeAction = resume
-            return false
+        let needsSync = state.withLock { current -> Bool in
+            switch current.phase {
+            case .finished:
+                return false
+            case .cancelled:
+                current.cancelAction = cancel
+                return true
+            case .flowing, .paused:
+                current.cancelAction = cancel
+                current.suspendAction = suspend
+                current.resumeAction = resume
+                if case .paused = current.phase { return true }
+                return false
+            }
         }
-        if alreadyFinished { cancel() }
+        if needsSync { syncTaskControl() }
     }
 
     func push(_ data: Data) {
         guard !data.isEmpty else { return }
-        let outcome = state.withLock { current -> (waiter: CheckedContinuation<Data?, any Error>?, suspend: (@Sendable () -> Void)?) in
-            if case .finished = current.phase { return (nil, nil) }
+        let outcome = state.withLock { current -> (waiter: CheckedContinuation<Data?, any Error>?, needsSync: Bool) in
+            switch current.phase {
+            case .finished, .cancelled:
+                return (nil, false)
+            case .flowing, .paused:
+                break
+            }
             if let waiter = current.waiter {
                 current.waiter = nil
-                return (waiter, nil)
+                return (waiter, false)
             }
             current.chunks.append(data)
             current.bufferedBytes += data.count
             if case .flowing = current.phase, current.bufferedBytes >= Self.highWaterBytes {
                 current.phase = .paused
-                return (nil, current.suspendAction)
+                return (nil, true)
             }
-            return (nil, nil)
+            return (nil, false)
         }
         outcome.waiter?.resume(returning: data)
-        outcome.suspend?()
+        if outcome.needsSync { syncTaskControl() }
     }
 
     func finish(error: (any Error)? = nil) {
         let waiter = state.withLock { current -> CheckedContinuation<Data?, any Error>? in
-            if case .finished = current.phase { return nil }
+            switch current.phase {
+            case .finished, .cancelled:
+                return nil
+            case .flowing, .paused:
+                break
+            }
             current.phase = .finished(error)
             current.cancelAction = nil
             current.suspendAction = nil
@@ -130,28 +169,24 @@ nonisolated final class MediaStreamByteChannel: Sendable {
     }
 
     func cancel() {
-        let outcome = state.withLock { current -> (cancel: (@Sendable () -> Void)?, waiter: CheckedContinuation<Data?, any Error>?) in
-            if case .finished = current.phase { return (nil, nil) }
-            current.phase = .finished(CancellationError())
+        let outcome = state.withLock { current -> (waiter: CheckedContinuation<Data?, any Error>?, needsSync: Bool) in
+            switch current.phase {
+            case .finished, .cancelled:
+                return (nil, false)
+            case .flowing, .paused:
+                break
+            }
+            current.phase = .cancelled
             current.chunks.removeAll()
             current.bufferedBytes = 0
-            let cancel = current.cancelAction
-            current.cancelAction = nil
             current.suspendAction = nil
             current.resumeAction = nil
             let pending = current.waiter
             current.waiter = nil
-            return (cancel, pending)
+            return (pending, true)
         }
-        outcome.cancel?()
+        if outcome.needsSync { syncTaskControl() }
         outcome.waiter?.resume(throwing: CancellationError())
-    }
-
-    private enum NextDecision {
-        case chunk(Data, (@Sendable () -> Void)?)
-        case eof
-        case failure(any Error)
-        case parked
     }
 
     func next() async throws -> Data? {
@@ -169,22 +204,26 @@ nonisolated final class MediaStreamByteChannel: Sendable {
             if !current.chunks.isEmpty {
                 let chunk = current.chunks.removeFirst()
                 current.bufferedBytes -= chunk.count
-                var resume: (@Sendable () -> Void)?
+                var needsSync = false
                 if case .paused = current.phase, current.bufferedBytes <= Self.lowWaterBytes {
                     current.phase = .flowing
-                    resume = current.resumeAction
+                    needsSync = true
                 }
-                return .chunk(chunk, resume)
+                return .chunk(chunk, needsSync)
             }
-            if case .finished(let error) = current.phase {
+            switch current.phase {
+            case .finished(let error):
                 return error.map(NextDecision.failure) ?? .eof
+            case .cancelled:
+                return .failure(CancellationError())
+            case .flowing, .paused:
+                current.waiter = continuation
+                return .parked
             }
-            current.waiter = continuation
-            return .parked
         }
         switch decision {
-        case let .chunk(chunk, resume):
-            resume?()
+        case let .chunk(chunk, needsSync):
+            if needsSync { syncTaskControl() }
             continuation.resume(returning: chunk)
         case .eof:
             continuation.resume(returning: nil)
@@ -192,6 +231,43 @@ nonisolated final class MediaStreamByteChannel: Sendable {
             continuation.resume(throwing: error)
         case .parked:
             break
+        }
+    }
+
+    private func syncTaskControl() {
+        controlLock.withLock { applied in
+            while let action = nextControlAction(applied: applied) {
+                switch action {
+                case .cancel(let invoke):
+                    applied = .cancelled
+                    invoke()
+                case .suspend(let invoke):
+                    applied = .paused
+                    invoke()
+                case .resume(let invoke):
+                    applied = .flowing
+                    invoke()
+                }
+            }
+        }
+    }
+
+    private func nextControlAction(applied: AppliedControl) -> ControlAction? {
+        state.withLock { current -> ControlAction? in
+            switch current.phase {
+            case .cancelled:
+                guard applied != .cancelled, let cancel = current.cancelAction else { return nil }
+                current.cancelAction = nil
+                return .cancel(cancel)
+            case .finished:
+                return nil
+            case .paused:
+                guard applied == .flowing, let suspend = current.suspendAction else { return nil }
+                return .suspend(suspend)
+            case .flowing:
+                guard applied == .paused, let resume = current.resumeAction else { return nil }
+                return .resume(resume)
+            }
         }
     }
 
@@ -268,32 +344,83 @@ nonisolated final class MediaStreamSessionDelegate: NSObject, URLSessionDataDele
     private struct TaskEntry: @unchecked Sendable {
         let channel: MediaStreamByteChannel
         var responseContinuation: CheckedContinuation<MediaStreamHTTPResponse, any Error>?
+        var pinMismatch: (host: String, fingerprint: String)?
+    }
+
+    private struct Registry: @unchecked Sendable {
+        var entries: [Int: TaskEntry] = [:]
+        var cancelledTaskIDs: Set<Int> = []
     }
 
     let tls: MediaStreamEndpoint.TLSMode
-    private let tasks = OSAllocatedUnfairLock(initialState: [Int: TaskEntry]())
-    private let lastPinMismatch = OSAllocatedUnfairLock<(host: String, fingerprint: String)?>(initialState: nil)
+    private let registry = OSAllocatedUnfairLock(initialState: Registry())
 
     init(tls: MediaStreamEndpoint.TLSMode) {
         self.tls = tls
     }
 
+    @discardableResult
     func register(
         taskID: Int,
         channel: MediaStreamByteChannel,
         continuation: CheckedContinuation<MediaStreamHTTPResponse, any Error>
-    ) {
-        tasks.withLock { current in
-            current[taskID] = TaskEntry(channel: channel, responseContinuation: continuation)
+    ) -> Bool {
+        let accepted = registry.withLock { current -> Bool in
+            if current.cancelledTaskIDs.remove(taskID) != nil || Task.isCancelled {
+                return false
+            }
+            current.entries[taskID] = TaskEntry(channel: channel, responseContinuation: continuation)
+            return true
         }
+        if !accepted {
+            continuation.resume(throwing: CancellationError())
+            channel.cancel()
+        }
+        return accepted
     }
 
     func cancelRegistration(taskID: Int) {
-        let entry = tasks.withLock { current in
-            current.removeValue(forKey: taskID)
+        let entry = registry.withLock { current -> TaskEntry? in
+            if let existing = current.entries.removeValue(forKey: taskID) {
+                return existing
+            }
+            current.cancelledTaskIDs.insert(taskID)
+            return nil
         }
         entry?.responseContinuation?.resume(throwing: CancellationError())
         entry?.channel.cancel()
+    }
+
+    func recordPinMismatch(taskID: Int, host: String, fingerprint: String) {
+        registry.withLock { current in
+            current.entries[taskID]?.pinMismatch = (host: host, fingerprint: fingerprint)
+        }
+    }
+
+    func hasRegistration(taskID: Int) -> Bool {
+        registry.withLock { $0.entries[taskID] != nil }
+    }
+
+    func completeTask(taskID: Int, error: (any Error)?) {
+        let entry = registry.withLock { current -> TaskEntry? in
+            current.cancelledTaskIDs.remove(taskID)
+            return current.entries.removeValue(forKey: taskID)
+        }
+        guard let entry else { return }
+        let mappedError: (any Error)?
+        if let error {
+            if let mismatch = entry.pinMismatch, (error as NSError).domain == NSURLErrorDomain {
+                mappedError = MediaStreamError.certificateMismatch(host: mismatch.host, fingerprint: mismatch.fingerprint)
+            } else {
+                mappedError = error
+            }
+        } else {
+            mappedError = nil
+        }
+        if let continuation = entry.responseContinuation {
+            continuation.resume(throwing: mappedError ?? URLError(.badServerResponse))
+        }
+        entry.channel.finish(error: mappedError)
     }
 
     nonisolated static func certificateFingerprint(in serverTrust: SecTrust?) -> String? {
@@ -316,6 +443,7 @@ nonisolated final class MediaStreamSessionDelegate: NSObject, URLSessionDataDele
 
     func urlSession(
         _: URLSession,
+        task: URLSessionTask,
         didReceive challenge: URLAuthenticationChallenge,
         // swiftlint:disable:next unneeded_escaping
         completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
@@ -328,19 +456,19 @@ nonisolated final class MediaStreamSessionDelegate: NSObject, URLSessionDataDele
         case .caVerified:
             completionHandler(.performDefaultHandling, nil)
         case .pinned(let expectedFingerprint):
-            guard let serverTrust = challenge.protectionSpace.serverTrust else {
-                completionHandler(.cancelAuthenticationChallenge, nil)
-                return
-            }
-            guard let received = Self.certificateFingerprint(in: serverTrust) else {
+            guard let serverTrust = challenge.protectionSpace.serverTrust,
+                  let received = Self.certificateFingerprint(in: serverTrust) else {
                 completionHandler(.cancelAuthenticationChallenge, nil)
                 return
             }
             if WebSocketConnection.fingerprintMatches(received, pinned: expectedFingerprint) {
                 completionHandler(.useCredential, URLCredential(trust: serverTrust))
             } else {
-                let host = challenge.protectionSpace.host
-                lastPinMismatch.withLock { $0 = (host: host, fingerprint: received) }
+                recordPinMismatch(
+                    taskID: task.taskIdentifier,
+                    host: challenge.protectionSpace.host,
+                    fingerprint: received
+                )
                 completionHandler(.cancelAuthenticationChallenge, nil)
             }
         #if DEBUG
@@ -368,12 +496,12 @@ nonisolated final class MediaStreamSessionDelegate: NSObject, URLSessionDataDele
         // swiftlint:disable:next unneeded_escaping
         completionHandler: @escaping (URLSession.ResponseDisposition) -> Void
     ) {
-        let taken = tasks.withLock { current -> (MediaStreamByteChannel, CheckedContinuation<MediaStreamHTTPResponse, any Error>)? in
-            guard var entry = current[dataTask.taskIdentifier],
+        let taken = registry.withLock { current -> (MediaStreamByteChannel, CheckedContinuation<MediaStreamHTTPResponse, any Error>)? in
+            guard var entry = current.entries[dataTask.taskIdentifier],
                   let continuation = entry.responseContinuation
             else { return nil }
             entry.responseContinuation = nil
-            current[dataTask.taskIdentifier] = entry
+            current.entries[dataTask.taskIdentifier] = entry
             return (entry.channel, continuation)
         }
         guard let (channel, continuation) = taken else {
@@ -391,36 +519,18 @@ nonisolated final class MediaStreamSessionDelegate: NSObject, URLSessionDataDele
     }
 
     func urlSession(_: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
-        let channel = tasks.withLock { $0[dataTask.taskIdentifier]?.channel }
+        let channel = registry.withLock { $0.entries[dataTask.taskIdentifier]?.channel }
         channel?.push(data)
     }
 
     func urlSession(_: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
-        let entry = tasks.withLock { $0.removeValue(forKey: task.taskIdentifier) }
-        guard let entry else { return }
-        let mappedError: (any Error)?
-        if let error {
-            if let mismatch = lastPinMismatch.withLock({ current -> (host: String, fingerprint: String)? in
-                let value = current
-                current = nil
-                return value
-            }), (error as NSError).domain == NSURLErrorDomain {
-                mappedError = MediaStreamError.certificateMismatch(host: mismatch.host, fingerprint: mismatch.fingerprint)
-            } else {
-                mappedError = error
-            }
-        } else {
-            mappedError = nil
-        }
-        if let continuation = entry.responseContinuation {
-            continuation.resume(throwing: mappedError ?? URLError(.badServerResponse))
-        }
-        entry.channel.finish(error: mappedError)
+        completeTask(taskID: task.taskIdentifier, error: error)
     }
 }
 
 actor URLSessionMediaStreamTransport: MediaStreamHTTPTransport {
     nonisolated private struct PoolKey: Hashable, Sendable {
+        let sessionScope: String
         let backendKey: String
         let tls: MediaStreamEndpoint.TLSMode
     }
@@ -441,6 +551,12 @@ actor URLSessionMediaStreamTransport: MediaStreamHTTPTransport {
         }
     }
 
+    var pooledSessionCount: Int { sessions.count }
+
+    func prepareSession(for endpoint: MediaStreamEndpoint) {
+        _ = session(for: endpoint)
+    }
+
     func open(
         _ request: MediaStreamHTTPRequest,
         endpoint: MediaStreamEndpoint
@@ -458,8 +574,9 @@ actor URLSessionMediaStreamTransport: MediaStreamHTTPTransport {
         )
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
-                delegate.register(taskID: taskID, channel: channel, continuation: continuation)
-                dataTask.resume()
+                if delegate.register(taskID: taskID, channel: channel, continuation: continuation) {
+                    dataTask.resume()
+                }
             }
         } onCancel: {
             delegate.cancelRegistration(taskID: taskID)
@@ -469,7 +586,7 @@ actor URLSessionMediaStreamTransport: MediaStreamHTTPTransport {
 
     func invalidate(backendKey: String?) {
         if let backendKey {
-            let matching = sessions.keys.filter { $0.backendKey == backendKey }
+            let matching = sessions.keys.filter { $0.backendKey == backendKey || $0.sessionScope == backendKey }
             for key in matching {
                 sessions.removeValue(forKey: key)?.session.invalidateAndCancel()
             }
@@ -483,11 +600,13 @@ actor URLSessionMediaStreamTransport: MediaStreamHTTPTransport {
     }
 
     private func session(for endpoint: MediaStreamEndpoint) -> PooledSession {
-        let key = PoolKey(backendKey: endpoint.backendKey, tls: endpoint.tls)
+        let key = PoolKey(sessionScope: endpoint.sessionScope, backendKey: endpoint.backendKey, tls: endpoint.tls)
         if let existing = sessions[key] {
             return existing
         }
-        let staleKeys = sessions.keys.filter { $0.backendKey == endpoint.backendKey }
+        let staleKeys = sessions.keys.filter { existing in
+            existing.sessionScope == endpoint.sessionScope || existing.backendKey == endpoint.backendKey
+        }
         for stale in staleKeys {
             sessions.removeValue(forKey: stale)?.session.finishTasksAndInvalidate()
         }

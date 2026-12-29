@@ -88,6 +88,7 @@ nonisolated final class MediaStreamResourceLoaderDelegate: NSObject, AVAssetReso
     let queue: DispatchQueue
     private let activeTasks = OSAllocatedUnfairLock(initialState: [ObjectIdentifier: Task<Void, Never>]())
     private let recordedError = OSAllocatedUnfairLock<(any Error)?>(initialState: nil)
+    private let pinnedETag = OSAllocatedUnfairLock<String?>(initialState: nil)
 
     var lastError: (any Error)? {
         recordedError.withLock { $0 }
@@ -183,6 +184,7 @@ nonisolated final class MediaStreamResourceLoaderDelegate: NSObject, AVAssetReso
         }
         let mimeType = response.contentType ?? opened.ticket.mimeType
         let contentLength = response.contentLength ?? opened.ticket.size
+        pinETagIfUnset(response.etag ?? opened.ticket.etag)
         adapter.fillContentInformation(
             contentType: MediaStreamURLScheme.uniformTypeIdentifier(forMimeType: mimeType, path: path),
             contentLength: contentLength,
@@ -196,22 +198,35 @@ nonisolated final class MediaStreamResourceLoaderDelegate: NSObject, AVAssetReso
         dataRange: MediaDataRequestRange,
         rangeHeader: String
     ) async throws {
-        let initial = try await client.resolveTicket(workspaceId: workspaceId, source: source)
+        let expectedETag: String
+        if let pinned = pinnedETag.withLock({ $0 }) {
+            expectedETag = pinned
+        } else {
+            let initial = try await client.resolveTicket(workspaceId: workspaceId, source: source)
+            expectedETag = initial.ticket.etag
+        }
         let opened = try await client.openStream(
             workspaceId: workspaceId,
             source: source,
             method: .get,
             range: rangeHeader,
-            ifRange: initial.ticket.etag
+            ifRange: expectedETag
         )
         let response = opened.response
         defer { response.cancel() }
         switch response.statusCode {
         case Self.partialContentStatus:
+            if let responseETag = response.etag,
+               let pinned = pinnedETag.withLock({ $0 }),
+               responseETag != pinned {
+                await client.invalidateTicket(workspaceId: workspaceId, source: source)
+                throw MediaStreamError.resourceModified
+            }
             let parsedRange = ContentRangeHeader.parse(response.contentRange)
             if let parsedRange, parsedRange.start != dataRange.offset {
                 throw MediaStreamError.resourceModified
             }
+            pinETagIfUnset(response.etag ?? expectedETag)
             let totalLength = parsedRange?.total ?? opened.ticket.size
             if adapter.hasContentInformationRequest {
                 adapter.fillContentInformation(
@@ -226,12 +241,13 @@ nonisolated final class MediaStreamResourceLoaderDelegate: NSObject, AVAssetReso
             try await forwardChunks(from: response, to: adapter, maxBytes: dataRange.requestsAllDataToEnd ? nil : dataRange.length)
             adapter.finishLoading()
         case Self.okStatus:
-            if let responseEtag = response.etag, responseEtag != opened.ticket.etag {
+            if let responseEtag = response.etag, responseEtag != expectedETag {
                 await client.invalidateTicket(workspaceId: workspaceId, source: source)
             }
             guard dataRange.offset == 0 else {
                 throw MediaStreamError.resourceModified
             }
+            pinETagIfUnset(response.etag ?? opened.ticket.etag)
             let totalLength = response.contentLength ?? opened.ticket.size
             if adapter.hasContentInformationRequest {
                 adapter.fillContentInformation(
@@ -247,6 +263,12 @@ nonisolated final class MediaStreamResourceLoaderDelegate: NSObject, AVAssetReso
             adapter.finishLoading()
         default:
             throw MediaStreamError.httpStatus(response.statusCode)
+        }
+    }
+
+    private func pinETagIfUnset(_ etag: String) {
+        pinnedETag.withLock { current in
+            if current == nil { current = etag }
         }
     }
 

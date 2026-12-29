@@ -276,7 +276,7 @@ nonisolated extension WorkspaceVideo {
         do {
             let poster = try await extractPoster(from: playback.asset)
             return WorkspaceVideo(
-                url: playback.asset.url,
+                url: MediaStreamURLScheme.makeStreamURL(path: path, mimeType: resolved.ticket.mimeType),
                 poster: poster,
                 byteCount: Int(clamping: resolved.ticket.size),
                 backing: .stream(descriptor)
