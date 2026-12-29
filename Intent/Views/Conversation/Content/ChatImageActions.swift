@@ -1,3 +1,4 @@
+import CoreTransferable
 import Photos
 import SwiftUI
 import UniformTypeIdentifiers
@@ -237,13 +238,32 @@ enum ChatAttachmentPasteboard {
     }
 }
 
+struct ShareableWorkspaceVideo: Transferable {
+    let video: WorkspaceVideo
+    let name: String
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .movie) { shareable in
+            SentTransferredFile(try await shareable.video.exportShareFile(named: shareable.name))
+        }
+    }
+}
+
 struct VideoShareLink<Label: View>: View {
     let video: WorkspaceVideo
     let name: String
     @ViewBuilder let label: () -> Label
 
     var body: some View {
-        ShareLink(item: (try? video.shareFile(named: name)) ?? video.url, label: label)
+        if video.isStreamed {
+            ShareLink(
+                item: ShareableWorkspaceVideo(video: video, name: name),
+                preview: SharePreview(name),
+                label: label
+            )
+        } else {
+            ShareLink(item: (try? video.shareFile(named: name)) ?? video.url, label: label)
+        }
     }
 }
 
@@ -252,7 +272,14 @@ struct VideoAttachmentActionMenuItems: View {
     let name: String
 
     var body: some View {
-        AttachmentCopyButton(url: video.url, title: "Copy Video")
+        AttachmentCopyButton(title: "Copy Video") {
+            if video.isStreamed {
+                guard let data = try? await video.exportData() else { return false }
+                UIPasteboard.general.setData(data, forPasteboardType: video.uniformTypeIdentifier)
+                return true
+            }
+            return await ChatAttachmentPasteboard.copyFile(at: video.url)
+        }
         VideoShareLink(video: video, name: name) {
             Label("Share Video", image: "Upload")
         }
@@ -271,13 +298,23 @@ struct PDFAttachmentActionMenuItems: View {
 }
 
 private struct AttachmentCopyButton: View {
-    let url: URL
     let title: LocalizedStringKey
+    let copy: @MainActor () async -> Bool
+
+    init(title: LocalizedStringKey, copy: @escaping @MainActor () async -> Bool) {
+        self.title = title
+        self.copy = copy
+    }
+
+    init(url: URL, title: LocalizedStringKey) {
+        self.title = title
+        copy = { await ChatAttachmentPasteboard.copyFile(at: url) }
+    }
 
     var body: some View {
         Button {
-            Task { [url] in
-                let copied = await ChatAttachmentPasteboard.copyFile(at: url)
+            Task {
+                let copied = await copy()
                 HapticManager.notification(copied ? .success : .error)
             }
         } label: {

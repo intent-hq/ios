@@ -580,6 +580,10 @@ $(SRCROOT)/Intent/Services/LifecycleDiagnostics.swift
 $(SRCROOT)/Intent/Services/LiveSubscription.swift
 $(SRCROOT)/Intent/Services/LoadPhase.swift
 $(SRCROOT)/Intent/Services/MediaAudioSession.swift
+$(SRCROOT)/Intent/Services/MediaStreamClient.swift
+$(SRCROOT)/Intent/Services/MediaStreamResourceLoaderDelegate.swift
+$(SRCROOT)/Intent/Services/MediaStreamTransport.swift
+$(SRCROOT)/Intent/Services/MediaStreamTypes.swift
 $(SRCROOT)/Intent/Services/MobileTerminalConnection.swift
 $(SRCROOT)/Intent/Services/MobileTerminalStore.swift
 $(SRCROOT)/Intent/Services/MonitoredPrStore.swift
@@ -1321,6 +1325,8 @@ $(SRCROOT)/IntentTests/MarkdownContentCacheTests.swift
 $(SRCROOT)/IntentTests/MarkdownTableLayoutTests.swift
 $(SRCROOT)/IntentTests/MarkdownTextViewTests.swift
 $(SRCROOT)/IntentTests/MediaAudioSessionTests.swift
+$(SRCROOT)/IntentTests/MediaStreamTests+Regressions.swift
+$(SRCROOT)/IntentTests/MediaStreamTests.swift
 $(SRCROOT)/IntentTests/MermaidInlineHeightTests.swift
 $(SRCROOT)/IntentTests/MermaidMarkdownContentTests.swift
 $(SRCROOT)/IntentTests/MermaidWebViewTests.swift

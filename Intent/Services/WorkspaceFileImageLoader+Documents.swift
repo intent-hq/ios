@@ -11,15 +11,26 @@ extension WorkspaceFileImageLoader {
         }
     }
 
+    nonisolated private struct VideoRequest: Sendable {
+        let workspaceId: String
+        let path: String
+        let mimeType: String?
+        let limit: Int
+    }
+
     func video(workspaceId: String, path: String, mimeType: String? = nil) async throws -> WorkspaceVideo {
         let key = "video\u{0}" + Self.fileKey(workspaceId: workspaceId, path: path)
-        let media = try await cachedMedia(key: key) { [chunkRequester] in
+        let request = VideoRequest(
+            workspaceId: workspaceId,
+            path: path,
+            mimeType: mimeType,
+            limit: ImportedPhotoVideo.maxBytes
+        )
+        let media = try await cachedMedia(key: key) { [chunkRequester, mediaStreamClient] in
             .video(try await Self.fetchVideo(
                 chunkRequester: chunkRequester,
-                workspaceId: workspaceId,
-                path: path,
-                mimeType: mimeType,
-                limit: ImportedPhotoVideo.maxBytes
+                mediaStreamClient: mediaStreamClient,
+                request: request
             ))
         }
         guard case .video(let video) = media else { throw LoadError.notAVideo }
@@ -28,16 +39,36 @@ extension WorkspaceFileImageLoader {
 
     @concurrent
     nonisolated private static func fetchVideo(
-        chunkRequester: ChunkRequester, workspaceId: String, path: String, mimeType: String?, limit: Int
+        chunkRequester: ChunkRequester,
+        mediaStreamClient: MediaStreamClient,
+        request: VideoRequest
     ) async throws -> WorkspaceVideo {
-        let url = try WorkspaceVideo.temporaryURL(path: path, mimeType: mimeType)
+        guard !WorkspaceVideo.isWebM(path: request.path, mimeType: request.mimeType) else {
+            throw LoadError.notAVideo
+        }
+        do {
+            return try await WorkspaceVideo.prepareStream(
+                workspaceId: request.workspaceId,
+                source: .file(path: request.path),
+                path: request.path,
+                client: mediaStreamClient,
+                mimeType: request.mimeType
+            )
+        } catch {
+            guard MediaStreamClient.shouldFallbackToRPC(error) else { throw error }
+        }
+        let url = try WorkspaceVideo.temporaryURL(path: request.path, mimeType: request.mimeType)
         var retained = false
         defer { if !retained { try? FileManager.default.removeItem(at: url) } }
         try Data().write(to: url, options: .atomic)
         let handle = try FileHandle(forWritingTo: url)
         defer { try? handle.close() }
         let byteCount = try await writeFileBytes(
-            chunkRequester: chunkRequester, workspaceId: workspaceId, path: path, to: handle, limit: limit
+            chunkRequester: chunkRequester,
+            workspaceId: request.workspaceId,
+            path: request.path,
+            to: handle,
+            limit: request.limit
         )
         try handle.close()
         let video = try await WorkspaceVideo.prepare(fileURL: url, byteCount: byteCount)

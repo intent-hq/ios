@@ -164,6 +164,19 @@ extension ConnectionManager {
         connectionStateSubject.eraseToAnyPublisher()
     }
 
+    var mediaStreamEndpoint: MediaStreamEndpoint? {
+        guard connectionState == .connected, requestTransport == nil, socket != nil else { return nil }
+        return MediaStreamEndpoint.resolve(MediaStreamEndpoint.ResolutionContext(
+            host: host,
+            port: port,
+            certFingerprint: certFingerprint,
+            tunnelLocalPort: activeTunnel?.localPort,
+            tcAddress: tcAddress,
+            generation: connectionGeneration,
+            sessionScope: "\(ObjectIdentifier(self))"
+        ))
+    }
+
     var certMismatchPublisher: AnyPublisher<Bool, Never> {
         certMismatchSubject.eraseToAnyPublisher()
     }

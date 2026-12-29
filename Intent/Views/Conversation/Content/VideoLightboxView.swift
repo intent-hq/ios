@@ -6,6 +6,7 @@ struct VideoLightboxView: View {
     let name: String
     @Environment(\.dismiss) private var dismiss
     @State private var player: AVPlayer?
+    @State private var resourceLoader: MediaStreamResourceLoaderDelegate?
     @State private var audioLease: UUID?
     @State private var playbackFailed = false
     @State private var isClosing = false
@@ -35,6 +36,8 @@ struct VideoLightboxView: View {
                 player?.pause()
                 player?.replaceCurrentItem(with: nil)
                 player = nil
+                resourceLoader?.cancelAll()
+                resourceLoader = nil
                 if let lease = audioLease {
                     audioLease = nil
                     Task { try? await MediaAudioSession.shared.release(lease) }
@@ -75,7 +78,13 @@ struct VideoLightboxView: View {
                 return
             }
             audioLease = lease
-            let player = AVPlayer(url: video.url)
+            let playback = try await video.makePlaybackAsset()
+            guard !Task.isCancelled, !isClosing else {
+                playback.resourceLoader?.cancelAll()
+                return
+            }
+            resourceLoader = playback.resourceLoader
+            let player = AVPlayer(playerItem: AVPlayerItem(asset: playback.asset))
             self.player = player
             player.play()
         } catch {
