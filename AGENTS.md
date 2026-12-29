@@ -63,11 +63,11 @@
 
 ## CI and UI evidence
 
-- Preserve the [CI contracts](README.md#ci-and-review-evidence) and [runner allocation](README.md#github-actions-runners), including independent lane resources, `fail-fast: false`, and an aggregate check requiring every lane to succeed.
+- Preserve the [CI contracts](README.md#ci-and-review-evidence) and [runner allocation](.github/scripts/select-macos-runner.sh), including independent lane resources, `fail-fast: false`, and an aggregate check requiring every lane to succeed.
 - Keep [smoke selectors](scripts/ui-smoke-tests.txt) small, update renamed tests, and maintain valid shard annotations; selection must reject duplicates and empty shards before native tests run.
 - Both workspace creation entry tests in [WorkspaceListMenuUITests](IntentUITests/WorkspaceListMenuUITests.swift) must exercise light and dark appearances on every run.
 - Full runs still honor runtime skips; keep `AppStoreScreenshotTests` excluded from both schemes.
-- Preserve full-suite inventory partitioning and cross-lane coverage verification; only the first iPhone shard owns the [screenshot-retention contract](README.md#ui-evidence-artifacts).
+- Preserve full-suite inventory partitioning and cross-lane coverage verification; only the first iPhone shard owns the [screenshot-retention contract](scripts/verify_fixture_capture_lifecycle.py).
 - Extend the explicit allowlist in [export_ui_evidence.py](scripts/export_ui_evidence.py); review the exported PNGs before claiming visual coverage and keep screenshots outside git.
 - Keep evidence exports separate per lane, record runner/toolchain details for timings, and retain failure/cancellation results and logs with `pipefail`.
 
