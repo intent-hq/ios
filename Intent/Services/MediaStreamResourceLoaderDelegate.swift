@@ -184,7 +184,12 @@ nonisolated final class MediaStreamResourceLoaderDelegate: NSObject, AVAssetReso
         }
         let mimeType = response.contentType ?? opened.ticket.mimeType
         let contentLength = response.contentLength ?? opened.ticket.size
-        pinETagIfUnset(response.etag ?? opened.ticket.etag)
+        let responseETag = response.etag ?? opened.ticket.etag
+        if let pinned = pinnedETag.withLock({ $0 }), responseETag != pinned {
+            await client.invalidateTicket(workspaceId: workspaceId, source: source)
+            throw MediaStreamError.resourceModified
+        }
+        pinETagIfUnset(responseETag)
         adapter.fillContentInformation(
             contentType: MediaStreamURLScheme.uniformTypeIdentifier(forMimeType: mimeType, path: path),
             contentLength: contentLength,
@@ -241,8 +246,14 @@ nonisolated final class MediaStreamResourceLoaderDelegate: NSObject, AVAssetReso
             try await forwardChunks(from: response, to: adapter, maxBytes: dataRange.requestsAllDataToEnd ? nil : dataRange.length)
             adapter.finishLoading()
         case Self.okStatus:
-            if let responseEtag = response.etag, responseEtag != expectedETag {
-                await client.invalidateTicket(workspaceId: workspaceId, source: source)
+            if let responseETag = response.etag {
+                if let pinned = pinnedETag.withLock({ $0 }), responseETag != pinned {
+                    await client.invalidateTicket(workspaceId: workspaceId, source: source)
+                    throw MediaStreamError.resourceModified
+                }
+                if responseETag != expectedETag {
+                    await client.invalidateTicket(workspaceId: workspaceId, source: source)
+                }
             }
             guard dataRange.offset == 0 else {
                 throw MediaStreamError.resourceModified

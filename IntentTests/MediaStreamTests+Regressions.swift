@@ -231,6 +231,57 @@ extension MediaStreamTests {
         #expect(transport.recordedRequests.last?.ifRange == "\"e1\"")
     }
 
+    @Test func resourceLoaderDelegateRejectsOffsetZero200WhenPinnedETagChanges() async {
+        let fullPayload = Data(0..<20)
+        let fake = Self.makeStreamingConnection()
+        fake.responseMap["media.mintTicket"] = Self.ticketDict(
+            "v1-tok",
+            expiresAt: Date().addingTimeInterval(Self.ticketTTLSeconds),
+            mimeType: "video/mp4",
+            size: fullPayload.count,
+            etag: "\"e1\""
+        )
+        let transport = MockMediaStreamTransport { request, _ in
+            if request.method == .head {
+                return MediaStreamHTTPResponse(
+                    statusCode: Self.okStatus,
+                    contentType: "video/mp4",
+                    contentLength: Int64(fullPayload.count),
+                    etag: "\"e1\"",
+                    acceptRanges: "bytes"
+                )
+            }
+            return MediaStreamHTTPResponse(
+                statusCode: Self.okStatus,
+                contentType: "video/mp4",
+                contentLength: Int64(fullPayload.count),
+                etag: "\"e2\"",
+                acceptRanges: "bytes",
+                chunks: .preloaded([fullPayload])
+            )
+        }
+        let client = MediaStreamClient(connection: fake, transport: transport)
+        let delegate = MediaStreamResourceLoaderDelegate(
+            workspaceId: "ws-1",
+            source: .file(path: "clip.mp4"),
+            path: "clip.mp4",
+            client: client
+        )
+
+        let headAdapter = FakeLoadingRequestAdapter(hasContentInformationRequest: true, dataRange: nil)
+        await delegate.serve(headAdapter)
+        #expect(headAdapter.finished && headAdapter.error == nil)
+
+        let seekToZeroAdapter = FakeLoadingRequestAdapter(
+            hasContentInformationRequest: false,
+            dataRange: MediaDataRequestRange(offset: 0, length: 8, requestsAllDataToEnd: false)
+        )
+        await delegate.serve(seekToZeroAdapter)
+        #expect(seekToZeroAdapter.error as? MediaStreamError == .resourceModified)
+        #expect(seekToZeroAdapter.receivedData.isEmpty)
+        #expect(transport.recordedRequests.last?.ifRange == "\"e1\"")
+    }
+
     @Test func transientURLErrorAnd503DoNotPoisonNegativeCache() async throws {
         let png = Self.pngBytes()
         let fake = Self.makeStreamingConnection()
