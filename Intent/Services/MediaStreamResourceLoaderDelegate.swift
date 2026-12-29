@@ -221,60 +221,90 @@ nonisolated final class MediaStreamResourceLoaderDelegate: NSObject, AVAssetReso
         defer { response.cancel() }
         switch response.statusCode {
         case Self.partialContentStatus:
-            if let responseETag = response.etag,
-               let pinned = pinnedETag.withLock({ $0 }),
-               responseETag != pinned {
-                await client.invalidateTicket(workspaceId: workspaceId, source: source)
-                throw MediaStreamError.resourceModified
-            }
-            let parsedRange = ContentRangeHeader.parse(response.contentRange)
-            if let parsedRange, parsedRange.start != dataRange.offset {
-                throw MediaStreamError.resourceModified
-            }
-            pinETagIfUnset(response.etag ?? expectedETag)
-            let totalLength = parsedRange?.total ?? opened.ticket.size
-            if adapter.hasContentInformationRequest {
-                adapter.fillContentInformation(
-                    contentType: MediaStreamURLScheme.uniformTypeIdentifier(
-                        forMimeType: response.contentType ?? opened.ticket.mimeType,
-                        path: path
-                    ),
-                    contentLength: totalLength,
-                    isByteRangeAccessSupported: true
-                )
-            }
-            try await forwardChunks(from: response, to: adapter, maxBytes: dataRange.requestsAllDataToEnd ? nil : dataRange.length)
-            adapter.finishLoading()
+            try await servePartialResponse(
+                opened,
+                to: adapter,
+                dataRange: dataRange,
+                expectedETag: expectedETag
+            )
         case Self.okStatus:
-            if let responseETag = response.etag {
-                if let pinned = pinnedETag.withLock({ $0 }), responseETag != pinned {
-                    await client.invalidateTicket(workspaceId: workspaceId, source: source)
-                    throw MediaStreamError.resourceModified
-                }
-                if responseETag != expectedETag {
-                    await client.invalidateTicket(workspaceId: workspaceId, source: source)
-                }
-            }
-            guard dataRange.offset == 0 else {
-                throw MediaStreamError.resourceModified
-            }
-            pinETagIfUnset(response.etag ?? opened.ticket.etag)
-            let totalLength = response.contentLength ?? opened.ticket.size
-            if adapter.hasContentInformationRequest {
-                adapter.fillContentInformation(
-                    contentType: MediaStreamURLScheme.uniformTypeIdentifier(
-                        forMimeType: response.contentType ?? opened.ticket.mimeType,
-                        path: path
-                    ),
-                    contentLength: totalLength,
-                    isByteRangeAccessSupported: response.supportsByteRanges
-                )
-            }
-            try await forwardChunks(from: response, to: adapter, maxBytes: dataRange.requestsAllDataToEnd ? nil : dataRange.length)
-            adapter.finishLoading()
+            try await serveFullResponse(
+                opened,
+                to: adapter,
+                dataRange: dataRange,
+                expectedETag: expectedETag
+            )
         default:
             throw MediaStreamError.httpStatus(response.statusCode)
         }
+    }
+
+    private func servePartialResponse(
+        _ opened: OpenedMediaStream,
+        to adapter: any MediaLoadingRequestAdapting,
+        dataRange: MediaDataRequestRange,
+        expectedETag: String
+    ) async throws {
+        let response = opened.response
+        if let responseETag = response.etag,
+           let pinned = pinnedETag.withLock({ $0 }),
+           responseETag != pinned {
+            await client.invalidateTicket(workspaceId: workspaceId, source: source)
+            throw MediaStreamError.resourceModified
+        }
+        let parsedRange = ContentRangeHeader.parse(response.contentRange)
+        if let parsedRange, parsedRange.start != dataRange.offset {
+            throw MediaStreamError.resourceModified
+        }
+        pinETagIfUnset(response.etag ?? expectedETag)
+        let totalLength = parsedRange?.total ?? opened.ticket.size
+        if adapter.hasContentInformationRequest {
+            adapter.fillContentInformation(
+                contentType: MediaStreamURLScheme.uniformTypeIdentifier(
+                    forMimeType: response.contentType ?? opened.ticket.mimeType,
+                    path: path
+                ),
+                contentLength: totalLength,
+                isByteRangeAccessSupported: true
+            )
+        }
+        try await forwardChunks(from: response, to: adapter, maxBytes: dataRange.requestsAllDataToEnd ? nil : dataRange.length)
+        adapter.finishLoading()
+    }
+
+    private func serveFullResponse(
+        _ opened: OpenedMediaStream,
+        to adapter: any MediaLoadingRequestAdapting,
+        dataRange: MediaDataRequestRange,
+        expectedETag: String
+    ) async throws {
+        let response = opened.response
+        if let responseETag = response.etag {
+            if let pinned = pinnedETag.withLock({ $0 }), responseETag != pinned {
+                await client.invalidateTicket(workspaceId: workspaceId, source: source)
+                throw MediaStreamError.resourceModified
+            }
+            if responseETag != expectedETag {
+                await client.invalidateTicket(workspaceId: workspaceId, source: source)
+            }
+        }
+        guard dataRange.offset == 0 else {
+            throw MediaStreamError.resourceModified
+        }
+        pinETagIfUnset(response.etag ?? opened.ticket.etag)
+        let totalLength = response.contentLength ?? opened.ticket.size
+        if adapter.hasContentInformationRequest {
+            adapter.fillContentInformation(
+                contentType: MediaStreamURLScheme.uniformTypeIdentifier(
+                    forMimeType: response.contentType ?? opened.ticket.mimeType,
+                    path: path
+                ),
+                contentLength: totalLength,
+                isByteRangeAccessSupported: response.supportsByteRanges
+            )
+        }
+        try await forwardChunks(from: response, to: adapter, maxBytes: dataRange.requestsAllDataToEnd ? nil : dataRange.length)
+        adapter.finishLoading()
     }
 
     private func pinETagIfUnset(_ etag: String) {
