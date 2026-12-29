@@ -197,6 +197,7 @@ class FakeConnectionManager: SessionConnectionManaging {
 
     var currentPrincipal: ConnectionPrincipal? = .demoOwner
     var capabilities: ConnectionCapabilities = .unknown
+    var mediaStreamEndpoint: MediaStreamEndpoint?
     var reconnectStopReason: String?
     var admission: ConnectionAdmission?
     var pairingAttemptID: UUID?

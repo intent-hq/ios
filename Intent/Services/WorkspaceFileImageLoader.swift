@@ -78,18 +78,25 @@ final class WorkspaceFileImageLoader {
     private var failedVideoKeys: Set<String> = []
     private var inFlight: [String: Task<WorkspaceFileMedia, Error>] = [:]
     let chunkRequester: ChunkRequester
+    let mediaStreamClient: MediaStreamClient
     let diagnostics: DiagnosticStore
 
-    init(connection: ConnectionManagerRouting = ConnectionManager.shared, diagnostics: DiagnosticStore = .shared) {
+    init(
+        connection: ConnectionManagerRouting = ConnectionManager.shared,
+        diagnostics: DiagnosticStore = .shared,
+        mediaStreamTransport: any MediaStreamHTTPTransport = URLSessionMediaStreamTransport()
+    ) {
         chunkRequester = ChunkRequester(connection: connection)
+        mediaStreamClient = MediaStreamClient(connection: connection, transport: mediaStreamTransport)
         self.diagnostics = diagnostics
         cache.totalCostLimit = Self.cacheTotalCostLimit
     }
 
     func image(workspaceId: String, path: String) async throws -> UIImage {
-        try await cachedImage(key: Self.fileKey(workspaceId: workspaceId, path: path)) { [chunkRequester] in
+        try await cachedImage(key: Self.fileKey(workspaceId: workspaceId, path: path)) { [chunkRequester, mediaStreamClient] in
             try await Self.fetchAndDecode(
                 chunkRequester: chunkRequester,
+                mediaStreamClient: mediaStreamClient,
                 workspaceId: workspaceId,
                 path: path
             )
@@ -104,13 +111,19 @@ final class WorkspaceFileImageLoader {
     }
 
     func assetMedia(workspaceId: String, assetId: String) async throws -> WorkspaceFileMedia {
-        try await cachedMedia(key: Self.assetKey(workspaceId: workspaceId, assetId: assetId)) { [chunkRequester] in
+        try await cachedMedia(key: Self.assetKey(workspaceId: workspaceId, assetId: assetId)) { [chunkRequester, mediaStreamClient] in
             try await Self.fetchAndDecodeAsset(
                 chunkRequester: chunkRequester,
+                mediaStreamClient: mediaStreamClient,
                 workspaceId: workspaceId,
                 assetId: assetId
             )
         }
+    }
+
+    func invalidateMediaStream() {
+        let client = mediaStreamClient
+        Task { await client.invalidateBackend() }
     }
 
     static func fileKey(workspaceId: String, path: String) -> String {
@@ -188,27 +201,48 @@ final class WorkspaceFileImageLoader {
         failedKeys.remove("pdf\u{0}" + key)
         failedKeys.remove("text\u{0}" + key)
         failedKeys.remove("document\u{0}" + key)
+        let client = mediaStreamClient
+        Task { await client.invalidateTicket(workspaceId: workspaceId, source: .file(path: path)) }
     }
 
     func forgetAssetFailure(workspaceId: String, assetId: String) {
         failedKeys.remove(Self.assetKey(workspaceId: workspaceId, assetId: assetId))
         failedVideoKeys.remove(Self.assetKey(workspaceId: workspaceId, assetId: assetId))
+        let client = mediaStreamClient
+        Task { await client.invalidateTicket(workspaceId: workspaceId, source: .asset(assetId: assetId)) }
     }
 
     static func decodedCost(of image: UIImage) -> Int {
         guard let cgImage = image.cgImage else { return 0 }
         return cgImage.bytesPerRow * cgImage.height
     }
+}
 
+extension WorkspaceFileImageLoader {
     @concurrent
     nonisolated private static func fetchAndDecode(
-        chunkRequester: ChunkRequester, workspaceId: String, path: String
+        chunkRequester: ChunkRequester,
+        mediaStreamClient: MediaStreamClient,
+        workspaceId: String,
+        path: String
     ) async throws -> UIImage {
-        let data = try await fetchBytes(
-            chunkRequester: chunkRequester,
-            workspaceId: workspaceId,
-            path: path
-        )
+        let data: Data
+        do {
+            data = try await mediaStreamClient.fetchBytes(
+                workspaceId: workspaceId,
+                source: .file(path: path),
+                limit: maxFileBytes
+            ).data
+        } catch MediaStreamError.fileTooLarge {
+            throw LoadError.fileTooLarge
+        } catch {
+            guard MediaStreamClient.shouldFallbackToRPC(error) else { throw error }
+            data = try await fetchBytes(
+                chunkRequester: chunkRequester,
+                workspaceId: workspaceId,
+                path: path
+            )
+        }
         guard let image = decodeImage(data) else {
             throw LoadError.notAnImage
         }
@@ -217,6 +251,66 @@ final class WorkspaceFileImageLoader {
 
     @concurrent
     nonisolated private static func fetchAndDecodeAsset(
+        chunkRequester: ChunkRequester,
+        mediaStreamClient: MediaStreamClient,
+        workspaceId: String,
+        assetId: String
+    ) async throws -> WorkspaceFileMedia {
+        do {
+            return try await fetchAndDecodeStreamedAsset(
+                mediaStreamClient: mediaStreamClient,
+                workspaceId: workspaceId,
+                assetId: assetId
+            )
+        } catch MediaStreamError.fileTooLarge {
+            throw LoadError.fileTooLarge
+        } catch {
+            guard MediaStreamClient.shouldFallbackToRPC(error) else { throw error }
+            return try await fetchAndDecodeAssetLegacy(
+                chunkRequester: chunkRequester,
+                workspaceId: workspaceId,
+                assetId: assetId
+            )
+        }
+    }
+
+    @concurrent
+    nonisolated private static func fetchAndDecodeStreamedAsset(
+        mediaStreamClient: MediaStreamClient,
+        workspaceId: String,
+        assetId: String
+    ) async throws -> WorkspaceFileMedia {
+        let resolved = try await mediaStreamClient.resolveTicket(
+            workspaceId: workspaceId,
+            source: .asset(assetId: assetId)
+        )
+        let isVideo = WorkspaceVideo.isVideo(path: assetId, mimeType: resolved.ticket.mimeType)
+        if isVideo {
+            do {
+                return .video(try await WorkspaceVideo.prepareStream(
+                    workspaceId: workspaceId,
+                    source: .asset(assetId: assetId),
+                    path: assetId,
+                    client: mediaStreamClient,
+                    mimeType: resolved.ticket.mimeType
+                ))
+            } catch {
+                if error is CancellationError || MediaStreamClient.shouldFallbackToRPC(error) { throw error }
+                throw LoadError.notAVideo
+            }
+        }
+        guard resolved.ticket.size <= Int64(maxFileBytes) else { throw LoadError.fileTooLarge }
+        let fetched = try await mediaStreamClient.fetchBytes(
+            workspaceId: workspaceId,
+            source: .asset(assetId: assetId),
+            limit: maxFileBytes
+        )
+        guard let image = decodeImage(fetched.data) else { throw LoadError.notAnImage }
+        return .image(image)
+    }
+
+    @concurrent
+    nonisolated private static func fetchAndDecodeAssetLegacy(
         chunkRequester: ChunkRequester, workspaceId: String, assetId: String
     ) async throws -> WorkspaceFileMedia {
         let response = try await chunkRequester.requestAsset(workspaceId: workspaceId, assetId: assetId)

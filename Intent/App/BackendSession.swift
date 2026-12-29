@@ -191,6 +191,7 @@ final class BackendSession {
         scriptMonitorsStore.reset()
         conversations.reset()
         agentDetails.reset()
+        workspaceFileImageLoader.invalidateMediaStream()
         connection.disconnect()
     }
 }

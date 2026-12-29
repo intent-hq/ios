@@ -36,6 +36,7 @@ protocol ConnectionManagerRouting: AnyObject {
     var connectionStatePublisher: AnyPublisher<ConnectionState, Never> { get }
     var capabilities: ConnectionCapabilities { get }
     var capabilitiesPublisher: AnyPublisher<ConnectionCapabilities, Never> { get }
+    var mediaStreamEndpoint: MediaStreamEndpoint? { get }
 
     func disableScriptMonitors()
 
@@ -55,6 +56,7 @@ extension ConnectionManagerRouting {
     var capabilitiesPublisher: AnyPublisher<ConnectionCapabilities, Never> {
         Just(capabilities).eraseToAnyPublisher()
     }
+    var mediaStreamEndpoint: MediaStreamEndpoint? { nil }
 
     func disableScriptMonitors() {}
 
@@ -73,6 +75,7 @@ extension ConnectionManagerRouting {
 }
 
 nonisolated extension NSError {
+    private static let jsonRPCMethodNotFoundErrorCode = -32_601
     private static let jsonRPCInvalidParametersErrorCode = -32_602
     private static let webSocketErrorDomain = "WebSocket"
 
@@ -86,6 +89,10 @@ nonisolated extension NSError {
         userInfo[NSDebugDescriptionErrorKey] as? String ?? localizedDescription
     }
 
+    var isMethodNotFound: Bool {
+        domain == Self.webSocketErrorDomain && code == Self.jsonRPCMethodNotFoundErrorCode
+    }
+
     var isInvalidParameters: Bool {
         domain == Self.webSocketErrorDomain && code == Self.jsonRPCInvalidParametersErrorCode
     }
@@ -93,4 +100,6 @@ nonisolated extension NSError {
     var isEntityNotFound: Bool { isInvalidParameters && intentErrorDataCode == "not-found" }
 
     var isSteerUnsupported: Bool { isInvalidParameters && intentErrorDataCode == "steer-unsupported" }
+
+    var isUnsupportedMediaType: Bool { isInvalidParameters && intentErrorDataCode == "unsupported-media-type" }
 }

@@ -1,3 +1,4 @@
+import CoreTransferable
 import Photos
 import SwiftUI
 import UniformTypeIdentifiers
@@ -237,13 +238,32 @@ enum ChatAttachmentPasteboard {
     }
 }
 
+struct ShareableWorkspaceVideo: Transferable {
+    let video: WorkspaceVideo
+    let name: String
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .movie) { shareable in
+            SentTransferredFile(try await shareable.video.exportShareFile(named: shareable.name))
+        }
+    }
+}
+
 struct VideoShareLink<Label: View>: View {
     let video: WorkspaceVideo
     let name: String
     @ViewBuilder let label: () -> Label
 
     var body: some View {
-        ShareLink(item: (try? video.shareFile(named: name)) ?? video.url, label: label)
+        if video.isStreamed {
+            ShareLink(
+                item: ShareableWorkspaceVideo(video: video, name: name),
+                preview: SharePreview(name),
+                label: label
+            )
+        } else {
+            ShareLink(item: (try? video.shareFile(named: name)) ?? video.url, label: label)
+        }
     }
 }
 
@@ -252,7 +272,24 @@ struct VideoAttachmentActionMenuItems: View {
     let name: String
 
     var body: some View {
-        AttachmentCopyButton(url: video.url, title: "Copy Video")
+        if video.isStreamed {
+            Button {
+                Task { [video] in
+                    let copied: Bool
+                    if let data = try? await video.exportData() {
+                        UIPasteboard.general.setData(data, forPasteboardType: video.uniformTypeIdentifier)
+                        copied = true
+                    } else {
+                        copied = false
+                    }
+                    HapticManager.notification(copied ? .success : .error)
+                }
+            } label: {
+                Label("Copy Video", image: "Copy")
+            }
+        } else {
+            AttachmentCopyButton(url: video.url, title: "Copy Video")
+        }
         VideoShareLink(video: video, name: name) {
             Label("Share Video", image: "Upload")
         }
